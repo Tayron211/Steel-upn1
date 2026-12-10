@@ -1854,7 +1854,7 @@ export default function PortaHorariosReservationModal({
         )}
 
         {/* Cuerpo: Modelo Exacto del PDF Porta Horarios */}
-        <div className={`${embedded ? 'overflow-x-auto p-2 sm:p-3 rounded-b-2xl' : 'flex-1 overflow-auto p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
+        <div className={`${embedded ? 'md:overflow-x-auto p-2 sm:p-3 rounded-b-2xl' : 'flex-1 overflow-auto p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
           <div className="hidden md:block">
             <div
               ref={sheetRef}
