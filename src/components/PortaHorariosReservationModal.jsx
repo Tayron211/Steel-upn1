@@ -1277,7 +1277,7 @@ export default function PortaHorariosReservationModal({
     }
   };
 
-  const modalFade = useFadeModal(isOpen, onClose, 220, { isModal: true });
+  const modalFade = useFadeModal(!embedded && isOpen, onClose, 220, { isModal: !embedded });
   const subModalFade = useFadeModal(subModalOpen, () => setSubModalOpen(false), 220, { isModal: true });
   const datePopoverFade = useFadeModal(datePopoverOpen, () => setDatePopoverOpen(false), 160);
   const roomDropdownFade = useFadeModal(roomDropdownOpen, () => setRoomDropdownOpen(false), 160);
@@ -1353,7 +1353,7 @@ export default function PortaHorariosReservationModal({
       <div
         className={
           embedded
-            ? 'bg-white dark:bg-[#0c0c10] rounded-2xl w-full shadow-xs border border-slate-200/90 dark:border-zinc-800 flex flex-col overflow-hidden'
+            ? 'bg-white dark:bg-[#0c0c10] rounded-2xl w-full shadow-xs border border-slate-200/90 dark:border-zinc-800 flex flex-col'
             : `bg-white dark:bg-[#0c0c10] rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200/90 dark:border-zinc-800 max-h-[94vh] flex flex-col overflow-hidden ${modalFade.modalClass}`
         }
         onClick={(e) => e.stopPropagation()}
@@ -1836,7 +1836,7 @@ export default function PortaHorariosReservationModal({
         )}
 
         {/* Cuerpo: Modelo Exacto del PDF Porta Horarios */}
-        <div className={`flex-1 overflow-auto ${embedded ? 'p-2 sm:p-3' : 'p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
+        <div className={`${embedded ? 'overflow-x-auto p-2 sm:p-3 rounded-b-2xl' : 'flex-1 overflow-auto p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
           <div className="hidden md:block">
             <div
               ref={sheetRef}
