@@ -738,17 +738,22 @@ export default function PortaHorariosReservationModal({
     });
   }, [allRooms, schedulePool, reservas, weekDays, selectedDate]);
 
-  // Marcas mensuales en el calendario (naranja = reservas, rojo = cruces)
+  // Marcas mensuales en el calendario (naranja = reservas sin cruce, rojo = cruces)
+  // Usa exactamente las mismas aulas (allRooms) y reglas de cruce que enrichedRooms
   const calendarDateMarks = useMemo(() => {
     const marks = new Map();
     if (!datePopoverOpen) return marks;
     const monthPrefix = `${calMonth.year}-${String(calMonth.month + 1).padStart(2, '0')}-`;
+    const allowedRoomKeys = allRooms.length > 0
+      ? new Set(allRooms.map((rm) => normalizeAula(rm.abrv)).filter(Boolean))
+      : null;
 
     const classByRoomDay = new Map();
     schedulePool.forEach((c) => {
       const k = normalizeAula(c.aula || c.room);
       const d = normalizeDay(c.dia);
       if (!k || !d) return;
+      if (allowedRoomKeys && !allowedRoomKeys.has(k)) return;
       const { startMins, endMins } = extractTimeRange(
         c.horaInicioProg || c.hora_inicio || c.inicio,
         c.horaFinalProg || c.hora_fin || c.final
@@ -766,6 +771,7 @@ export default function PortaHorariosReservationModal({
       getReservationRooms(r).forEach((rawRm) => {
         const k = normalizeAula(rawRm);
         if (!k) return;
+        if (allowedRoomKeys && !allowedRoomKeys.has(k)) return;
         let rStartRaw = r.inicio || r.hora_inicio;
         let rEndRaw = r.final || r.hora_fin;
         if (r.schedules && r.schedules[rawRm]) {
@@ -783,7 +789,6 @@ export default function PortaHorariosReservationModal({
     resByRoomDate.forEach((list) => {
       list.forEach((res, idx) => {
         const prev = marks.get(res.rDate) || { hasReserva: false, hasConflict: false };
-        prev.hasReserva = true;
         const dt = new Date(`${res.rDate}T12:00:00`);
         const diaNorm = normalizeDay(DAYS_OF_WEEK[dt.getDay()]);
         const clsList = classByRoomDay.get(`${res.roomKey}|${diaNorm}`) || [];
@@ -793,13 +798,17 @@ export default function PortaHorariosReservationModal({
         const hasDoubleRes = list.some(
           (other, oIdx) => oIdx !== idx && other.startMins < res.endMins && other.endMins > res.startMins
         );
-        if (hasClassConflict || hasDoubleRes) prev.hasConflict = true;
+        if (hasClassConflict || hasDoubleRes) {
+          prev.hasConflict = true;
+        } else {
+          prev.hasReserva = true;
+        }
         marks.set(res.rDate, prev);
       });
     });
 
     return marks;
-  }, [datePopoverOpen, calMonth, reservas, schedulePool]);
+  }, [datePopoverOpen, calMonth, reservas, schedulePool, allRooms]);
 
   const floorCounts = useMemo(() => {
     const counts = {};
