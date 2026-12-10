@@ -1332,20 +1332,20 @@ export default function PortaHorariosReservationModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header estilo Porta Horarios 2.0 */}
-        <div className="px-3 py-2 border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/90 dark:bg-[#111318] space-y-1.5 shrink-0">
-          {/* Fila 1: Título + Fecha + Seleccionar + PDF + Cerrar */}
+        <div className="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/90 dark:bg-[#111318] space-y-2 shrink-0">
+          {/* Fila 1: Título + Fecha (en desktop) + Seleccionar + PDF + Cerrar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 w-full sm:w-auto">
-              <span className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-sm font-black text-slate-900 dark:text-white tracking-tight truncate">
                 Porta Horarios <span className="text-[#FDBA30]">2.0</span>
               </span>
-              <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[9px] font-extrabold uppercase">
+              <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[9px] font-extrabold uppercase shrink-0">
                 2026-2 MOD2
               </span>
             </div>
 
-            {/* Navegador de Fecha con Popover de Calendario */}
-            <div className="relative inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5" ref={datePopoverRef}>
+            {/* Navegador de Fecha con Popover de Calendario (desktop inline, móvil fila 2 izquierda) */}
+            <div className="relative order-3 sm:order-2 inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5" ref={datePopoverRef}>
                 <button
                   type="button"
                   onClick={() => setSelectedDate(addDaysIso(selectedDate, -7))}
@@ -1451,7 +1451,7 @@ export default function PortaHorariosReservationModal({
                 })()}
               </div>
 
-            <div className="flex items-center gap-1.5 ml-auto">
+            <div className="flex items-center gap-1.5 order-2 sm:order-3 ml-auto shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -1460,7 +1460,7 @@ export default function PortaHorariosReservationModal({
                     return !v;
                   });
                 }}
-                className={`h-7 px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                className={`h-7 px-2 sm:px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
                   selectionMode
                     ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-200'
                     : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:border-amber-400'
@@ -1468,7 +1468,8 @@ export default function PortaHorariosReservationModal({
                 title="Seleccionar varias reservas para copiar una tabla"
               >
                 <CheckSquare className="w-3.5 h-3.5" />
-                <span>{selectionMode ? 'Cancelar' : 'Seleccionar'}</span>
+                <span className="sm:hidden">{selectionMode ? 'Cancelar' : 'Selec.'}</span>
+                <span className="hidden sm:inline">{selectionMode ? 'Cancelar' : 'Seleccionar'}</span>
               </button>
 
               <button
@@ -1608,9 +1609,9 @@ export default function PortaHorariosReservationModal({
             </div>
           </div>
 
-          {/* Fila 3: Filtros "Ver aulas:" y "Piso:" */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 text-[10.5px]">
-            <div className="flex flex-wrap items-center gap-1">
+          {/* Fila 3: Filtros "Ver aulas:" y "Piso:" (en móvil una línea deslizable cada uno, sin amontonarse) */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-[10.5px]">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none sm:flex-wrap py-0.5">
               <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Ver aulas:</span>
               {[
                 { id: 'activos_fecha', label: 'Con actividad', count: filterStats.activos },
@@ -1644,7 +1645,7 @@ export default function PortaHorariosReservationModal({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none sm:flex-wrap py-0.5">
               <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Piso:</span>
               <button
                 type="button"
