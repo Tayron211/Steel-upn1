@@ -738,6 +738,69 @@ export default function PortaHorariosReservationModal({
     });
   }, [allRooms, schedulePool, reservas, weekDays, selectedDate]);
 
+  // Marcas mensuales en el calendario (naranja = reservas, rojo = cruces)
+  const calendarDateMarks = useMemo(() => {
+    const marks = new Map();
+    if (!datePopoverOpen) return marks;
+    const monthPrefix = `${calMonth.year}-${String(calMonth.month + 1).padStart(2, '0')}-`;
+
+    const classByRoomDay = new Map();
+    schedulePool.forEach((c) => {
+      const k = normalizeAula(c.aula || c.room);
+      const d = normalizeDay(c.dia);
+      if (!k || !d) return;
+      const { startMins, endMins } = extractTimeRange(
+        c.horaInicioProg || c.hora_inicio || c.inicio,
+        c.horaFinalProg || c.hora_fin || c.final
+      );
+      if (startMins === null || endMins === null) return;
+      const mapKey = `${k}|${d}`;
+      if (!classByRoomDay.has(mapKey)) classByRoomDay.set(mapKey, []);
+      classByRoomDay.get(mapKey).push({ startMins, endMins, isRemota: isClassRemote(c) });
+    });
+
+    const resByRoomDate = new Map();
+    reservas.forEach((r) => {
+      const rDate = normalizeDateStr(r.fecha);
+      if (!rDate || !rDate.startsWith(monthPrefix)) return;
+      getReservationRooms(r).forEach((rawRm) => {
+        const k = normalizeAula(rawRm);
+        if (!k) return;
+        let rStartRaw = r.inicio || r.hora_inicio;
+        let rEndRaw = r.final || r.hora_fin;
+        if (r.schedules && r.schedules[rawRm]) {
+          rStartRaw = r.schedules[rawRm].inicio || rStartRaw;
+          rEndRaw = r.schedules[rawRm].final || rEndRaw;
+        }
+        const { startMins, endMins } = extractTimeRange(rStartRaw, rEndRaw);
+        if (startMins === null || endMins === null) return;
+        const rdKey = `${k}|${rDate}`;
+        if (!resByRoomDate.has(rdKey)) resByRoomDate.set(rdKey, []);
+        resByRoomDate.get(rdKey).push({ startMins, endMins, rDate, roomKey: k });
+      });
+    });
+
+    resByRoomDate.forEach((list) => {
+      list.forEach((res, idx) => {
+        const prev = marks.get(res.rDate) || { hasReserva: false, hasConflict: false };
+        prev.hasReserva = true;
+        const dt = new Date(`${res.rDate}T12:00:00`);
+        const diaNorm = normalizeDay(DAYS_OF_WEEK[dt.getDay()]);
+        const clsList = classByRoomDay.get(`${res.roomKey}|${diaNorm}`) || [];
+        const hasClassConflict = clsList.some(
+          (c) => !c.isRemota && c.startMins < res.endMins && c.endMins > res.startMins
+        );
+        const hasDoubleRes = list.some(
+          (other, oIdx) => oIdx !== idx && other.startMins < res.endMins && other.endMins > res.startMins
+        );
+        if (hasClassConflict || hasDoubleRes) prev.hasConflict = true;
+        marks.set(res.rDate, prev);
+      });
+    });
+
+    return marks;
+  }, [datePopoverOpen, calMonth, reservas, schedulePool]);
+
   const floorCounts = useMemo(() => {
     const counts = {};
     enrichedRooms.forEach((r) => {
@@ -1462,8 +1525,12 @@ export default function PortaHorariosReservationModal({
                         <span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span><span>DO</span>
                       </div>
                       <div className="grid grid-cols-7 gap-0.5">
-                        {cells.map((c, idx) =>
-                          c ? (
+                        {cells.map((c, idx) => {
+                          if (!c) return <span key={`empty-${idx}`} />;
+                          const mark = calendarDateMarks.get(c.iso);
+                          const isSelected = c.iso === selectedDate;
+                          const isToday = c.iso === todayIso;
+                          return (
                             <button
                               key={c.iso}
                               type="button"
@@ -1471,30 +1538,58 @@ export default function PortaHorariosReservationModal({
                                 setSelectedDate(c.iso);
                                 setDatePopoverOpen(false);
                               }}
-                              className={`h-7 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                                c.iso === selectedDate
+                              title={
+                                mark?.hasConflict
+                                  ? 'Tiene reservas y cruces'
+                                  : mark?.hasReserva
+                                  ? 'Tiene reservas'
+                                  : undefined
+                              }
+                              className={`h-8 rounded-lg text-[11px] font-bold transition cursor-pointer flex flex-col items-center justify-center leading-none ${
+                                isSelected
                                   ? 'bg-[#FDBA30] text-slate-950 font-black'
-                                  : c.iso === todayIso
+                                  : isToday
                                   ? 'border border-amber-400 text-amber-700 dark:text-amber-300 font-black hover:bg-amber-50 dark:hover:bg-amber-950/40'
                                   : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800'
                               }`}
                             >
-                              {c.day}
+                              <span>{c.day}</span>
+                              {(mark?.hasReserva || mark?.hasConflict) && (
+                                <span className="flex items-center justify-center gap-0.5 mt-0.5">
+                                  {mark.hasReserva && (
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        isSelected ? 'bg-slate-950' : 'bg-amber-500'
+                                      }`}
+                                    />
+                                  )}
+                                  {mark.hasConflict && (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/60 dark:ring-black/40" />
+                                  )}
+                                </span>
+                              )}
                             </button>
-                          ) : (
-                            <span key={`empty-${idx}`} />
-                          )
-                        )}
+                          );
+                        })}
                       </div>
-                      <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-zinc-800 text-[10.5px]">
-                        <span className="text-slate-400 font-semibold">Semana Lun – Dom</span>
+                      <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-zinc-800 text-[10px]">
+                        <div className="flex items-center gap-2.5 text-slate-500 dark:text-zinc-400 font-semibold">
+                          <span className="inline-flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            <span>Reserva</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                            <span>Cruce</span>
+                          </span>
+                        </div>
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedDate(todayIso);
                             setDatePopoverOpen(false);
                           }}
-                          className="font-black text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                          className="font-black text-amber-600 dark:text-amber-400 hover:underline cursor-pointer text-[10.5px]"
                         >
                           Ir a hoy
                         </button>
