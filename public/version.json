@@ -1,8 +1,8 @@
 {
-  "version": "1.0.144",
-  "versionCode": 145,
+  "version": "1.0.145",
+  "versionCode": 146,
   "releaseDate": "2026-12-10",
-  "notes": "Porta Horarios 2.0, asignacion de pisos, contraste adaptativo y fluidez 120FPS",
+  "notes": "Mejoras UIX móvil/escritorio, globos estilo pensamiento, fix scroll móvil, calendario en portal y reconexión OneDrive.",
   "features": [
     {
       "title": "Nueva Funcionalidad",
