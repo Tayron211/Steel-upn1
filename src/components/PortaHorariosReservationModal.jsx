@@ -518,11 +518,21 @@ export default function PortaHorariosReservationModal({
     return { year: dt.getFullYear(), month: dt.getMonth() };
   });
   const datePopoverRef = useRef(null);
+  const calPortalRef = useRef(null);
+  const [calCoords, setCalCoords] = useState({ top: 80, left: 12 });
 
   useEffect(() => {
     if (!datePopoverOpen) return;
     const dt = new Date((selectedDate || todayIso) + 'T12:00:00');
     setCalMonth({ year: dt.getFullYear(), month: dt.getMonth() });
+    if (datePopoverRef.current && typeof window !== 'undefined') {
+      const r = datePopoverRef.current.getBoundingClientRect();
+      const popW = 256;
+      setCalCoords({
+        top: Math.min(r.bottom + 6, window.innerHeight - 310),
+        left: Math.min(Math.max(12, r.left), Math.max(12, window.innerWidth - popW - 12))
+      });
+    }
   }, [datePopoverOpen, selectedDate, todayIso]);
 
   const showLocalToast = (msg) => {
@@ -572,7 +582,11 @@ export default function PortaHorariosReservationModal({
 
   useEffect(() => {
     const handleOutside = (e) => {
-      if (datePopoverRef.current && !datePopoverRef.current.contains(e.target)) {
+      if (
+        datePopoverRef.current &&
+        !datePopoverRef.current.contains(e.target) &&
+        !(calPortalRef.current && calPortalRef.current.contains(e.target))
+      ) {
         setDatePopoverOpen(false);
       }
       if (ctxMenu) setCtxMenu(null);
@@ -1400,7 +1414,7 @@ export default function PortaHorariosReservationModal({
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
 
-                {datePopoverFade.shouldRender && (() => {
+                {datePopoverFade.shouldRender && typeof document !== 'undefined' && (() => {
                   const firstDay = new Date(calMonth.year, calMonth.month, 1);
                   const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
                   const daysInMonth = new Date(calMonth.year, calMonth.month + 1, 0).getDate();
@@ -1411,8 +1425,12 @@ export default function PortaHorariosReservationModal({
                     const iso = `${calMonth.year}-${String(calMonth.month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
                     cells.push({ day: d, iso });
                   }
-                  return (
-                    <div className={`absolute left-0 top-full mt-1.5 z-50 bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl p-2.5 w-64 space-y-2 ${datePopoverFade.dropdownClass}`}>
+                  return createPortal(
+                    <div
+                      ref={calPortalRef}
+                      style={{ top: `${calCoords.top}px`, left: `${calCoords.left}px` }}
+                      className={`fixed z-[9999] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl p-2.5 w-64 max-w-[calc(100vw-24px)] space-y-2 ${datePopoverFade.dropdownClass}`}
+                    >
                       <div className="flex items-center justify-between">
                         <button
                           type="button"
@@ -1473,7 +1491,8 @@ export default function PortaHorariosReservationModal({
                           Ir a hoy
                         </button>
                       </div>
-                    </div>
+                    </div>,
+                    document.body
                   );
                 })()}
               </div>

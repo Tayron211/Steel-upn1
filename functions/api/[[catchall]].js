@@ -13,7 +13,8 @@ import {
   appendReservationToExcel,
   deleteReservationFromExcel,
   pullReservationsFromExcel,
-  getReservasSheetNameForDate
+  getReservasSheetNameForDate,
+  getAccess
 } from '../../src/utils/onedriveGraphSync';
 
 function json(data, status = 200) {
@@ -1551,11 +1552,12 @@ async function handleApiRequest(context) {
 
     if (path === '/api/onedrive/status' && method === 'GET') {
       const row = await db.prepare('SELECT item_id, file_name, updated_at, refresh_token FROM onedrive_auth WHERE id = ?').bind('primary').first();
+      const acc = row?.refresh_token ? await getAccess(db).catch(() => null) : null;
       return json({
         success: true,
-        connected: Boolean(row && row.refresh_token),
-        fileName: row?.file_name || 'CONTROL DOCENTE - TEST.xlsx',
-        itemId: row?.item_id || null,
+        connected: Boolean(acc),
+        fileName: acc?.row?.file_name || row?.file_name || 'CONTROL DOCENTE - TEST.xlsx',
+        itemId: acc?.row?.item_id || row?.item_id || null,
         updatedAt: row?.updated_at || null
       });
     }

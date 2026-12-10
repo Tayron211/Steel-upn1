@@ -152,7 +152,7 @@ export async function markDbWrite(db) {
   await setState(db, 'last_write_ts', String(Date.now()));
 }
 
-async function getAccess(db) {
+export async function getAccess(db) {
   const row = await db.prepare('SELECT * FROM onedrive_auth WHERE id = ?').bind('primary').first();
   if (!row || !row.refresh_token) return null;
   let token = row.access_token;

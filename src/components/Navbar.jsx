@@ -129,6 +129,9 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
         setSyncSuccess(true);
         setTimeout(() => setSyncSuccess(false), 2500);
         window.dispatchEvent(new Event('upn:excel-pulled'));
+      } else if (json && json.connected === false) {
+        setUserMenuOpen(false);
+        setShowOneDriveModal(true);
       } else {
         alert(json?.message || 'No se pudo sincronizar con OneDrive. Verifique la vinculación.');
       }
