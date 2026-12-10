@@ -200,6 +200,17 @@ export default function TeacherSchedulesView() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedJornada, setSelectedJornada] = useState('ALL'); // 'ALL' | 'MANANA' | 'TARDE' | 'NOCHE'
   const [toastMessage, setToastMessage] = useState('');
+  const [statTooltip, setStatTooltip] = useState(null);
+
+  const showStatTooltip = (item, el) => {
+    if (!el || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    setStatTooltip({
+      ...item,
+      left: Math.min(Math.max(rect.left + rect.width / 2, 105), window.innerWidth - 105),
+      bottom: window.innerHeight - rect.top + 14
+    });
+  };
 
   // Día actual predeterminado (incluyendo Domingo = 0)
   const currentDayIndex = new Date().getDay(); // 0=Dom, 1=Lun, ..., 6=Sab
@@ -411,6 +422,32 @@ export default function TeacherSchedulesView() {
 
   return (
     <div className="space-y-4 pb-36 md:pb-12 animate-fade-in">
+      {/* Globo estilo pensamiento hacia arriba renderizado en portal para flotar sobre el navbar */}
+      {statTooltip && typeof document !== 'undefined' && createPortal(
+        <div
+          style={{ left: `${statTooltip.left}px`, bottom: `${statTooltip.bottom}px` }}
+          className="pointer-events-none fixed -translate-x-1/2 z-[9999]"
+        >
+          <div
+            role="tooltip"
+            className={`relative w-max max-w-[195px] px-3 py-2 rounded-2xl backdrop-blur-md border animate-thought-pop origin-bottom ${statTooltip.balloonClass}`}
+          >
+            <span className="font-black block text-[11px] leading-tight">{statTooltip.title}</span>
+            <span className="text-[10px] opacity-90 leading-tight block mt-0.5">{statTooltip.desc}</span>
+            {/* Burbujas de pensamiento conectoras hacia el ícono */}
+            <span
+              aria-hidden="true"
+              className={`absolute left-1/2 -translate-x-1/2 -bottom-2 w-2.5 h-2.5 rounded-full border backdrop-blur-md ${statTooltip.arrowClass}`}
+            />
+            <span
+              aria-hidden="true"
+              className={`absolute left-1/2 -translate-x-1/2 -bottom-3.5 w-1.5 h-1.5 rounded-full border backdrop-blur-md ${statTooltip.arrowClass}`}
+            />
+          </div>
+        </div>,
+        document.body
+      )}
+
       {/* Toast Notificación */}
       {toastMessage && (
         <ToastBanner
@@ -474,28 +511,15 @@ export default function TeacherSchedulesView() {
                 <div
                   key={item.key}
                   tabIndex={0}
-                  className={`group relative inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300 cursor-default outline-none transition-colors duration-200 ${item.pillHover}`}
+                  onMouseEnter={(e) => showStatTooltip(item, e.currentTarget)}
+                  onMouseLeave={() => setStatTooltip(null)}
+                  onFocus={(e) => showStatTooltip(item, e.currentTarget)}
+                  onBlur={() => setStatTooltip(null)}
+                  onClick={(e) => showStatTooltip(item, e.currentTarget)}
+                  className={`relative inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300 cursor-default outline-none transition-colors duration-200 ${item.pillHover}`}
                 >
                   <IconComp className={`w-3 h-3 ${item.iconClass}`} />
                   <span className="font-mono font-black text-slate-900 dark:text-white">{item.value}</span>
-
-                  {/* Globo estilo pensamiento con efecto blur y tono del ícono (abre hacia abajo para no quedar bajo el navbar) */}
-                  <div
-                    role="tooltip"
-                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-3.5 z-[90] w-max max-w-[195px] px-3 py-2 rounded-2xl backdrop-blur-md border opacity-0 scale-75 -translate-y-1.5 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-focus:opacity-100 group-focus:scale-100 group-focus:translate-y-0 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top ${item.balloonClass}`}
-                  >
-                    {/* Burbujas de pensamiento conectoras */}
-                    <span
-                      aria-hidden="true"
-                      className={`absolute left-1/2 -translate-x-1/2 -top-3.5 w-1.5 h-1.5 rounded-full border backdrop-blur-md transition-all duration-200 scale-50 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus:scale-100 group-focus:opacity-100 ${item.arrowClass}`}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className={`absolute left-1/2 -translate-x-1/2 -top-2 w-2.5 h-2.5 rounded-full border backdrop-blur-md transition-all duration-200 delay-75 scale-50 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus:scale-100 group-focus:opacity-100 ${item.arrowClass}`}
-                    />
-                    <span className="font-black block text-[11px] leading-tight">{item.title}</span>
-                    <span className="text-[10px] opacity-90 leading-tight block mt-0.5">{item.desc}</span>
-                  </div>
                 </div>
               );
             })}
