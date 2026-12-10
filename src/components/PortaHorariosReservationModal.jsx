@@ -251,7 +251,17 @@ export default function PortaHorariosReservationModal({
 
   // Calendar popover for date picker button
   const [datePopoverOpen, setDatePopoverOpen] = useState(false);
+  const [calMonth, setCalMonth] = useState(() => {
+    const dt = new Date((initialDate || todayIso) + 'T12:00:00');
+    return { year: dt.getFullYear(), month: dt.getMonth() };
+  });
   const datePopoverRef = useRef(null);
+
+  useEffect(() => {
+    if (!datePopoverOpen) return;
+    const dt = new Date((selectedDate || todayIso) + 'T12:00:00');
+    setCalMonth({ year: dt.getFullYear(), month: dt.getMonth() });
+  }, [datePopoverOpen, selectedDate, todayIso]);
 
   const showLocalToast = (msg) => {
     setPortaToast(msg);
@@ -1025,31 +1035,82 @@ export default function PortaHorariosReservationModal({
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
 
-                {datePopoverOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 z-50 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl p-2.5 w-64 space-y-2">
-                    <CustomDatePicker
-                      value={selectedDate}
-                      onChange={(val) => {
-                        if (val) {
-                          setSelectedDate(val);
-                          setDatePopoverOpen(false);
-                        }
-                      }}
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedDate(todayIso);
-                          setDatePopoverOpen(false);
-                        }}
-                        className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                      >
-                        Ir a hoy
-                      </button>
+                {datePopoverOpen && (() => {
+                  const firstDay = new Date(calMonth.year, calMonth.month, 1);
+                  const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+                  const daysInMonth = new Date(calMonth.year, calMonth.month + 1, 0).getDate();
+                  const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+                  const cells = [];
+                  for (let i = 0; i < startOffset; i++) cells.push(null);
+                  for (let d = 1; d <= daysInMonth; d++) {
+                    const iso = `${calMonth.year}-${String(calMonth.month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                    cells.push({ day: d, iso });
+                  }
+                  return (
+                    <div className="absolute left-0 top-full mt-1.5 z-50 bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl p-2.5 w-64 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => setCalMonth((m) => m.month === 0 ? { year: m.year - 1, month: 11 } : { year: m.year, month: m.month - 1 })}
+                          className="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-xs font-black text-slate-900 dark:text-white">
+                          {monthNames[calMonth.month]} {calMonth.year}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCalMonth((m) => m.month === 11 ? { year: m.year + 1, month: 0 } : { year: m.year, month: m.month + 1 })}
+                          className="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-7 gap-0.5 text-center text-[9.5px] font-black text-slate-400">
+                        <span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span><span>DO</span>
+                      </div>
+                      <div className="grid grid-cols-7 gap-0.5">
+                        {cells.map((c, idx) =>
+                          c ? (
+                            <button
+                              key={c.iso}
+                              type="button"
+                              onClick={() => {
+                                setSelectedDate(c.iso);
+                                setDatePopoverOpen(false);
+                              }}
+                              className={`h-7 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                c.iso === selectedDate
+                                  ? 'bg-[#FDBA30] text-slate-950 font-black'
+                                  : c.iso === todayIso
+                                  ? 'border border-amber-400 text-amber-700 dark:text-amber-300 font-black hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                                  : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                              }`}
+                            >
+                              {c.day}
+                            </button>
+                          ) : (
+                            <span key={`empty-${idx}`} />
+                          )
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-zinc-800 text-[10.5px]">
+                        <span className="text-slate-400 font-semibold">Semana Lun – Dom</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedDate(todayIso);
+                            setDatePopoverOpen(false);
+                          }}
+                          className="font-black text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                        >
+                          Ir a hoy
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             </div>
 
