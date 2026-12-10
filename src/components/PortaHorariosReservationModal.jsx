@@ -1555,16 +1555,16 @@ export default function PortaHorariosReservationModal({
                             >
                               <span>{c.day}</span>
                               {(mark?.hasReserva || mark?.hasConflict) && (
-                                <span className="flex items-center justify-center gap-0.5 mt-0.5">
+                                <span className="flex items-center justify-center gap-0.5 mt-[2px]">
                                   {mark.hasReserva && (
                                     <span
-                                      className={`w-1.5 h-1.5 rounded-full ${
+                                      className={`w-1 h-1 rounded-full ${
                                         isSelected ? 'bg-slate-950' : 'bg-amber-500'
                                       }`}
                                     />
                                   )}
                                   {mark.hasConflict && (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/60 dark:ring-black/40" />
+                                    <span className="w-1 h-1 rounded-full bg-rose-500" />
                                   )}
                                 </span>
                               )}
