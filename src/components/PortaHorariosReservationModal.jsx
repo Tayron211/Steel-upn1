@@ -1385,8 +1385,8 @@ export default function PortaHorariosReservationModal({
               </span>
             </div>
 
-            {/* Navegador de Fecha con Popover de Calendario (desktop inline, móvil fila 2 izquierda) */}
-            <div className="relative order-3 sm:order-2 inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5" ref={datePopoverRef}>
+            {/* Navegador de Fecha con Popover de Calendario (desktop inline, móvil fila 1 derecha) */}
+            <div className="relative order-2 ml-auto sm:ml-0 inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5" ref={datePopoverRef}>
                 <button
                   type="button"
                   onClick={() => setSelectedDate(addDaysIso(selectedDate, -7))}
@@ -1497,7 +1497,7 @@ export default function PortaHorariosReservationModal({
                 })()}
               </div>
 
-            <div className="flex items-center gap-1.5 order-2 sm:order-3 ml-auto shrink-0">
+            <div className="flex items-center gap-1.5 order-3 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -1506,7 +1506,7 @@ export default function PortaHorariosReservationModal({
                     return !v;
                   });
                 }}
-                className={`h-7 px-2 sm:px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                className={`hidden sm:inline-flex h-7 px-2.5 rounded-lg border text-[11px] font-bold items-center gap-1 transition cursor-pointer ${
                   selectionMode
                     ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-200'
                     : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:border-amber-400'
@@ -1514,14 +1514,13 @@ export default function PortaHorariosReservationModal({
                 title="Seleccionar varias reservas para copiar una tabla"
               >
                 <CheckSquare className="w-3.5 h-3.5" />
-                <span className="sm:hidden">{selectionMode ? 'Cancelar' : 'Selec.'}</span>
-                <span className="hidden sm:inline">{selectionMode ? 'Cancelar' : 'Seleccionar'}</span>
+                <span>{selectionMode ? 'Cancelar' : 'Seleccionar'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handlePrintPdf}
-                className="h-7 px-2.5 rounded-lg bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 text-[11px] font-black inline-flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                className="hidden sm:inline-flex h-7 px-2.5 rounded-lg bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 text-[11px] font-black items-center gap-1 shadow-2xs transition cursor-pointer"
                 title="Imprimir o guardar en PDF horizontal A4"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -2243,10 +2242,36 @@ export default function PortaHorariosReservationModal({
             </div>
           </div>
         ) : (
-          <div className="px-4 py-2 border-t border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 shrink-0">
-            <span>Clic en celda libre (<strong className="text-amber-700 dark:text-amber-400">+ Reservar</strong>) para crear · Clic en reserva para copiar/eliminar.</span>
-            <span className="hidden sm:inline font-semibold">Modelo Oficial Portahorarios UPN</span>
-          </div>
+          <>
+            <div className="flex sm:hidden items-center justify-between gap-2 px-3 py-2.5 border-t border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-b-2xl shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectionMode((v) => {
+                    if (v) setSelectedReservasMap(new Map());
+                    return !v;
+                  });
+                }}
+                className="h-8 px-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+              >
+                <CheckSquare className="w-3.5 h-3.5" />
+                <span>Seleccionar</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrintPdf}
+                className="h-8 px-3.5 rounded-xl bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 text-xs font-black inline-flex items-center gap-1.5 shadow-2xs active:scale-95 transition cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>PDF</span>
+              </button>
+            </div>
+            <div className="hidden sm:flex px-4 py-2 border-t border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 rounded-b-2xl shrink-0">
+              <span>Clic en celda libre (<strong className="text-amber-700 dark:text-amber-400">+ Reservar</strong>) para crear · Clic en reserva para copiar/eliminar.</span>
+              <span className="font-semibold">Modelo Oficial Portahorarios UPN</span>
+            </div>
+          </>
         )}
       </div>
   );
