@@ -2259,20 +2259,6 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
                 <span>Aulas Libres ({freeRooms.length})</span>
               </button>
             </div>
-
-            {viewMode !== 'PORTA' && (
-              <button
-                type="button"
-                onClick={() => {
-                  resetForm();
-                  setViewMode('PORTA');
-                }}
-                className="h-9 px-3 sm:px-3.5 rounded-xl text-xs font-black bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 shadow-xs transition inline-flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap shrink-0 w-full sm:w-auto cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-                <span>Nueva Reserva</span>
-              </button>
-            )}
           </div>
         </div>
 
