@@ -1332,7 +1332,7 @@ export default function PortaHorariosReservationModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header estilo Porta Horarios 2.0 */}
-        <div className="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/90 dark:bg-[#111318] space-y-2 shrink-0">
+        <div className="px-3 py-2 border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/90 dark:bg-[#111318] space-y-1.5 shrink-0">
           {/* Fila 1: Título + Fecha + Seleccionar + PDF + Cerrar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -1695,7 +1695,7 @@ export default function PortaHorariosReservationModal({
         )}
 
         {/* Cuerpo: Modelo Exacto del PDF Porta Horarios */}
-        <div className="flex-1 overflow-auto p-2.5 sm:p-4 bg-slate-100/80 dark:bg-[#090a0d]">
+        <div className={`flex-1 overflow-auto ${embedded ? 'p-2 sm:p-3' : 'p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
           <div className="hidden md:block">
             <div
               ref={sheetRef}

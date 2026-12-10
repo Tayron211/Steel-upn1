@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { FileText, Calendar, GraduationCap } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { FileText, Calendar, GraduationCap, Layers, DoorOpen } from 'lucide-react';
 import ManualSheetsView from './ManualSheetsView';
 import ReservationsView from './ReservationsView';
 import TeacherSchedulesView from './TeacherSchedulesView';
@@ -39,6 +39,12 @@ export default function OperationsHub({
   }
   const subAnimClass = subTransition.dir === 'prev' ? 'animate-slide-prev' : subTransition.dir === 'next' ? 'animate-slide-next' : 'animate-fade-in';
   const subTabSlide = useSlidingIndicator(subTab);
+  const [resViewMode, setResViewMode] = useState('PORTA');
+  const [resCounts, setResCounts] = useState({ lista: 0, libres: 0 });
+  const resViewModeSlide = useSlidingIndicator(resViewMode, subTab === 'reservations');
+  const handleCountsChange = useCallback((counts) => {
+    setResCounts(counts);
+  }, []);
 
   useEffect(() => {
     const handleHashSync = () => {
@@ -110,53 +116,101 @@ export default function OperationsHub({
   };
 
   return (
-    <div className="space-y-3.5 pt-0">
-      {/* Sleek Apple-Style Segmented Sub-Navigation for Operations Hub */}
-      <div
-        ref={subTabSlide.containerRef}
-        className="relative apple-liquid-pill rounded-[20px] p-1.5 flex items-center gap-1 shadow-sm max-w-xl mx-auto -mt-1 mb-2.5 md:-mt-2.5 md:mb-3"
-      >
-        <span
-          aria-hidden="true"
-          style={subTabSlide.pillStyle}
-          className="pointer-events-none absolute top-0 left-0 z-0 rounded-[14px] bg-[#FDBA30] shadow-[0_2px_12px_rgba(253,186,48,0.4)]"
-        />
-
-        <button
-          onClick={() => switchSubTab('reservations')}
-          data-slide-active={subTab === 'reservations' ? 'true' : undefined}
-          className={`relative z-10 flex-1 py-2 px-1.5 sm:px-4 rounded-[14px] text-[11px] sm:text-sm font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-2 active:scale-95 min-w-0 whitespace-nowrap ${subTab === 'reservations'
-              ? 'text-slate-950 font-black'
-              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
+    <div className="space-y-2.5 pt-0">
+      {/* Unified Operations & Reservations Top Navigation Row */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 -mt-1 mb-2 md:-mt-2.5 md:mb-2.5">
+        <div
+          ref={subTabSlide.containerRef}
+          className="relative apple-liquid-pill rounded-[18px] p-1 flex items-center gap-1 shadow-sm w-full md:w-auto md:min-w-[400px]"
         >
-          <Calendar className="w-4 h-4 stroke-[2.2] shrink-0" />
-          <span className="truncate">Reservas</span>
-        </button>
+          <span
+            aria-hidden="true"
+            style={subTabSlide.pillStyle}
+            className="pointer-events-none absolute top-0 left-0 z-0 rounded-[13px] bg-[#FDBA30] shadow-[0_2px_12px_rgba(253,186,48,0.4)]"
+          />
 
-        <button
-          onClick={() => switchSubTab('manual')}
-          data-slide-active={subTab === 'manual' ? 'true' : undefined}
-          className={`relative z-10 flex-1 py-2 px-1.5 sm:px-4 rounded-[14px] text-[11px] sm:text-sm font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-2 active:scale-95 min-w-0 whitespace-nowrap ${subTab === 'manual'
-              ? 'text-slate-950 font-black'
-              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-        >
-          <FileText className="w-4 h-4 stroke-[2.2] shrink-0" />
-          <span className="truncate">Hojas Manuales</span>
-        </button>
+          <button
+            onClick={() => switchSubTab('reservations')}
+            data-slide-active={subTab === 'reservations' ? 'true' : undefined}
+            className={`relative z-10 flex-1 py-1.5 px-2 sm:px-3.5 rounded-[13px] text-[11px] sm:text-xs font-bold transition-colors duration-200 flex items-center justify-center gap-1.5 active:scale-95 min-w-0 whitespace-nowrap ${subTab === 'reservations'
+                ? 'text-slate-950 font-black'
+                : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+          >
+            <Calendar className="w-3.5 h-3.5 stroke-[2.2] shrink-0" />
+            <span className="truncate">Reservas</span>
+          </button>
 
-        <button
-          onClick={() => switchSubTab('teachers')}
-          data-slide-active={subTab === 'teachers' ? 'true' : undefined}
-          className={`relative z-10 flex-1 py-2 px-1.5 sm:px-4 rounded-[14px] text-[11px] sm:text-sm font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-2 active:scale-95 min-w-0 whitespace-nowrap ${subTab === 'teachers'
-              ? 'text-slate-950 font-black'
-              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-        >
-          <GraduationCap className="w-4 h-4 stroke-[2.2] shrink-0" />
-          <span className="truncate">Horarios Docentes</span>
-        </button>
+          <button
+            onClick={() => switchSubTab('manual')}
+            data-slide-active={subTab === 'manual' ? 'true' : undefined}
+            className={`relative z-10 flex-1 py-1.5 px-2 sm:px-3.5 rounded-[13px] text-[11px] sm:text-xs font-bold transition-colors duration-200 flex items-center justify-center gap-1.5 active:scale-95 min-w-0 whitespace-nowrap ${subTab === 'manual'
+                ? 'text-slate-950 font-black'
+                : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+          >
+            <FileText className="w-3.5 h-3.5 stroke-[2.2] shrink-0" />
+            <span className="truncate">Hojas Manuales</span>
+          </button>
+
+          <button
+            onClick={() => switchSubTab('teachers')}
+            data-slide-active={subTab === 'teachers' ? 'true' : undefined}
+            className={`relative z-10 flex-1 py-1.5 px-2 sm:px-3.5 rounded-[13px] text-[11px] sm:text-xs font-bold transition-colors duration-200 flex items-center justify-center gap-1.5 active:scale-95 min-w-0 whitespace-nowrap ${subTab === 'teachers'
+                ? 'text-slate-950 font-black'
+                : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5 stroke-[2.2] shrink-0" />
+            <span className="truncate">Horarios Docentes</span>
+          </button>
+        </div>
+
+        {subTab === 'reservations' && (
+          <div
+            ref={resViewModeSlide.containerRef}
+            className="relative apple-liquid-pill rounded-[16px] p-1 flex items-center gap-1 shadow-sm w-full md:w-auto shrink-0"
+          >
+            <span
+              aria-hidden="true"
+              style={resViewModeSlide.pillStyle}
+              className="pointer-events-none absolute top-0 left-0 z-0 rounded-[12px] bg-[#FDBA30] shadow-[0_2px_10px_rgba(253,186,48,0.35)]"
+            />
+            <button
+              onClick={() => setResViewMode('PORTA')}
+              data-slide-active={resViewMode === 'PORTA' ? 'true' : undefined}
+              className={`relative z-10 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-[12px] text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${resViewMode === 'PORTA'
+                  ? 'text-slate-950 font-black'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+            >
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span>Porta Horarios</span>
+            </button>
+            <button
+              onClick={() => setResViewMode('RESERVAS')}
+              data-slide-active={resViewMode === 'RESERVAS' ? 'true' : undefined}
+              className={`relative z-10 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-[12px] text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${resViewMode === 'RESERVAS'
+                  ? 'text-slate-950 font-black'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+            >
+              <Layers className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span>Lista ({resCounts.lista})</span>
+            </button>
+            <button
+              onClick={() => setResViewMode('FREE_ROOMS')}
+              data-slide-active={resViewMode === 'FREE_ROOMS' ? 'true' : undefined}
+              className={`relative z-10 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-[12px] text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${resViewMode === 'FREE_ROOMS'
+                  ? 'text-slate-950 font-black'
+                  : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10'
+                }`}
+            >
+              <DoorOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>Libres ({resCounts.libres})</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Render Active Sub-View con transicion direccional deslizable */}
@@ -175,6 +229,9 @@ export default function OperationsHub({
             <ReservationsView
               initialOpenTrigger={openReservationModalTrigger}
               onConsumeTrigger={onConsumeReservationModalTrigger}
+              controlledViewMode={resViewMode}
+              onControlledViewModeChange={setResViewMode}
+              onCountsChange={handleCountsChange}
             />
           )}
 

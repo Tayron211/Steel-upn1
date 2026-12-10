@@ -288,7 +288,13 @@ function getSpecializedFacility(nombre, abrv) {
   return clean;
 }
 
-export default function ReservationsView({ initialOpenTrigger = null, onConsumeTrigger = null }) {
+export default function ReservationsView({
+  initialOpenTrigger = null,
+  onConsumeTrigger = null,
+  controlledViewMode,
+  onControlledViewModeChange = null,
+  onCountsChange = null
+}) {
   const asistentes = useAssistants();
   const [reservas, setReservas] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -303,7 +309,13 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
   const [selectedMes, setSelectedMes] = useState(''); // '' = Todos los meses
 
   // Vista: 'PORTA' (Porta Horarios 2.0 principal) | 'RESERVAS' (Lista general) | 'FREE_ROOMS' (Aulas libres)
-  const [viewMode, setViewMode] = useState('PORTA');
+  const [internalViewMode, setInternalViewMode] = useState('PORTA');
+  const isControlledView = controlledViewMode !== undefined;
+  const viewMode = isControlledView ? controlledViewMode : internalViewMode;
+  const setViewMode = (mode) => {
+    if (onControlledViewModeChange) onControlledViewModeChange(mode);
+    else setInternalViewMode(mode);
+  };
 
   // Filtros - Prioriza los pisos y pabellón asignados al asistente
   const [search, setSearch] = useState('');
@@ -2194,6 +2206,18 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
       });
   }, [allRooms, dayClasses, reservas, activeDayInfo, selectedHoraBlock, selectedPabellon, selectedPisos, search]);
 
+  useEffect(() => {
+    if (onCountsChange) {
+      onCountsChange({ lista: filtered.length, libres: freeRooms.length });
+    }
+  }, [filtered.length, freeRooms.length, onCountsChange]);
+
+  useEffect(() => {
+    if (viewMode === 'FREE_ROOMS' && selectedDayOffset === null) {
+      setSelectedDayOffset(0);
+    }
+  }, [viewMode, selectedDayOffset]);
+
   return (
     <div className="space-y-4 pb-36 md:pb-12">
       {/* Toast Alert con transiciones fade fluidas */}
@@ -2202,7 +2226,8 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
         onClose={() => setToastMessage('')}
       />
 
-      {/* Panel Controlador: compacto en modo Porta Horarios, completo en Lista / Aulas Libres */}
+      {/* Panel Controlador: oculto en modo Porta Horarios cuando es controlado por OperationsHub */}
+      {!(isControlledView && viewMode === 'PORTA') && (
       <div className={viewMode === 'PORTA'
         ? 'flex items-center justify-center sm:justify-end'
         : 'bg-white dark:bg-[#0a0a0c] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3'
@@ -2223,6 +2248,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
             </div>
           )}
 
+          {!isControlledView && (
           <div className="flex items-center justify-center sm:justify-end w-full sm:w-auto">
             {/* Conmutador entre Porta Horarios 2.0, Lista General y Aulas Libres */}
             <div
@@ -2286,6 +2312,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {viewMode !== 'PORTA' && (
@@ -2605,6 +2632,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
         </>
         )}
       </div>
+      )}
 
       {/* CONTENIDO SEGÚN MODO: PORTA HORARIOS 2.0 (PRINCIPAL) vs AULAS LIBRES vs LISTA GENERAL */}
       {viewMode === 'PORTA' ? (
