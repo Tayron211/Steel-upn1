@@ -9,7 +9,10 @@ import {
   X,
   Check,
   AlertTriangle,
-  Printer
+  Printer,
+  CheckSquare,
+  Copy,
+  Trash2
 } from 'lucide-react';
 import CustomDatePicker from './CustomDatePicker';
 import CustomSelect from './CustomSelect';
@@ -51,12 +54,12 @@ const MONTHS_UPPER = [
 ];
 
 const FLOOR_DEFS = [
-  { key: 'P1', label: 'Piso 1' },
-  { key: 'P2', label: 'Piso 2' },
-  { key: 'P3', label: 'Piso 3' },
-  { key: 'P4', label: 'Piso 4' },
-  { key: 'P5', label: 'Piso 5' },
-  { key: 'SOTANO', label: 'Sótano' }
+  { key: 'P1', label: 'P1' },
+  { key: 'P2', label: 'P2' },
+  { key: 'P3', label: 'P3' },
+  { key: 'P4', label: 'P4' },
+  { key: 'P5', label: 'P5' },
+  { key: 'SOTANO', label: 'SÓTANO' }
 ];
 
 const getRoomFloorKey = (room) => {
@@ -202,6 +205,13 @@ const formatHumanDate = (iso) => {
   return `${d}/${m}/${y}`;
 };
 
+const escapeHtml = (str) =>
+  String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
 export default function PortaHorariosReservationModal({
   isOpen,
   onClose,
@@ -212,7 +222,8 @@ export default function PortaHorariosReservationModal({
   asistentes = [],
   initialRoom = null,
   initialDate = null,
-  onReservationCreated = null
+  onReservationCreated = null,
+  onReservationDeleted = null
 }) {
   const todayIso = useMemo(() => getTodayLimaIso(), []);
   const [selectedDate, setSelectedDate] = useState(() => initialDate || todayIso);
@@ -224,9 +235,27 @@ export default function PortaHorariosReservationModal({
   });
 
   // Toolbar filters matching Portahorarios 2.0
-  const [activeFilter, setActiveFilter] = useState('todos'); // 'todos' | 'activos_fecha' | 'reservas_fecha' | 'conflictos'
+  const [activeFilter, setActiveFilter] = useState('todos');
   const [activeFloors, setActiveFloors] = useState(new Set());
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Selection Mode ("Seleccionar" button to copy table of reservations)
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedReservasMap, setSelectedReservasMap] = useState(new Map());
+  const [portaToast, setPortaToast] = useState('');
+
+  // Context Menu on clicking a reservation card (Copiar / Eliminar)
+  const [ctxMenu, setCtxMenu] = useState(null); // { res, roomCode, dayCol, x, y }
+  const [deletingId, setDeletingId] = useState(null);
+
+  // Calendar popover for date picker button
+  const [datePopoverOpen, setDatePopoverOpen] = useState(false);
+  const datePopoverRef = useRef(null);
+
+  const showLocalToast = (msg) => {
+    setPortaToast(msg);
+    setTimeout(() => setPortaToast(''), 3200);
+  };
 
   // Fallback local schedule classes if parent didn't pass full week schedule
   const [fetchedClasses, setFetchedClasses] = useState([]);
@@ -248,6 +277,9 @@ export default function PortaHorariosReservationModal({
   useEffect(() => {
     if (!isOpen) return;
     setSelectedDate(initialDate || todayIso);
+    setSelectionMode(false);
+    setSelectedReservasMap(new Map());
+    setCtxMenu(null);
     if (initialRoom) {
       const code = typeof initialRoom === 'string' ? initialRoom.toUpperCase().trim() : (initialRoom.abrv || '').toUpperCase().trim();
       if (code) setSelectedRoomCode(code);
@@ -255,6 +287,17 @@ export default function PortaHorariosReservationModal({
       setSelectedRoomCode((allRooms[0].abrv || 'A201').toUpperCase().trim());
     }
   }, [isOpen, initialRoom, initialDate]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (datePopoverRef.current && !datePopoverRef.current.contains(e.target)) {
+        setDatePopoverOpen(false);
+      }
+      if (ctxMenu) setCtxMenu(null);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [ctxMenu]);
 
   // Build week days (Lun..Dom) around selectedDate
   const weekDays = useMemo(() => {
@@ -275,17 +318,16 @@ export default function PortaHorariosReservationModal({
 
   const weekRangeHuman = useMemo(() => {
     if (weekDays.length < 7) return '';
-    return `${formatHumanDate(weekDays[0].date)} - ${formatHumanDate(weekDays[6].date)}`;
+    return `${formatHumanDate(weekDays[0].date)} AL ${formatHumanDate(weekDays[6].date)}`;
   }, [weekDays]);
 
-  // Precompute per-room activity & conflicts for toolbar filter counts
+  // Precompute per-room activity & conflicts for toolbar filter counts and dropdown badges
   const enrichedRooms = useMemo(() => {
     const weekDatesSet = new Set(weekDays.map((d) => d.date));
     const targetDayObj = weekDays.find((d) => d.is_target) || weekDays[0];
     const targetDayNorm = targetDayObj?.norm || '';
     const targetDateIso = targetDayObj?.date || selectedDate;
 
-    // Group classes & reservations by normalized aula
     const classByRoom = new Map();
     schedulePool.forEach((c) => {
       const k = normalizeAula(c.aula);
@@ -339,7 +381,6 @@ export default function PortaHorariosReservationModal({
       const clsList = classByRoom.get(norm) || [];
       const resList = resByRoom.get(norm) || [];
 
-      // Compute overlap_status on each reservation
       let conflictosSemana = 0;
       const annotatedRes = resList.map((res, idx) => {
         const dt = new Date(res.fecha_norm + 'T12:00:00');
@@ -533,7 +574,115 @@ export default function PortaHorariosReservationModal({
     return !tail.some((s) => getCellItems(sunCol, s).length > 0);
   }, [weekDays, slots, currentRoom]);
 
-  // Print / Export PDF A4 Landscape (exact Portahorarios PDF model)
+  // --- Copy Table (Single or Multi-select) ---
+  const getReservaKey = (res, roomCode) =>
+    `${res.id || ''}|${roomCode}|${res.fecha_norm}|${res.hora_inicio}-${res.hora_fin}|${res.docente || ''}`;
+
+  const copyEntriesAsTable = async (entries) => {
+    if (!entries || entries.length === 0) {
+      showLocalToast('Selecciona al menos una reserva para copiar la tabla.');
+      return;
+    }
+    const rowsHtml = entries
+      .map(
+        (e) => `<tr>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(formatHumanDate(e.res.fecha_norm))}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.dayLabel)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.res.hora_inicio)} - ${escapeHtml(e.res.hora_fin)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;font-weight:700;">${escapeHtml(e.roomCode)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.res.docente || '')}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.res.titulo || '')}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.res.solicitante || '')}</td>
+        </tr>`
+      )
+      .join('');
+    const html = `<table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:12px;">
+      <thead>
+        <tr style="background:#FDBA30;color:#090D16;font-weight:700;">
+          <th style="border:1px solid #94a3b8;padding:6px 10px;">FECHA</th>
+          <th style="border:1px solid #94a3b8;padding:6px 10px;">DÍA</th>
+          <th style="border:1px solid #94a3b8;padding:6px 10px;">HORARIO</th>
+          <th style="border:1px solid #94a3b8;padding:6px 10px;">AMBIENTE</th>
+          <th style="border:1px solid #94a3b8;padding:6px 10px;">DOCENTE</th>
+          <th style="border:1px solid #94a3b8;padding:6px 10px;">DETALLE</th>
+          <th style="border:1px solid #94a3b8;padding:6px 10px;">SOLICITANTE</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
+    const plain = [
+      'FECHA\tDÍA\tHORARIO\tAMBIENTE\tDOCENTE\tDETALLE\tSOLICITANTE',
+      ...entries.map((e) =>
+        [
+          formatHumanDate(e.res.fecha_norm),
+          e.dayLabel,
+          `${e.res.hora_inicio} - ${e.res.hora_fin}`,
+          e.roomCode,
+          e.res.docente || '',
+          e.res.titulo || '',
+          e.res.solicitante || ''
+        ].join('\t')
+      )
+    ].join('\n');
+
+    try {
+      if (navigator.clipboard && typeof window.ClipboardItem === 'function') {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([plain], { type: 'text/plain' })
+          })
+        ]);
+      } else {
+        await navigator.clipboard.writeText(plain);
+      }
+      showLocalToast(`Tabla copiada (${entries.length} fila${entries.length === 1 ? '' : 's'}) — pégala en tu correo (Ctrl+V)`);
+    } catch (_) {
+      showLocalToast('No se pudo copiar al portapapeles.');
+    }
+  };
+
+  const handleDeleteReserva = async (res) => {
+    if (!res?.id || deletingId) return;
+    if (!window.confirm(`¿Eliminar la reserva de ${currentRoom.abrv} (${res.hora_inicio}-${res.hora_fin})?`)) return;
+    setDeletingId(res.id);
+    try {
+      const resp = await fetch(`/api/reservations/${encodeURIComponent(res.id)}`, { method: 'DELETE' });
+      const json = await resp.json();
+      if (!json.success) throw new Error(json.error || 'No se pudo eliminar');
+      if (onReservationDeleted) onReservationDeleted(res.id);
+      setCtxMenu(null);
+      showLocalToast('Reserva eliminada.');
+    } catch (err) {
+      showLocalToast(err.message || 'Error al eliminar reserva.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleReservaClick = (e, res, dayCol) => {
+    e.stopPropagation();
+    const key = getReservaKey(res, currentRoom.abrv);
+    if (selectionMode) {
+      setSelectedReservasMap((prev) => {
+        const next = new Map(prev);
+        if (next.has(key)) next.delete(key);
+        else next.set(key, { res, roomCode: currentRoom.abrv, dayLabel: dayCol.header });
+        return next;
+      });
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    setCtxMenu({
+      res,
+      roomCode: currentRoom.abrv,
+      dayCol,
+      x: Math.min(window.innerWidth - 220, Math.max(12, rect.left)),
+      y: Math.min(window.innerHeight - 120, rect.bottom + 6)
+    });
+  };
+
+  // Print / Export PDF A4 Landscape
   const sheetRef = useRef(null);
   const handlePrintPdf = () => {
     if (!sheetRef.current) return;
@@ -752,12 +901,13 @@ export default function PortaHorariosReservationModal({
     const onKey = (e) => {
       if (e.key === 'Escape') {
         if (subModalOpen) setSubModalOpen(false);
+        else if (ctxMenu) setCtxMenu(null);
         else modalFade.requestClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, subModalOpen]);
+  }, [isOpen, subModalOpen, ctxMenu]);
 
   if (!modalFade.shouldRender || typeof document === 'undefined') return null;
 
@@ -797,114 +947,29 @@ export default function PortaHorariosReservationModal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-2 sm:p-4 ${modalFade.backdropClass}`}
+      className={`fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-[9999] p-2 sm:p-4 ${modalFade.backdropClass}`}
       onClick={() => modalFade.requestClose()}
     >
       <div
         className={`bg-white dark:bg-[#0c0c10] rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200/90 dark:border-zinc-800 max-h-[94vh] flex flex-col overflow-hidden ${modalFade.modalClass}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Topbar Compacto + Controles Completos del Porta Horarios */}
-        <div className="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-900/60 space-y-2 shrink-0">
-          {/* Fila 1: Selector de Ambiente, Stepper < 1 / N >, Buscador, Semana, PDF, Cerrar */}
+        {/* Header estilo Porta Horarios 2.0 */}
+        <div className="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/90 dark:bg-[#111318] space-y-2 shrink-0">
+          {/* Fila 1: Título + Fecha + Seleccionar + PDF + Cerrar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-              {/* Dropdown de Ambiente */}
-              <div className="relative" ref={roomDropdownRef}>
-                <button
-                  type="button"
-                  onClick={() => setRoomDropdownOpen((v) => !v)}
-                  className="h-8 px-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-amber-400 text-xs font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <span className="px-1.5 py-0.5 rounded bg-[#FDBA30] text-slate-950 font-mono text-[11px] font-black">
-                    {currentRoom.abrv}
-                  </span>
-                  <span className="hidden sm:inline text-slate-500 dark:text-zinc-400 font-semibold truncate max-w-[140px]">
-                    {currentRoom.tipo || 'Aula'}
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                </button>
-
-                {roomDropdownOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 w-72 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 overflow-hidden max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-zinc-800/70">
-                    {filteredRooms.map((rm) => {
-                      const active = rm.abrv === currentRoom.abrv;
-                      return (
-                        <button
-                          key={rm.abrv}
-                          type="button"
-                          onClick={() => {
-                            setSelectedRoomCode(rm.abrv);
-                            setRoomDropdownOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
-                            active
-                              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold'
-                              : 'hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <span className="font-mono font-black mr-1.5">{rm.abrv}</span>
-                            <span className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                              {rm.tipo || 'Aula'} · {rm.piso || ''}
-                            </span>
-                          </div>
-                          {active && <Check className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                    {filteredRooms.length === 0 && (
-                      <div className="p-3 text-center text-xs text-slate-400">Sin ambientes coincidentes</div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Stepper < 1 / N > */}
-              <div className="inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5">
-                <button
-                  type="button"
-                  disabled={currentRoomIdx <= 0}
-                  onClick={() => {
-                    if (currentRoomIdx > 0) setSelectedRoomCode(filteredRooms[currentRoomIdx - 1].abrv);
-                  }}
-                  className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-35 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
-                  title="Ambiente anterior"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <span className="px-1.5 text-[11px] font-extrabold text-slate-600 dark:text-zinc-300 tabular-nums">
-                  {filteredRooms.length > 0 ? `${currentRoomIdx + 1} / ${filteredRooms.length}` : '0 / 0'}
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                  Porta Horarios <span className="text-[#FDBA30]">2.0</span>
                 </span>
-                <button
-                  type="button"
-                  disabled={currentRoomIdx >= filteredRooms.length - 1}
-                  onClick={() => {
-                    if (currentRoomIdx < filteredRooms.length - 1) setSelectedRoomCode(filteredRooms[currentRoomIdx + 1].abrv);
-                  }}
-                  className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-35 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
-                  title="Siguiente ambiente"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
+                <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[9px] font-extrabold uppercase">
+                  2026-2 MOD2
+                </span>
               </div>
 
-              {/* Buscador aula / docente / reserva */}
-              <div className="relative flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2 h-8 w-44 sm:w-52">
-                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1.5" />
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Buscar aula, docente o reserva..."
-                  className="w-full text-[11px] bg-transparent text-slate-900 dark:text-white outline-none placeholder:text-slate-400"
-                />
-              </div>
-            </div>
-
-            {/* Derecha: Semana, PDF, Cerrar */}
-            <div className="flex items-center gap-1.5">
-              <div className="inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5">
+              {/* Navegador de Fecha con Popover de Calendario */}
+              <div className="relative inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5" ref={datePopoverRef}>
                 <button
                   type="button"
                   onClick={() => setSelectedDate(addDaysIso(selectedDate, -7))}
@@ -915,12 +980,13 @@ export default function PortaHorariosReservationModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedDate(todayIso)}
-                  className="px-2 h-6 text-[11px] font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded cursor-pointer inline-flex items-center gap-1"
-                  title="Ir a hoy"
+                  onClick={() => setDatePopoverOpen((v) => !v)}
+                  className="px-2 h-6 text-[11px] font-bold text-slate-800 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded cursor-pointer inline-flex items-center gap-1"
+                  title="Elegir fecha"
                 >
                   <Calendar className="w-3 h-3 text-amber-500" />
                   <span>{formatHumanDate(selectedDate)}</span>
+                  <ChevronDown className="w-3 h-3 opacity-70" />
                 </button>
                 <button
                   type="button"
@@ -930,12 +996,59 @@ export default function PortaHorariosReservationModal({
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
+
+                {datePopoverOpen && (
+                  <div className="absolute left-0 top-full mt-1.5 z-50 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl p-2.5 w-64 space-y-2">
+                    <CustomDatePicker
+                      value={selectedDate}
+                      onChange={(val) => {
+                        if (val) {
+                          setSelectedDate(val);
+                          setDatePopoverOpen(false);
+                        }
+                      }}
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedDate(todayIso);
+                          setDatePopoverOpen(false);
+                        }}
+                        className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                      >
+                        Ir a hoy
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectionMode((v) => {
+                    if (v) setSelectedReservasMap(new Map());
+                    return !v;
+                  });
+                }}
+                className={`h-7 px-2.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                  selectionMode
+                    ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-200'
+                    : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:border-amber-400'
+                }`}
+                title="Seleccionar varias reservas para copiar una tabla"
+              >
+                <CheckSquare className="w-3.5 h-3.5" />
+                <span>{selectionMode ? 'Cancelar' : 'Seleccionar'}</span>
+              </button>
 
               <button
                 type="button"
                 onClick={handlePrintPdf}
-                className="h-8 px-2.5 rounded-lg bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 text-[11px] font-black inline-flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                className="h-7 px-2.5 rounded-lg bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 text-[11px] font-black inline-flex items-center gap-1 shadow-2xs transition cursor-pointer"
                 title="Imprimir o guardar en PDF horizontal A4"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -945,7 +1058,7 @@ export default function PortaHorariosReservationModal({
               <button
                 type="button"
                 onClick={() => modalFade.requestClose()}
-                className="w-8 h-8 rounded-full bg-slate-200/80 dark:bg-zinc-800 hover:bg-slate-300 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center transition cursor-pointer"
+                className="w-7 h-7 rounded-full bg-slate-200/80 dark:bg-zinc-800 hover:bg-slate-300 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center transition cursor-pointer"
                 title="Cerrar"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
@@ -953,7 +1066,119 @@ export default function PortaHorariosReservationModal({
             </div>
           </div>
 
-          {/* Fila 2: Filtros "Ver aulas:" y "Piso:" */}
+          {/* Fila 2: Dropdown de Ambiente (con badges cruce / res. hoy / clases) + Stepper + Buscador */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="relative" ref={roomDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setRoomDropdownOpen((v) => !v)}
+                className="h-8 px-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-amber-400/70 dark:border-amber-500/50 text-xs font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <span className="px-1.5 py-0.5 rounded bg-[#FDBA30] text-slate-950 font-mono text-[11px] font-black">
+                  {currentRoom.abrv}
+                </span>
+                <span className="text-slate-700 dark:text-zinc-200 font-bold truncate max-w-[140px]">
+                  {(currentRoom.tipo || 'AULA').toUpperCase()}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              </button>
+
+              {roomDropdownOpen && (
+                <div className="absolute left-0 top-full mt-1.5 w-[340px] max-w-[90vw] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 overflow-hidden max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-zinc-800/70 p-1 space-y-0.5">
+                  {filteredRooms.map((rm) => {
+                    const active = rm.abrv === currentRoom.abrv;
+                    return (
+                      <button
+                        key={rm.abrv}
+                        type="button"
+                        onClick={() => {
+                          setSelectedRoomCode(rm.abrv);
+                          setRoomDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                          active
+                            ? 'bg-amber-500/15 border border-amber-500/60 text-slate-950 dark:text-white font-bold'
+                            : 'hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-slate-700 dark:text-zinc-200'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-black shrink-0 ${active ? 'bg-[#FDBA30] text-slate-950' : 'bg-slate-200 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200'}`}>
+                            {rm.abrv}
+                          </span>
+                          <span className="text-[11px] font-bold truncate uppercase">
+                            {rm.tipo || 'AULA'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {rm.conflictosSemana > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-700 dark:text-rose-300 text-[9.5px] font-extrabold">
+                              {rm.conflictosSemana}cruce
+                            </span>
+                          )}
+                          {rm.reservasTarget > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-800 dark:text-amber-300 text-[9.5px] font-extrabold">
+                              {rm.reservasTarget}res. hoy
+                            </span>
+                          )}
+                          {rm.clasesTarget > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-[9.5px] font-bold">
+                              {rm.clasesTarget}clases
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                  {filteredRooms.length === 0 && (
+                    <div className="p-3 text-center text-xs text-slate-400">Sin ambientes coincidentes</div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Stepper < 1 / N > */}
+            <div className="inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5">
+              <button
+                type="button"
+                disabled={currentRoomIdx <= 0}
+                onClick={() => {
+                  if (currentRoomIdx > 0) setSelectedRoomCode(filteredRooms[currentRoomIdx - 1].abrv);
+                }}
+                className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-35 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
+                title="Ambiente anterior"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-zinc-300 tabular-nums">
+                {filteredRooms.length > 0 ? `${currentRoomIdx + 1}/${filteredRooms.length}` : '0/0'}
+              </span>
+              <button
+                type="button"
+                disabled={currentRoomIdx >= filteredRooms.length - 1}
+                onClick={() => {
+                  if (currentRoomIdx < filteredRooms.length - 1) setSelectedRoomCode(filteredRooms[currentRoomIdx + 1].abrv);
+                }}
+                className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-35 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
+                title="Siguiente ambiente"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Buscador aula / docente / reserva */}
+            <div className="relative flex-1 min-w-[180px] flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 h-8">
+              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1.5" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Buscar aula, docente o reserva..."
+                className="w-full text-[11px] bg-transparent text-slate-900 dark:text-white outline-none placeholder:text-slate-400"
+              />
+            </div>
+          </div>
+
+          {/* Fila 3: Filtros "Ver aulas:" y "Piso:" */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
             <div className="flex flex-wrap items-center gap-1">
               <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5">Ver aulas:</span>
@@ -973,14 +1198,17 @@ export default function PortaHorariosReservationModal({
                       active
                         ? f.alert
                           ? 'bg-rose-600 text-white border-rose-600'
-                          : 'bg-slate-900 dark:bg-[#FDBA30] text-white dark:text-slate-950 border-transparent'
+                          : 'bg-[#FDBA30] text-slate-950 border-amber-500 font-black'
                         : f.alert
                         ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
                         : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 hover:border-amber-400'
                     }`}
                   >
+                    {f.alert && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
                     <span>{f.label}</span>
-                    <span className="opacity-75 font-extrabold">{f.count}</span>
+                    <span className={`px-1 rounded-full text-[9.5px] font-black ${active ? 'bg-black/15' : 'bg-slate-200/80 dark:bg-zinc-800'}`}>
+                      {f.count}
+                    </span>
                   </button>
                 );
               })}
@@ -993,7 +1221,7 @@ export default function PortaHorariosReservationModal({
                 onClick={() => setActiveFloors(new Set())}
                 className={`px-2 py-0.5 rounded-full font-bold border transition cursor-pointer ${
                   activeFloors.size === 0
-                    ? 'bg-slate-900 dark:bg-[#FDBA30] text-white dark:text-slate-950 border-transparent'
+                    ? 'bg-[#FDBA30] text-slate-950 border-amber-500 font-black'
                     : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700'
                 }`}
               >
@@ -1015,7 +1243,7 @@ export default function PortaHorariosReservationModal({
                     }}
                     className={`px-2 py-0.5 rounded-full font-bold border transition cursor-pointer ${
                       active
-                        ? 'bg-amber-400 text-slate-950 border-amber-500'
+                        ? 'bg-[#FDBA30] text-slate-950 border-amber-500 font-black'
                         : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 hover:border-amber-400'
                     }`}
                   >
@@ -1027,7 +1255,14 @@ export default function PortaHorariosReservationModal({
           </div>
         </div>
 
-        {/* Cuerpo: Modelo Exacto del PDF Porta Horarios (Compacto e Interactivo) */}
+        {/* Toast local */}
+        {portaToast && (
+          <div className="px-4 py-1.5 bg-emerald-600 text-white text-xs font-bold text-center shrink-0">
+            {portaToast}
+          </div>
+        )}
+
+        {/* Cuerpo: Modelo Exacto del PDF Porta Horarios */}
         <div className="flex-1 overflow-auto p-2.5 sm:p-4 bg-slate-100/80 dark:bg-[#090a0d]">
           <div className="hidden md:block">
             <div
@@ -1035,7 +1270,7 @@ export default function PortaHorariosReservationModal({
               className="w-full max-w-[960px] mx-auto bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] overflow-hidden shadow-md"
             >
               {/* 1. Franja Amarilla Institucional UPN */}
-              <div className="grid grid-cols-[120px_1fr_195px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-3 py-1.5 border-b-[1.5px] border-[#0F172A]">
+              <div className="grid grid-cols-[120px_1fr_205px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-3 py-1.5 border-b-[1.5px] border-[#0F172A]">
                 <div className="flex items-center gap-1.5">
                   <svg viewBox="0 0 24 24" className="w-6 h-6 text-[#090D16] shrink-0" fill="currentColor">
                     <path d="M11.4 2.5H9.4L4 7.9V11.1L8.55 7.9V22H11.4V2.5Z" />
@@ -1064,7 +1299,7 @@ export default function PortaHorariosReservationModal({
                   {(currentRoom.tipo || 'AMBIENTE').toUpperCase()} {currentRoom.abrv}
                 </div>
                 <div className="absolute right-3 text-[9px] font-bold text-[#FDBA30] tracking-wide">
-                  {[currentRoom.piso, currentRoom.pabellon ? `PAB. ${currentRoom.pabellon}` : '', currentRoom.aforo ? `AFORO ${currentRoom.aforo}` : '']
+                  {[currentRoom.piso, currentRoom.pabellon ? `${currentRoom.pabellon}` : '', currentRoom.aforo ? `AFORO ${currentRoom.aforo}` : '']
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
@@ -1131,7 +1366,7 @@ export default function PortaHorariosReservationModal({
 
                         const items = getCellItems(dayCol, slot);
                         const isFree = items.length === 0;
-                        const canReserve = isFree && !dayCol.is_past;
+                        const canReserve = isFree && !dayCol.is_past && !selectionMode;
 
                         return (
                           <td
@@ -1185,13 +1420,19 @@ export default function PortaHorariosReservationModal({
                                   }
                                   const res = entry.data;
                                   const st = getReservaBoxStyle(res);
+                                  const rKey = getReservaKey(res, currentRoom.abrv);
+                                  const isSelected = selectedReservasMap.has(rKey);
                                   return (
                                     <div
                                       key={`res-${res.id || idx}`}
-                                      className={`rounded px-1 py-0.5 border border-l-[2.5px] text-[7.5px] leading-[1.18] text-[#111827] text-left ${st.box}`}
+                                      onClick={(ev) => handleReservaClick(ev, res, dayCol)}
+                                      title={selectionMode ? 'Clic para seleccionar' : 'Clic para copiar o eliminar'}
+                                      className={`rounded px-1 py-0.5 border border-l-[2.5px] text-[7.5px] leading-[1.18] text-[#111827] text-left cursor-pointer transition ${st.box} ${
+                                        isSelected ? 'ring-2 ring-amber-500 shadow-sm' : ''
+                                      }`}
                                     >
                                       <span className={`inline-block px-1 py-[0.5px] rounded text-white text-[6.5px] font-extrabold mb-0.5 ${st.badge}`}>
-                                        {formatReservaBadge(res)}
+                                        {isSelected ? '✓ ' : ''}{formatReservaBadge(res)}
                                       </span>
                                       <span className="block font-bold text-[#0F172A] break-words">
                                         {res.titulo}
@@ -1235,7 +1476,7 @@ export default function PortaHorariosReservationModal({
                 {(currentRoom.tipo || 'AMBIENTE').toUpperCase()} {currentRoom.abrv}
               </div>
               <div className="inline-flex items-center mt-1 px-2 py-0.5 rounded-full bg-[#FDBA30] text-[#2B1B00] text-[10px] font-extrabold">
-                {[currentRoom.piso, currentRoom.pabellon ? `Pab. ${currentRoom.pabellon}` : '', weekRangeHuman]
+                {[currentRoom.piso, currentRoom.pabellon ? `${currentRoom.pabellon}` : '', weekRangeHuman]
                   .filter(Boolean)
                   .join(' · ')}
               </div>
@@ -1303,7 +1544,8 @@ export default function PortaHorariosReservationModal({
                               ) : (
                                 <div
                                   key={idx}
-                                  className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs"
+                                  onClick={(ev) => handleReservaClick(ev, entry.data, dayCol)}
+                                  className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs cursor-pointer"
                                 >
                                   <div className="font-black text-amber-900 dark:text-amber-200 text-[10px]">
                                     {formatReservaBadge(entry.data)}
@@ -1323,12 +1565,88 @@ export default function PortaHorariosReservationModal({
           </div>
         </div>
 
-        {/* Footer tip */}
-        <div className="px-4 py-2 border-t border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 shrink-0">
-          <span>Haz clic en cualquier celda libre (<strong className="text-amber-700 dark:text-amber-400">+ Reservar</strong>) para registrar una reserva en ese bloque.</span>
-          <span className="hidden sm:inline font-semibold">Modelo Oficial Portahorarios UPN</span>
-        </div>
+        {/* Barra de Selección Múltiple o Footer tip */}
+        {selectionMode ? (
+          <div className="px-4 py-2.5 border-t border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <span className="text-xs font-extrabold text-amber-950 dark:text-amber-200">
+              {selectedReservasMap.size === 0
+                ? 'Haz clic en las reservas de la tabla para seleccionarlas'
+                : `${selectedReservasMap.size} reserva${selectedReservasMap.size === 1 ? '' : 's'} seleccionada${selectedReservasMap.size === 1 ? '' : 's'}`}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={selectedReservasMap.size === 0}
+                onClick={() => copyEntriesAsTable(Array.from(selectedReservasMap.values()))}
+                className="h-8 px-3 rounded-lg bg-[#FDBA30] hover:bg-[#ffc642] disabled:opacity-45 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copiar tabla{selectedReservasMap.size > 0 ? ` (${selectedReservasMap.size})` : ''}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedReservasMap(new Map())}
+                className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-200 cursor-pointer"
+              >
+                Limpiar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectionMode(false);
+                  setSelectedReservasMap(new Map());
+                }}
+                className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-200 cursor-pointer"
+              >
+                Salir
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="px-4 py-2 border-t border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 shrink-0">
+            <span>Clic en celda libre (<strong className="text-amber-700 dark:text-amber-400">+ Reservar</strong>) para crear · Clic en reserva para copiar/eliminar.</span>
+            <span className="hidden sm:inline font-semibold">Modelo Oficial Portahorarios UPN</span>
+          </div>
+        )}
       </div>
+
+      {/* Popover contextual al hacer clic en una reserva existente */}
+      {ctxMenu && (
+        <div
+          style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          className="fixed z-[10001] w-56 bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl overflow-hidden text-xs"
+        >
+          <div className="px-3 py-2 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between bg-slate-50 dark:bg-zinc-900">
+            <span className="font-black text-slate-800 dark:text-white">
+              {ctxMenu.roomCode} · {ctxMenu.res.hora_inicio}–{ctxMenu.res.hora_fin}
+            </span>
+            {ctxMenu.res.id && (
+              <button
+                type="button"
+                disabled={deletingId === ctxMenu.res.id}
+                onClick={() => handleDeleteReserva(ctxMenu.res)}
+                className="p-1 rounded text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                title="Eliminar reserva"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              copyEntriesAsTable([{ res: ctxMenu.res, roomCode: ctxMenu.roomCode, dayLabel: ctxMenu.dayCol.header }]);
+              setCtxMenu(null);
+            }}
+            className="w-full px-3 py-2.5 text-left font-bold text-slate-700 dark:text-zinc-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 flex items-center gap-2 cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5 text-amber-600" />
+            <span>Copiar para enviar por Correo</span>
+          </button>
+        </div>
+      )}
 
       {/* Sub-Modal: Confirmar / Llenar Datos de la Reserva desde la Celda del Portahorarios */}
       {subModalOpen && (

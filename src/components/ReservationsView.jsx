@@ -3046,6 +3046,9 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
           );
           setTimeout(() => setToastMessage(''), 3500);
         }}
+        onReservationDeleted={(deletedId) => {
+          setReservas(prev => prev.filter(r => r.id !== deletedId));
+        }}
       />
 
       {/* Menú Selector de Todas las Aulas, Laboratorios y Talleres con Fade In y Fade Out */}
