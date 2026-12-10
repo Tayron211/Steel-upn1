@@ -923,46 +923,53 @@ export default function PortaHorariosReservationModal({
       showLocalToast('Selecciona al menos una reserva para copiar la tabla.');
       return;
     }
-    const rowsHtml = entries
+    const headers = ['FECHA', 'DIA', 'INICIO', 'FINAL', 'AULA', 'UBICACIÓN', 'DOCENTE', 'DETALLE'];
+    const rowsData = entries.map((e) => {
+      const dt = e.res.fecha_norm ? new Date(`${e.res.fecha_norm}T12:00:00`) : null;
+      const diaLabel = dt && !Number.isNaN(dt.getTime())
+        ? (DAYS_OF_WEEK[dt.getDay()] || e.dayLabel || '').toUpperCase()
+        : String(e.dayLabel || '').split(' ')[0].toUpperCase();
+      const rm = enrichedRooms.find((r) => (r.abrv || '').toUpperCase() === String(e.roomCode || '').toUpperCase());
+      const ubicacion = e.res.ubicacion
+        || (rm ? `${rm.piso || ''}${rm.piso && rm.pabellon ? ' - ' : ''}${rm.pabellon || ''}`.trim() : '');
+      return [
+        formatHumanDate(e.res.fecha_norm),
+        diaLabel,
+        e.res.hora_inicio || '',
+        e.res.hora_fin || '',
+        String(e.roomCode || '').toUpperCase(),
+        String(ubicacion || '').toUpperCase(),
+        String(e.res.docente || '').toUpperCase(),
+        String(e.res.titulo || '').toUpperCase()
+      ];
+    });
+    const rowsHtml = rowsData
       .map(
-        (e) => `<tr>
-          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(formatHumanDate(e.res.fecha_norm))}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.dayLabel)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.res.hora_inicio)} - ${escapeHtml(e.res.hora_fin)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 10px;font-weight:700;">${escapeHtml(e.roomCode)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.res.docente || '')}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.res.titulo || '')}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(e.res.solicitante || '')}</td>
+        (vals) => `<tr style="background-color:#ffffff;color:#000000;">
+          ${vals
+            .map((val, idx) => {
+              const isBold = idx === 4;
+              return `<td style="padding:6px 10px;border:1px solid #000000;background-color:#FFFFFF;color:#000000;font-family:Calibri,Arial,sans-serif;font-size:10pt;text-align:center;vertical-align:middle;${isBold ? 'font-weight:bold;' : ''}white-space:nowrap;">${escapeHtml(val)}</td>`;
+            })
+            .join('')}
         </tr>`
       )
       .join('');
-    const html = `<table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:12px;">
+    const html = `<meta http-equiv="content-type" content="text/html; charset=utf-8"><!--StartFragment--><table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:10pt;border:1px solid #000000;text-align:center;">
       <thead>
-        <tr style="background:#FDBA30;color:#090D16;font-weight:700;">
-          <th style="border:1px solid #94a3b8;padding:6px 10px;">FECHA</th>
-          <th style="border:1px solid #94a3b8;padding:6px 10px;">DÍA</th>
-          <th style="border:1px solid #94a3b8;padding:6px 10px;">HORARIO</th>
-          <th style="border:1px solid #94a3b8;padding:6px 10px;">AMBIENTE</th>
-          <th style="border:1px solid #94a3b8;padding:6px 10px;">DOCENTE</th>
-          <th style="border:1px solid #94a3b8;padding:6px 10px;">DETALLE</th>
-          <th style="border:1px solid #94a3b8;padding:6px 10px;">SOLICITANTE</th>
+        <tr>
+          ${headers
+            .map(
+              (h) => `<th style="padding:6px 10px;border:1px solid #000000;background-color:#FFC000;color:#000000;font-family:Calibri,Arial,sans-serif;font-size:11pt;font-weight:bold;text-align:center;vertical-align:middle;white-space:nowrap;">${h}</th>`
+            )
+            .join('')}
         </tr>
       </thead>
       <tbody>${rowsHtml}</tbody>
-    </table>`;
+    </table><!--EndFragment-->`;
     const plain = [
-      'FECHA\tDÍA\tHORARIO\tAMBIENTE\tDOCENTE\tDETALLE\tSOLICITANTE',
-      ...entries.map((e) =>
-        [
-          formatHumanDate(e.res.fecha_norm),
-          e.dayLabel,
-          `${e.res.hora_inicio} - ${e.res.hora_fin}`,
-          e.roomCode,
-          e.res.docente || '',
-          e.res.titulo || '',
-          e.res.solicitante || ''
-        ].join('\t')
-      )
+      headers.join('\t'),
+      ...rowsData.map((vals) => vals.join('\t'))
     ].join('\n');
 
     try {

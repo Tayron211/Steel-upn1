@@ -1707,9 +1707,8 @@ export default function ReservationsView({
     ${rows.map(values => `
     <tr style="background-color:#ffffff;color:#000000;">
       ${values.map((v, idx) => {
-        const isLeft = idx === 6 || idx === 7;
-        const isBold = idx === 0 || idx === 2 || idx === 3 || idx === 4;
-        return `<td style="padding:6px 8px;border:1px solid #000000;background-color:#FFFFFF;color:#000000;font-family:Calibri,Arial,sans-serif;font-size:10pt;text-align:${isLeft ? 'left' : 'center'};${isBold ? 'font-weight:bold;' : ''};white-space:nowrap;">${v || ''}</td>`;
+        const isBold = idx === 4;
+        return `<td style="padding:6px 8px;border:1px solid #000000;background-color:#FFFFFF;color:#000000;font-family:Calibri,Arial,sans-serif;font-size:10pt;text-align:center;vertical-align:middle;${isBold ? 'font-weight:bold;' : ''}white-space:nowrap;">${v || ''}</td>`;
       }).join('')}
     </tr>`).join('')}
   </tbody>
@@ -1795,9 +1794,8 @@ export default function ReservationsView({
     ${rows.map(values => `
     <tr style="background-color:#ffffff;color:#000000;">
       ${values.map((v, idx) => {
-        const isLeft = idx === 6 || idx === 7 || idx === 8;
-        const isBold = idx === 0 || idx === 2 || idx === 3 || idx === 4;
-        return `<td style="padding:6px 8px;border:1px solid #000000;background-color:#FFFFFF;color:#000000;font-family:Calibri,Arial,sans-serif;font-size:10pt;text-align:${isLeft ? 'left' : 'center'};${isBold ? 'font-weight:bold;' : ''};white-space:nowrap;">${v || ''}</td>`;
+        const isBold = idx === 4;
+        return `<td style="padding:6px 8px;border:1px solid #000000;background-color:#FFFFFF;color:#000000;font-family:Calibri,Arial,sans-serif;font-size:10pt;text-align:center;vertical-align:middle;${isBold ? 'font-weight:bold;' : ''}white-space:nowrap;">${v || ''}</td>`;
       }).join('')}
     </tr>`).join('')}
   </tbody>
