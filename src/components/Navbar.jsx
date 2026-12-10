@@ -185,6 +185,8 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
 
   useEffect(() => {
     let rafId = null;
+    let lastMeasureAt = 0;
+    let trailingTimer = null;
 
     const getBgLuminance = (el) => {
       let cur = el;
@@ -211,6 +213,7 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
 
     const measureAll = () => {
       rafId = null;
+      lastMeasureAt = performance.now();
       const next = {};
       const checkGroup = (refsObj, prefix) => {
         Object.entries(refsObj).forEach(([id, btn]) => {
@@ -245,15 +248,27 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
     };
 
     const scheduleMeasure = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(measureAll);
+      const elapsed = performance.now() - lastMeasureAt;
+      if (elapsed >= 75) {
+        if (rafId === null) {
+          rafId = window.requestAnimationFrame(measureAll);
+        }
+      } else {
+        if (trailingTimer) clearTimeout(trailingTimer);
+        trailingTimer = setTimeout(() => {
+          if (rafId === null) {
+            rafId = window.requestAnimationFrame(measureAll);
+          }
+        }, 80 - elapsed);
+      }
     };
 
-    scheduleMeasure();
+    measureAll();
     window.addEventListener('scroll', scheduleMeasure, { passive: true, capture: true });
     window.addEventListener('resize', scheduleMeasure, { passive: true });
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (trailingTimer) clearTimeout(trailingTimer);
       window.removeEventListener('scroll', scheduleMeasure, true);
       window.removeEventListener('resize', scheduleMeasure);
     };

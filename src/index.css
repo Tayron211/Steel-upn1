@@ -1433,3 +1433,30 @@ html.dark .fixed.inset-0 select {
   color: #f4f4f5 !important;
   opacity: 1 !important;
 }
+
+/* =========================================================
+   120FPS GPU COMPOSITING & ULTRA-FLUID SCROLL ENGINE
+   ========================================================= */
+html,
+body,
+#root,
+.overflow-y-auto,
+.overflow-x-auto,
+.overflow-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+header.sticky,
+.apple-liquid-slider,
+.animate-modal-fade,
+.animate-modal-fade-out,
+.animate-dropdown-fade,
+.animate-dropdown-fade-out,
+.animate-backdrop-fade,
+.animate-backdrop-fade-out {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+}
