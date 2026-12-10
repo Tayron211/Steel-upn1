@@ -19,6 +19,11 @@ import CustomDatePicker from './CustomDatePicker';
 import CustomSelect from './CustomSelect';
 import { useFadeModal } from '../utils/useFadeModal';
 import { getLoggedAssistantName, isAdmin, getAuthUser, getUserAssignments } from '../utils/auth';
+import { isCapacitorNative } from '../utils/statusBarHelper';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 const PORTA_STD_SLOTS = [
   { idx: 0, start: '07:30', end: '09:00', label: '07:30 - 09:00' },
@@ -948,7 +953,19 @@ export default function PortaHorariosReservationModal({
       }
       showLocalToast(`Tabla copiada (${entries.length} fila${entries.length === 1 ? '' : 's'}) — pégala en tu correo (Ctrl+V)`);
     } catch (_) {
-      showLocalToast('No se pudo copiar al portapapeles.');
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = plain;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showLocalToast(`Tabla copiada (${entries.length} fila${entries.length === 1 ? '' : 's'})`);
+      } catch (__) {
+        showLocalToast('No se pudo copiar al portapapeles.');
+      }
     }
   };
 
@@ -992,10 +1009,56 @@ export default function PortaHorariosReservationModal({
     });
   };
 
-  // Print / Export PDF A4 Landscape
+  // Print / Export PDF A4 Landscape (con soporte nativo para APK Android vía Capacitor)
   const sheetRef = useRef(null);
-  const handlePrintPdf = () => {
+  const handlePrintPdf = async () => {
     if (!sheetRef.current) return;
+    if (isCapacitorNative()) {
+      let tempWrap = null;
+      try {
+        showLocalToast('Generando PDF...');
+        tempWrap = document.createElement('div');
+        tempWrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:1120px;background:#fff;z-index:-1;';
+        const clone = sheetRef.current.cloneNode(true);
+        clone.querySelectorAll('.porta-print-hidden').forEach((el) => el.remove());
+        tempWrap.appendChild(clone);
+        document.body.appendChild(tempWrap);
+
+        const canvas = await html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const margin = 6;
+        const maxW = pageW - margin * 2;
+        const maxH = pageH - margin * 2;
+        const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+        const w = canvas.width * ratio;
+        const h = canvas.height * ratio;
+        pdf.addImage(imgData, 'PNG', (pageW - w) / 2, (pageH - h) / 2, w, h);
+
+        const base64 = pdf.output('datauristring').split(',')[1];
+        const fileName = `PORTAHORARIOS_${(currentRoom.abrv || 'AULA').replace(/[^A-Z0-9_-]/gi, '_')}.pdf`;
+        const saved = await Filesystem.writeFile({
+          path: fileName,
+          data: base64,
+          directory: Directory.Cache
+        });
+        await Share.share({
+          title: `Portahorarios ${currentRoom.abrv}`,
+          url: saved.uri,
+          dialogTitle: 'Guardar o compartir PDF'
+        });
+        return;
+      } catch (err) {
+        console.warn('Capacitor PDF share error:', err);
+        showLocalToast('No se pudo generar el PDF en el dispositivo.');
+      } finally {
+        if (tempWrap && tempWrap.parentNode) tempWrap.parentNode.removeChild(tempWrap);
+      }
+      return;
+    }
+
     const win = window.open('', '_blank', 'width=1200,height=850');
     if (!win) {
       alert('Habilita las ventanas emergentes para imprimir o guardar en PDF.');
