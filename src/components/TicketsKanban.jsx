@@ -1195,12 +1195,12 @@ export default function TicketsKanban({
       });
   }, [filteredTickets]);
 
-  // Sincronizar el contador de alertas de préstamos exactamente con las tarjetas activas
+  // Sincronizar el contador de alertas de préstamos exactamente con las tarjetas activas (evitar reset a 0 mientras carga)
   useEffect(() => {
-    if (typeof onPendingCountChange === 'function') {
+    if (!loading && typeof onPendingCountChange === 'function') {
       onPendingCountChange(activeLoans.length);
     }
-  }, [activeLoans.length, onPendingCountChange]);
+  }, [loading, activeLoans.length, onPendingCountChange]);
 
   const concludedLoans = useMemo(() => {
     return filteredTickets
