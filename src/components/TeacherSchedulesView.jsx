@@ -479,17 +479,22 @@ export default function TeacherSchedulesView() {
                   <IconComp className={`w-3 h-3 ${item.iconClass}`} />
                   <span className="font-mono font-black text-slate-900 dark:text-white">{item.value}</span>
 
-                  {/* Globo animado con efecto blur y tono del ícono */}
+                  {/* Globo estilo pensamiento con efecto blur y tono del ícono (abre hacia abajo para no quedar bajo el navbar) */}
                   <div
                     role="tooltip"
-                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-50 w-max max-w-[190px] px-2.5 py-1.5 rounded-xl backdrop-blur-md border opacity-0 scale-90 translate-y-1.5 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-focus:opacity-100 group-focus:scale-100 group-focus:translate-y-0 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-bottom ${item.balloonClass}`}
+                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-3.5 z-[90] w-max max-w-[195px] px-3 py-2 rounded-2xl backdrop-blur-md border opacity-0 scale-75 -translate-y-1.5 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-focus:opacity-100 group-focus:scale-100 group-focus:translate-y-0 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top ${item.balloonClass}`}
                   >
-                    <span className="font-black block text-[11px] leading-tight">{item.title}</span>
-                    <span className="text-[10px] opacity-90 leading-tight block mt-0.5">{item.desc}</span>
+                    {/* Burbujas de pensamiento conectoras */}
                     <span
                       aria-hidden="true"
-                      className={`absolute left-1/2 -translate-x-1/2 top-full w-2 h-2 rotate-45 -mt-1 border-r border-b backdrop-blur-md ${item.arrowClass}`}
+                      className={`absolute left-1/2 -translate-x-1/2 -top-3.5 w-1.5 h-1.5 rounded-full border backdrop-blur-md transition-all duration-200 scale-50 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus:scale-100 group-focus:opacity-100 ${item.arrowClass}`}
                     />
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-1/2 -translate-x-1/2 -top-2 w-2.5 h-2.5 rounded-full border backdrop-blur-md transition-all duration-200 delay-75 scale-50 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus:scale-100 group-focus:opacity-100 ${item.arrowClass}`}
+                    />
+                    <span className="font-black block text-[11px] leading-tight">{item.title}</span>
+                    <span className="text-[10px] opacity-90 leading-tight block mt-0.5">{item.desc}</span>
                   </div>
                 </div>
               );
