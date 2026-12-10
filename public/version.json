@@ -1,8 +1,8 @@
 {
-  "version": "1.0.145",
-  "versionCode": 146,
+  "version": "1.0.146",
+  "versionCode": 147,
   "releaseDate": "2026-12-10",
-  "notes": "Mejoras UIX móvil/escritorio, globos estilo pensamiento, fix scroll móvil, calendario en portal y reconexión OneDrive.",
+  "notes": "Calendario centrado con indicadores verídicos de reservas/cruces, plantilla de tabla para correo y mejoras UIX.",
   "features": [
     {
       "title": "Nueva Funcionalidad",
