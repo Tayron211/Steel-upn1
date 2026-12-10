@@ -175,10 +175,91 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
   }, [activeIndex]);
   const desktopNavSlide = useSlidingIndicator(activeTab, [pendingTicketsCount]);
 
+  // Detectar si el fondo que pasa detrás de cada botón del navbar/dock es claro (blanco) para adaptar solo el color del texto/icono sin tocar el blur
+  const headerRef = useRef(null);
+  const dockRef = useRef(null);
+  const desktopBtnRefs = useRef({});
+  const mobileBtnRefs = useRef({});
+  const [lightBgButtons, setLightBgButtons] = useState({});
+
+  useEffect(() => {
+    let rafId = null;
+
+    const getBgLuminance = (el) => {
+      let cur = el;
+      while (cur && cur !== document.documentElement) {
+        if (headerRef.current?.contains(cur) || dockRef.current?.contains(cur)) {
+          cur = cur.parentElement;
+          continue;
+        }
+        const bg = window.getComputedStyle(cur).backgroundColor;
+        const m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (m) {
+          const a = m[4] !== undefined ? parseFloat(m[4]) : 1;
+          if (a > 0.25) {
+            const r = Number(m[1]);
+            const g = Number(m[2]);
+            const b = Number(m[3]);
+            return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          }
+        }
+        cur = cur.parentElement;
+      }
+      return darkMode ? 0.05 : 0.92;
+    };
+
+    const measureAll = () => {
+      rafId = null;
+      const next = {};
+      const checkGroup = (refsObj, prefix) => {
+        Object.entries(refsObj).forEach(([id, btn]) => {
+          if (!btn) return;
+          const rect = btn.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const stack = document.elementsFromPoint(cx, cy);
+          let lum = darkMode ? 0.05 : 0.92;
+          for (const el of stack) {
+            if (headerRef.current?.contains(el) || dockRef.current?.contains(el)) continue;
+            lum = getBgLuminance(el);
+            break;
+          }
+          next[`${prefix}:${id}`] = lum > 0.55;
+        });
+      };
+      checkGroup(desktopBtnRefs.current, 'desktop');
+      checkGroup(mobileBtnRefs.current, 'mobile');
+
+      setLightBgButtons((prev) => {
+        const keys = Object.keys(next);
+        if (keys.length === Object.keys(prev).length && keys.every((k) => prev[k] === next[k])) {
+          return prev;
+        }
+        return next;
+      });
+    };
+
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(measureAll);
+    };
+
+    scheduleMeasure();
+    window.addEventListener('scroll', scheduleMeasure, { passive: true, capture: true });
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleMeasure, true);
+      window.removeEventListener('resize', scheduleMeasure);
+    };
+  }, [activeTab, darkMode]);
+
   return (
     <>
       {/* Native App Top Bar with Frosted Glass Blur & Official UPN Branding - Ultra Traslúcido */}
       <header
+        ref={headerRef}
         className="sticky top-0 z-40 bg-white/35 dark:bg-black/40 supports-[backdrop-filter]:bg-white/25 dark:supports-[backdrop-filter]:bg-black/30 backdrop-blur-3xl backdrop-saturate-200 border-b border-black/5 dark:border-white/10 safe-top shadow-2xs print:hidden transition-colors"
         style={{
           backdropFilter: 'blur(32px) saturate(200%)',
@@ -416,9 +497,11 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
+              const hasLightBg = Boolean(lightBgButtons[`desktop:${item.id}`]);
               return (
                 <button
                   key={item.id}
+                  ref={(el) => { desktopBtnRefs.current[item.id] = el; }}
                   data-slide-active={isActive ? 'true' : undefined}
                   onClick={() => {
                     setActiveTab(item.id);
@@ -435,10 +518,12 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
                     ? desktopNavSlide.pillStyle.opacity === 0
                       ? 'bg-[#FDBA30] text-slate-950 font-extrabold shadow-[0_2px_10px_rgba(253,186,48,0.35)]'
                       : 'text-slate-950 font-extrabold'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                    : hasLightBg
+                      ? 'text-slate-950 hover:text-black'
+                      : 'text-zinc-100 hover:text-white'
                     }`}
                 >
-                  <Icon className={`w-4 h-4 stroke-[2.2] shrink-0 transition-colors ${isActive ? 'text-slate-950 stroke-[2.5]' : 'text-slate-500 dark:text-zinc-400'}`} />
+                  <Icon className={`w-4 h-4 stroke-[2.2] shrink-0 transition-colors ${isActive ? 'text-slate-950 stroke-[2.5]' : hasLightBg ? 'text-slate-950' : 'text-zinc-100'}`} />
                   <span>{item.label}</span>
                   {item.badge !== undefined && item.badge > 0 && (
                     <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none transition-colors ${isActive ? 'bg-slate-950 text-[#FDBA30]' : 'bg-rose-500 text-white'
@@ -456,6 +541,7 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
       {/* Floating Bottom App Dock con efecto Blur de Cristal Esmerilado Ultra Traslúcido (Móvil/APK) */}
       <div className="md:hidden fixed bottom-3 sm:bottom-6 inset-x-2.5 sm:inset-x-4 z-[9990] max-w-sm sm:max-w-md mx-auto pointer-events-none safe-bottom">
         <div
+          ref={dockRef}
           className="relative pointer-events-auto rounded-[28px] bg-white/20 dark:bg-black/25 supports-[backdrop-filter]:bg-white/15 dark:supports-[backdrop-filter]:bg-black/20 backdrop-blur-3xl backdrop-saturate-200 border border-white/40 dark:border-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_44px_rgba(0,0,0,0.6)]"
           style={{
             backdropFilter: 'blur(36px) saturate(200%)',
@@ -482,9 +568,11 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
+              const hasLightBg = Boolean(lightBgButtons[`mobile:${item.id}`]);
               return (
                 <button
                   key={item.id}
+                  ref={(el) => { mobileBtnRefs.current[item.id] = el; }}
                   onClick={() => {
                     setActiveTab(item.id);
                     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -501,13 +589,17 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
                   <Icon
                     className={`w-4.5 h-4.5 sm:w-5 sm:h-5 transition-transform duration-200 ${isActive
                       ? 'text-slate-950 stroke-[2.6] scale-110 drop-shadow-xs'
-                      : 'text-slate-800 dark:text-zinc-100 hover:text-slate-950 dark:hover:text-white stroke-[2.2]'
+                      : hasLightBg
+                      ? 'text-slate-950 stroke-[2.2]'
+                      : 'text-zinc-100 hover:text-white stroke-[2.2]'
                       }`}
                   />
                   <span
                     className={`text-[9.5px] sm:text-[10px] mt-0.5 tracking-tight max-w-full truncate px-0.5 transition-all duration-200 ${isActive
                       ? 'font-black text-slate-950'
-                      : 'font-bold text-slate-800 dark:text-zinc-100 hover:text-slate-950 dark:hover:text-white'
+                      : hasLightBg
+                      ? 'font-bold text-slate-950'
+                      : 'font-bold text-zinc-100 hover:text-white'
                       }`}
                   >
                     {item.label}
