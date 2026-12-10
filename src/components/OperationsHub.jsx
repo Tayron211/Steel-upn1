@@ -169,44 +169,44 @@ export default function OperationsHub({
         {subTab === 'reservations' && (
           <div
             ref={resViewModeSlide.containerRef}
-            className="relative apple-liquid-pill rounded-[13px] p-0.5 flex items-center gap-0.5 shadow-xs w-fit max-w-full mx-auto md:mx-0 shrink-0"
+            className="relative apple-liquid-pill rounded-[10px] p-1 flex items-center gap-1 shadow-xs w-fit max-w-full mx-auto md:mx-0 shrink-0"
           >
             <span
               aria-hidden="true"
               style={resViewModeSlide.pillStyle}
-              className="pointer-events-none absolute top-0 left-0 z-0 rounded-[10px] bg-[#FDBA30] shadow-[0_2px_8px_rgba(253,186,48,0.3)]"
+              className="pointer-events-none absolute top-0 left-0 z-0 rounded-[7px] bg-[#FDBA30] shadow-[0_2px_8px_rgba(253,186,48,0.3)]"
             />
             <button
               onClick={() => setResViewMode('PORTA')}
               data-slide-active={resViewMode === 'PORTA' ? 'true' : undefined}
-              className={`relative z-10 px-2.5 py-1 rounded-[10px] text-[10px] sm:text-[10.5px] font-bold transition-colors flex items-center justify-center gap-1 whitespace-nowrap ${resViewMode === 'PORTA'
+              className={`relative z-10 px-3 py-1.5 rounded-[7px] text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${resViewMode === 'PORTA'
                   ? 'text-slate-950 font-black'
                   : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
-              <Calendar className="w-3 h-3 shrink-0" />
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
               <span>Porta Horarios</span>
             </button>
             <button
               onClick={() => setResViewMode('RESERVAS')}
               data-slide-active={resViewMode === 'RESERVAS' ? 'true' : undefined}
-              className={`relative z-10 px-2.5 py-1 rounded-[10px] text-[10px] sm:text-[10.5px] font-bold transition-colors flex items-center justify-center gap-1 whitespace-nowrap ${resViewMode === 'RESERVAS'
+              className={`relative z-10 px-3 py-1.5 rounded-[7px] text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${resViewMode === 'RESERVAS'
                   ? 'text-slate-950 font-black'
                   : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
-              <Layers className={`w-3 h-3 shrink-0 ${resViewMode === 'RESERVAS' ? 'text-slate-950' : 'text-amber-500'}`} />
+              <Layers className={`w-3.5 h-3.5 shrink-0 ${resViewMode === 'RESERVAS' ? 'text-slate-950' : 'text-amber-500'}`} />
               <span>Lista ({resCounts.lista})</span>
             </button>
             <button
               onClick={() => setResViewMode('FREE_ROOMS')}
               data-slide-active={resViewMode === 'FREE_ROOMS' ? 'true' : undefined}
-              className={`relative z-10 px-2.5 py-1 rounded-[10px] text-[10px] sm:text-[10.5px] font-bold transition-colors flex items-center justify-center gap-1 whitespace-nowrap ${resViewMode === 'FREE_ROOMS'
+              className={`relative z-10 px-3 py-1.5 rounded-[7px] text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${resViewMode === 'FREE_ROOMS'
                   ? 'text-slate-950 font-black'
                   : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10'
                 }`}
             >
-              <DoorOpen className="w-3 h-3 shrink-0" />
+              <DoorOpen className="w-3.5 h-3.5 shrink-0" />
               <span>Libres ({resCounts.libres})</span>
             </button>
           </div>
