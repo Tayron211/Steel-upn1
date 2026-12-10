@@ -1,0 +1,1556 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Search,
+  X,
+  Check,
+  AlertTriangle,
+  Printer
+} from 'lucide-react';
+import CustomDatePicker from './CustomDatePicker';
+import CustomSelect from './CustomSelect';
+import { useFadeModal } from '../utils/useFadeModal';
+import { getLoggedAssistantName, isAdmin } from '../utils/auth';
+
+const PORTA_STD_SLOTS = [
+  { idx: 0, start: '07:30', end: '09:00', label: '07:30 - 09:00' },
+  { idx: 1, start: '09:10', end: '10:40', label: '09:10 - 10:40' },
+  { idx: 2, start: '10:50', end: '12:20', label: '10:50 - 12:20' },
+  { idx: 3, start: '12:30', end: '14:00', label: '12:30 - 14:00' },
+  { idx: 4, start: '14:30', end: '16:00', label: '14:30 - 16:00' },
+  { idx: 5, start: '16:10', end: '17:40', label: '16:10 - 17:40' },
+  { idx: 6, start: '17:50', end: '19:20', label: '17:50 - 19:20' },
+  { idx: 7, start: '19:30', end: '21:00', label: '19:30 - 21:00' },
+  { idx: 8, start: '21:10', end: '22:40', label: '21:10 - 22:40' }
+];
+
+const TIME_OPTIONS = [
+  '07:00', '07:30', '08:00', '08:20', '09:00', '09:10', '10:00', '10:40', '10:50',
+  '11:00', '11:40', '12:00', '12:20', '12:30', '13:00', '13:20', '14:00', '14:30',
+  '15:00', '15:20', '16:00', '16:10', '17:00', '17:40', '17:50', '18:00', '18:40',
+  '19:00', '19:20', '19:30', '20:00', '20:20', '21:00', '21:10', '22:00', '22:40', '22:50'
+];
+
+const DAYS_OF_WEEK = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
+const DAYS_HEADER = [
+  { norm: 'LUNES', header: 'LUNES', short: 'Lun' },
+  { norm: 'MARTES', header: 'MARTES', short: 'Mar' },
+  { norm: 'MIERCOLES', header: 'MIÉRCOLES', short: 'Mié' },
+  { norm: 'JUEVES', header: 'JUEVES', short: 'Jue' },
+  { norm: 'VIERNES', header: 'VIERNES', short: 'Vie' },
+  { norm: 'SABADO', header: 'SÁBADO', short: 'Sáb' },
+  { norm: 'DOMINGO', header: 'DOMINGO', short: 'Dom' }
+];
+const MONTHS_UPPER = [
+  'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
+  'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
+];
+
+const FLOOR_DEFS = [
+  { key: 'P1', label: 'Piso 1' },
+  { key: 'P2', label: 'Piso 2' },
+  { key: 'P3', label: 'Piso 3' },
+  { key: 'P4', label: 'Piso 4' },
+  { key: 'P5', label: 'Piso 5' },
+  { key: 'SOTANO', label: 'Sótano' }
+];
+
+const getRoomFloorKey = (room) => {
+  const p = String(room?.piso || '').toUpperCase();
+  if (p.includes('SOT') || p.includes('SÓT') || String(room?.abrv || '').toUpperCase().startsWith('AS')) return 'SOTANO';
+  if (p.includes('1ER') || p.includes('PISO 1') || /^[AB]1/i.test(room?.abrv || '')) return 'P1';
+  if (p.includes('2DO') || p.includes('PISO 2') || /^[AB]2/i.test(room?.abrv || '')) return 'P2';
+  if (p.includes('3ER') || p.includes('PISO 3') || /^[AB]3/i.test(room?.abrv || '')) return 'P3';
+  if (p.includes('4TO') || p.includes('PISO 4') || /^[AB]4/i.test(room?.abrv || '')) return 'P4';
+  if (p.includes('5TO') || p.includes('PISO 5') || /^[AB]5/i.test(room?.abrv || '')) return 'P5';
+  return 'OTHER';
+};
+
+const normalizeDay = (d) =>
+  String(d || '')
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+const normalizeSearch = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+const normalizeAula = (a) => String(a || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+const getTodayLimaIso = () => {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Lima',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+    const map = {};
+    parts.forEach((p) => { map[p.type] = p.value; });
+    if (map.year && map.month && map.day) return `${map.year}-${map.month}-${map.day}`;
+  } catch (_) {}
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+const parseStrictTimeMins = (val) => {
+  if (!val) return null;
+  const s = String(val).trim().toLowerCase();
+  const m = s.match(/(\d{1,2})[:.](\d{2})/);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const mins = Number(m[2]);
+  if (!Number.isFinite(h) || !Number.isFinite(mins) || h > 24 || mins > 59) return null;
+  const isPM = /\b(p\.?\s*m\.?)\b/.test(s) || (s.includes('pm') && !s.includes('am'));
+  const isAM = /\b(a\.?\s*m\.?)\b/.test(s) || s.includes('am');
+  if (isPM && h < 12) h += 12;
+  if (isAM && h === 12) h = 0;
+  return h * 60 + mins;
+};
+
+const extractTimeRange = (startRaw, endRaw) => {
+  let sStr = String(startRaw || '').trim();
+  let eStr = String(endRaw || '').trim();
+  if (sStr && !eStr && /[-–—]/.test(sStr)) {
+    const parts = sStr.split(/[-–—]/).map((p) => p.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      sStr = parts[0];
+      eStr = parts[1];
+    }
+  }
+  const formatHHMM = (mins, fallback) => {
+    if (mins === null) return fallback;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  };
+  const sM = parseStrictTimeMins(sStr);
+  const eM = parseStrictTimeMins(eStr);
+  return {
+    startStr: formatHHMM(sM, sStr),
+    endStr: formatHHMM(eM, eStr),
+    startMins: sM,
+    endMins: eM
+  };
+};
+
+const normalizeDateStr = (d) => {
+  if (!d) return '';
+  const str = String(d).trim();
+  if (/^\d{5}(?:\.\d+)?$/.test(str)) {
+    const num = Math.floor(Number(str));
+    const dt = new Date(Math.round((num - 25569) * 86400000));
+    if (!Number.isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+  }
+  const ymd = str.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (ymd) return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
+  const dmy = str.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  return str.slice(0, 10);
+};
+
+const isClassRemote = (cls) => {
+  if (!cls) return false;
+  const mod = String(cls.modalidad || cls.tipo || '').toUpperCase();
+  if (mod.includes('REMOT') || mod.includes('VIRTUAL')) return true;
+  const aula = String(cls.aula || '').toUpperCase();
+  return aula.includes('REMOT') || aula.includes('VIRTUAL');
+};
+
+const getReservationRooms = (r) => {
+  if (Array.isArray(r.aulas) && r.aulas.length > 0) {
+    return r.aulas.map((a) => String(a || '').toUpperCase().trim()).filter(Boolean);
+  }
+  return String(r.aula || '')
+    .split(',')
+    .map((a) => a.toUpperCase().trim())
+    .filter(Boolean);
+};
+
+const getWeekMondayIso = (isoDate) => {
+  const dt = new Date((isoDate || getTodayLimaIso()) + 'T12:00:00');
+  const day = dt.getDay();
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  dt.setDate(dt.getDate() + diffToMon);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const addDaysIso = (isoDate, offset) => {
+  const dt = new Date(isoDate + 'T12:00:00');
+  dt.setDate(dt.getDate() + offset);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const formatHumanDate = (iso) => {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '--/--/----';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+};
+
+export default function PortaHorariosReservationModal({
+  isOpen,
+  onClose,
+  allRooms = [],
+  allScheduleClasses = [],
+  reservas = [],
+  allKnownDocentes = [],
+  asistentes = [],
+  initialRoom = null,
+  initialDate = null,
+  onReservationCreated = null
+}) {
+  const todayIso = useMemo(() => getTodayLimaIso(), []);
+  const [selectedDate, setSelectedDate] = useState(() => initialDate || todayIso);
+  const [selectedRoomCode, setSelectedRoomCode] = useState(() => {
+    if (initialRoom) {
+      return typeof initialRoom === 'string' ? initialRoom.toUpperCase().trim() : (initialRoom.abrv || '').toUpperCase().trim();
+    }
+    return allRooms[0]?.abrv?.toUpperCase().trim() || 'A201';
+  });
+
+  // Toolbar filters matching Portahorarios 2.0
+  const [activeFilter, setActiveFilter] = useState('todos'); // 'todos' | 'activos_fecha' | 'reservas_fecha' | 'conflictos'
+  const [activeFloors, setActiveFloors] = useState(new Set());
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Fallback local schedule classes if parent didn't pass full week schedule
+  const [fetchedClasses, setFetchedClasses] = useState([]);
+  useEffect(() => {
+    if (!isOpen) return;
+    if (allScheduleClasses && allScheduleClasses.length > 0) return;
+    fetch('/api/attendance')
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data)) {
+          setFetchedClasses(json.data);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen, allScheduleClasses]);
+
+  const schedulePool = allScheduleClasses && allScheduleClasses.length > 0 ? allScheduleClasses : fetchedClasses;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSelectedDate(initialDate || todayIso);
+    if (initialRoom) {
+      const code = typeof initialRoom === 'string' ? initialRoom.toUpperCase().trim() : (initialRoom.abrv || '').toUpperCase().trim();
+      if (code) setSelectedRoomCode(code);
+    } else if (allRooms.length > 0 && !allRooms.some((r) => (r.abrv || '').toUpperCase().trim() === selectedRoomCode)) {
+      setSelectedRoomCode((allRooms[0].abrv || 'A201').toUpperCase().trim());
+    }
+  }, [isOpen, initialRoom, initialDate]);
+
+  // Build week days (Lun..Dom) around selectedDate
+  const weekDays = useMemo(() => {
+    const mondayIso = getWeekMondayIso(selectedDate);
+    return DAYS_HEADER.map((dInfo, idx) => {
+      const iso = addDaysIso(mondayIso, idx);
+      const [, m, d] = iso.split('-');
+      return {
+        ...dInfo,
+        date: iso,
+        short_date: `${d}/${m}`,
+        is_today: iso === todayIso,
+        is_target: iso === selectedDate,
+        is_past: iso < todayIso
+      };
+    });
+  }, [selectedDate, todayIso]);
+
+  const weekRangeHuman = useMemo(() => {
+    if (weekDays.length < 7) return '';
+    return `${formatHumanDate(weekDays[0].date)} - ${formatHumanDate(weekDays[6].date)}`;
+  }, [weekDays]);
+
+  // Precompute per-room activity & conflicts for toolbar filter counts
+  const enrichedRooms = useMemo(() => {
+    const weekDatesSet = new Set(weekDays.map((d) => d.date));
+    const targetDayObj = weekDays.find((d) => d.is_target) || weekDays[0];
+    const targetDayNorm = targetDayObj?.norm || '';
+    const targetDateIso = targetDayObj?.date || selectedDate;
+
+    // Group classes & reservations by normalized aula
+    const classByRoom = new Map();
+    schedulePool.forEach((c) => {
+      const k = normalizeAula(c.aula);
+      if (!k) return;
+      const { startStr, endStr, startMins, endMins } = extractTimeRange(c.inicio || c.hora_inicio, c.final || c.hora_fin);
+      if (startMins === null || endMins === null) return;
+      if (!classByRoom.has(k)) classByRoom.set(k, []);
+      classByRoom.get(k).push({
+        ...c,
+        dia_norm: normalizeDay(c.dia),
+        hora_inicio: startStr,
+        hora_fin: endStr,
+        startMins,
+        endMins,
+        isRemota: isClassRemote(c)
+      });
+    });
+
+    const resByRoom = new Map();
+    reservas.forEach((r) => {
+      const rDate = normalizeDateStr(r.fecha);
+      if (!weekDatesSet.has(rDate)) return;
+      getReservationRooms(r).forEach((rawRm) => {
+        const k = normalizeAula(rawRm);
+        if (!k) return;
+        let rStartRaw = r.inicio || r.hora_inicio;
+        let rEndRaw = r.final || r.hora_fin;
+        if (r.schedules && r.schedules[rawRm]) {
+          rStartRaw = r.schedules[rawRm].inicio || rStartRaw;
+          rEndRaw = r.schedules[rawRm].final || rEndRaw;
+        }
+        const { startStr, endStr, startMins, endMins } = extractTimeRange(rStartRaw, rEndRaw);
+        if (startMins === null || endMins === null) return;
+        if (!resByRoom.has(k)) resByRoom.set(k, []);
+        resByRoom.get(k).push({
+          ...r,
+          fecha_norm: rDate,
+          hora_inicio: startStr,
+          hora_fin: endStr,
+          startMins,
+          endMins,
+          titulo: r.detalle || r.motivo || 'RESERVA DE AMBIENTE',
+          solicitante: r.usuario || ''
+        });
+      });
+    });
+
+    return allRooms.map((rm) => {
+      const code = (rm.abrv || '').toUpperCase().trim();
+      const norm = normalizeAula(code);
+      const clsList = classByRoom.get(norm) || [];
+      const resList = resByRoom.get(norm) || [];
+
+      // Compute overlap_status on each reservation
+      let conflictosSemana = 0;
+      const annotatedRes = resList.map((res, idx) => {
+        const dt = new Date(res.fecha_norm + 'T12:00:00');
+        const resDiaNorm = normalizeDay(DAYS_OF_WEEK[dt.getDay()]);
+        const overlappingClasses = clsList.filter(
+          (c) => c.dia_norm === resDiaNorm && c.startMins < res.endMins && c.endMins > res.startMins
+        );
+        const overlappingPresencial = overlappingClasses.filter((c) => !c.isRemota);
+        const overlappingRemota = overlappingClasses.filter((c) => c.isRemota);
+        const overlappingOtherRes = resList.some(
+          (other, oIdx) => oIdx !== idx && other.fecha_norm === res.fecha_norm && other.startMins < res.endMins && other.endMins > res.startMins
+        );
+
+        let overlap_status = '';
+        if (overlappingOtherRes) {
+          overlap_status = 'doble_reserva';
+          conflictosSemana++;
+        } else if (overlappingPresencial.length > 0) {
+          overlap_status = 'conflicto';
+          conflictosSemana++;
+        } else if (overlappingRemota.length > 0) {
+          overlap_status = 'remota_ok';
+        }
+        return { ...res, overlap_status };
+      });
+
+      const clasesTarget = clsList.filter((c) => c.dia_norm === targetDayNorm).length;
+      const reservasTarget = annotatedRes.filter((r) => r.fecha_norm === targetDateIso).length;
+
+      return {
+        ...rm,
+        abrv: code,
+        floorKey: getRoomFloorKey(rm),
+        classes: clsList,
+        reservations: annotatedRes,
+        clasesTarget,
+        reservasTarget,
+        conflictosSemana
+      };
+    });
+  }, [allRooms, schedulePool, reservas, weekDays, selectedDate]);
+
+  const floorCounts = useMemo(() => {
+    const counts = {};
+    enrichedRooms.forEach((r) => {
+      counts[r.floorKey] = (counts[r.floorKey] || 0) + 1;
+    });
+    return counts;
+  }, [enrichedRooms]);
+
+  const filterStats = useMemo(() => {
+    const base = activeFloors.size > 0 ? enrichedRooms.filter((r) => activeFloors.has(r.floorKey)) : enrichedRooms;
+    return {
+      activos: base.filter((r) => r.clasesTarget + r.reservasTarget > 0).length,
+      reservas: base.filter((r) => r.reservasTarget > 0).length,
+      conflictos: base.filter((r) => r.conflictosSemana > 0).length,
+      todos: base.length
+    };
+  }, [enrichedRooms, activeFloors]);
+
+  const filteredRooms = useMemo(() => {
+    let list = activeFloors.size > 0
+      ? enrichedRooms.filter((r) => activeFloors.has(r.floorKey))
+      : enrichedRooms.slice();
+
+    if (activeFilter === 'activos_fecha') {
+      list = list.filter((r) => r.clasesTarget + r.reservasTarget > 0);
+    } else if (activeFilter === 'reservas_fecha') {
+      list = list.filter((r) => r.reservasTarget > 0);
+    } else if (activeFilter === 'conflictos') {
+      list = list.filter((r) => r.conflictosSemana > 0);
+    }
+
+    const q = normalizeSearch(searchTerm);
+    if (q) {
+      list = list.filter((r) => {
+        const hay = normalizeSearch([
+          r.abrv,
+          r.nombre,
+          r.tipo,
+          r.piso,
+          r.pabellon,
+          ...r.classes.map((c) => `${c.curso || ''} ${c.nrc || ''} ${c.docente || ''}`),
+          ...r.reservations.map((rv) => `${rv.titulo || ''} ${rv.docente || ''} ${rv.solicitante || ''}`)
+        ].join(' '));
+        return hay.includes(q);
+      });
+    }
+    return list;
+  }, [enrichedRooms, activeFloors, activeFilter, searchTerm]);
+
+  const currentRoomIdx = useMemo(() => {
+    const idx = filteredRooms.findIndex((r) => r.abrv === selectedRoomCode);
+    return idx >= 0 ? idx : 0;
+  }, [filteredRooms, selectedRoomCode]);
+
+  const currentRoom = useMemo(() => {
+    if (filteredRooms.length > 0) return filteredRooms[currentRoomIdx] || filteredRooms[0];
+    const fallback = enrichedRooms.find((r) => r.abrv === selectedRoomCode);
+    return fallback || {
+      abrv: selectedRoomCode || 'A201',
+      nombre: `Ambiente ${selectedRoomCode || 'A201'}`,
+      tipo: 'Aula',
+      piso: '',
+      pabellon: '',
+      aforo: 40,
+      classes: [],
+      reservations: []
+    };
+  }, [filteredRooms, currentRoomIdx, enrichedRooms, selectedRoomCode]);
+
+  // Room picker dropdown state
+  const [roomDropdownOpen, setRoomDropdownOpen] = useState(false);
+  const roomDropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (!roomDropdownOpen) return;
+    const handleOutside = (e) => {
+      if (roomDropdownRef.current && !roomDropdownRef.current.contains(e.target)) {
+        setRoomDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [roomDropdownOpen]);
+
+  // Mobile day selector
+  const [mobileDayIdx, setMobileDayIdx] = useState(0);
+  useEffect(() => {
+    const idx = weekDays.findIndex((d) => d.is_target);
+    setMobileDayIdx(idx >= 0 ? idx : 0);
+  }, [weekDays]);
+
+  // Build slots (9 standard UPN slots + any custom slot)
+  const slots = useMemo(() => {
+    const base = PORTA_STD_SLOTS.map((s) => ({
+      ...s,
+      startMins: parseStrictTimeMins(s.start),
+      endMins: parseStrictTimeMins(s.end),
+      custom: false
+    }));
+    const extraMap = new Map();
+    [...(currentRoom.classes || []), ...(currentRoom.reservations || [])].forEach((it) => {
+      const overlapsAny = base.some((s) => it.startMins < s.endMins && it.endMins > s.startMins);
+      if (!overlapsAny) {
+        const key = `${it.hora_inicio}-${it.hora_fin}`;
+        if (!extraMap.has(key)) {
+          extraMap.set(key, {
+            idx: -1,
+            start: it.hora_inicio,
+            end: it.hora_fin,
+            label: `${it.hora_inicio} - ${it.hora_fin}`,
+            startMins: it.startMins,
+            endMins: it.endMins,
+            custom: true
+          });
+        }
+      }
+    });
+    const merged = [...base, ...extraMap.values()];
+    merged.sort((a, b) => a.startMins - b.startMins || a.endMins - b.endMins);
+    return merged;
+  }, [currentRoom]);
+
+  const getCellItems = (dayCol, slot) => {
+    const classes = (currentRoom.classes || []).filter(
+      (c) => c.dia_norm === dayCol.norm && c.startMins < slot.endMins && c.endMins > slot.startMins
+    );
+    const reservations = (currentRoom.reservations || []).filter(
+      (r) => r.fecha_norm === dayCol.date && r.startMins < slot.endMins && r.endMins > slot.startMins
+    );
+    const combined = [
+      ...classes.map((c) => ({ kind: 'CLASE', data: c })),
+      ...reservations.map((r) => ({ kind: 'RESERVA', data: r }))
+    ];
+    combined.sort((a, b) => {
+      if (a.data.startMins !== b.data.startMins) return a.data.startMins - b.data.startMins;
+      if (a.kind !== b.kind) return a.kind === 'CLASE' ? -1 : 1;
+      return a.data.endMins - b.data.endMins;
+    });
+    return combined;
+  };
+
+  const useSundayAtencionBox = useMemo(() => {
+    const sunCol = weekDays.find((d) => d.norm === 'DOMINGO');
+    if (!sunCol) return false;
+    const afternoonSlots = slots.filter((s) => !s.custom && s.idx >= 4 && s.idx <= 8);
+    if (afternoonSlots.length !== 5) return false;
+    const tail = slots.slice(-5);
+    if (!tail.every((s, idx) => !s.custom && s.idx === idx + 4)) return false;
+    return !tail.some((s) => getCellItems(sunCol, s).length > 0);
+  }, [weekDays, slots, currentRoom]);
+
+  // Print / Export PDF A4 Landscape (exact Portahorarios PDF model)
+  const sheetRef = useRef(null);
+  const handlePrintPdf = () => {
+    if (!sheetRef.current) return;
+    const win = window.open('', '_blank', 'width=1200,height=850');
+    if (!win) {
+      alert('Habilita las ventanas emergentes para imprimir o guardar en PDF.');
+      return;
+    }
+    const htmlContent = sheetRef.current.outerHTML;
+    win.document.open();
+    win.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>PORTAHORARIOS ${currentRoom.abrv} (${weekRangeHuman})</title>
+  <style>
+    @page { size: A4 landscape; margin: 7mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #fff; }
+    .porta-print-hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { border: 1px solid #1E293B; }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  ${htmlContent}
+  <script>setTimeout(() => { window.print(); }, 450);</script>
+</body>
+</html>`);
+    win.document.close();
+  };
+
+  // --- Sub-modal de Nueva Reserva al hacer clic en una celda libre ---
+  const [subModalOpen, setSubModalOpen] = useState(false);
+  const [subForm, setSubForm] = useState({
+    fecha: todayIso,
+    isDateRange: false,
+    fechaFin: todayIso,
+    inicio: '07:30',
+    final: '09:00',
+    docente: '',
+    detalle: '',
+    usuario: '',
+    prioridad: 'NORMAL'
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [docenteDropdownOpen, setDocenteDropdownOpen] = useState(false);
+
+  const openReserveForCell = (dayCol, slot) => {
+    if (dayCol.is_past) return;
+    setFormError('');
+    setSubForm({
+      fecha: dayCol.date,
+      isDateRange: false,
+      fechaFin: dayCol.date,
+      inicio: slot.start,
+      final: slot.end,
+      docente: '',
+      detalle: '',
+      usuario: getLoggedAssistantName(),
+      prioridad: 'NORMAL'
+    });
+    setSubModalOpen(true);
+  };
+
+  const filteredDocentes = useMemo(() => {
+    const q = (subForm.docente || '').toUpperCase().trim();
+    if (!q) return allKnownDocentes.slice(0, 8);
+    return allKnownDocentes.filter((d) => d.toUpperCase().includes(q)).slice(0, 10);
+  }, [allKnownDocentes, subForm.docente]);
+
+  const subDatesList = useMemo(() => {
+    if (!subForm.isDateRange) return [subForm.fecha];
+    const start = subForm.fecha;
+    const end = subForm.fechaFin >= start ? subForm.fechaFin : start;
+    const list = [];
+    const cur = new Date(start + 'T12:00:00');
+    const last = new Date(end + 'T12:00:00');
+    let guard = 0;
+    while (cur <= last && guard < 60) {
+      const y = cur.getFullYear();
+      const m = String(cur.getMonth() + 1).padStart(2, '0');
+      const d = String(cur.getDate()).padStart(2, '0');
+      list.push(`${y}-${m}-${d}`);
+      cur.setDate(cur.getDate() + 1);
+      guard++;
+    }
+    return list;
+  }, [subForm.fecha, subForm.fechaFin, subForm.isDateRange]);
+
+  const subConflicts = useMemo(() => {
+    if (!subModalOpen) return [];
+    const sM = parseStrictTimeMins(subForm.inicio);
+    const eM = parseStrictTimeMins(subForm.final);
+    if (sM === null || eM === null || sM >= eM) return [];
+    const targetNorm = normalizeAula(currentRoom.abrv);
+    const conflicts = [];
+
+    subDatesList.forEach((dIso) => {
+      const dt = new Date(dIso + 'T12:00:00');
+      const diaNorm = normalizeDay(DAYS_OF_WEEK[dt.getDay()]);
+
+      (currentRoom.classes || []).forEach((c) => {
+        if (c.dia_norm === diaNorm && !c.isRemota && c.startMins < eM && c.endMins > sM) {
+          conflicts.push(`Clase programada (${c.hora_inicio}-${c.hora_fin}): ${c.curso || 'CLASE'} · ${c.docente || ''}`);
+        }
+      });
+
+      reservas.forEach((r) => {
+        if (normalizeDateStr(r.fecha) !== dIso) return;
+        const rRooms = getReservationRooms(r).map(normalizeAula);
+        if (!rRooms.includes(targetNorm)) return;
+        const { startStr, endStr, startMins, endMins } = extractTimeRange(r.inicio || r.hora_inicio, r.final || r.hora_fin);
+        if (startMins !== null && endMins !== null && startMins < eM && endMins > sM) {
+          conflicts.push(`Reserva existente ${dIso} (${startStr}-${endStr}): ${r.detalle || r.motivo || 'RESERVA'} · ${r.docente || ''}`);
+        }
+      });
+    });
+
+    return conflicts;
+  }, [subModalOpen, subForm.inicio, subForm.final, subDatesList, currentRoom, reservas]);
+
+  const handleSaveSubReservation = async (e) => {
+    e.preventDefault();
+    if (submitting) return;
+    setFormError('');
+
+    if (subForm.inicio >= subForm.final) {
+      setFormError('La hora de inicio debe ser anterior a la hora final.');
+      return;
+    }
+    if (subConflicts.length > 0) {
+      setFormError(`Cruce detectado: ${subConflicts[0]}`);
+      return;
+    }
+    const finalDocente = (subForm.docente || '').toUpperCase().trim();
+    if (!finalDocente) {
+      setFormError('Ingresa o selecciona el Docente Solicitante.');
+      return;
+    }
+    const finalDetalle = (subForm.detalle || '').toUpperCase().trim();
+    if (!finalDetalle) {
+      setFormError('Especifica la Actividad o Motivo de la reserva.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const code = currentRoom.abrv.toUpperCase().trim();
+      const dt = new Date(subForm.fecha + 'T12:00:00');
+      const computedDia = DAYS_OF_WEEK[dt.getDay()] || 'LUNES';
+      const computedMes = MONTHS_UPPER[dt.getMonth()] || 'ENERO';
+      const finalUsuario = (isAdmin() ? (subForm.usuario || getLoggedAssistantName()) : getLoggedAssistantName()).toUpperCase().trim();
+      const finalUbicacion = `${currentRoom.piso || ''} - ${currentRoom.pabellon || ''}`.replace(/^ - | - $/g, '').trim() || 'SEDE';
+
+      const groupId = 'grp_' + Date.now();
+      const obsPayload = JSON.stringify({
+        group_id: groupId,
+        is_range: subForm.isDateRange,
+        range_dates_count: subDatesList.length,
+        schedules: {
+          [code]: { fecha: subForm.fecha, inicio: subForm.inicio, final: subForm.final }
+        },
+        note: ''
+      });
+
+      const payload = {
+        dates: subDatesList,
+        fecha: subForm.fecha,
+        mes: computedMes,
+        dia: computedDia,
+        inicio: subForm.inicio,
+        final: subForm.final,
+        hora_inicio: subForm.inicio,
+        hora_fin: subForm.final,
+        aulas: [code],
+        aula: code,
+        ubicacion: finalUbicacion.toUpperCase(),
+        docente: finalDocente,
+        detalle: finalDetalle,
+        motivo: finalDetalle,
+        usuario: finalUsuario,
+        prioridad: (subForm.prioridad || 'NORMAL').toUpperCase(),
+        obs: obsPayload,
+        hoja: 'RESERVAS'
+      };
+
+      const res = await fetch('/api/reservations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!json.success) {
+        throw new Error(json.error || json.message || 'Error al guardar la reserva');
+      }
+
+      if (onReservationCreated) {
+        onReservationCreated(json, payload);
+      }
+      setSubModalOpen(false);
+    } catch (err) {
+      setFormError(err.message || 'No se pudo guardar la reserva.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const modalFade = useFadeModal(isOpen, onClose, 220, { isModal: true });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (subModalOpen) setSubModalOpen(false);
+        else modalFade.requestClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, subModalOpen]);
+
+  if (!modalFade.shouldRender || typeof document === 'undefined') return null;
+
+  const subDt = new Date((subForm.fecha || todayIso) + 'T12:00:00');
+  const subDiaLabel = DAYS_OF_WEEK[subDt.getDay()] || '—';
+  const subMesLabel = MONTHS_UPPER[subDt.getMonth()] || '—';
+  const subUbicacionLabel = `${currentRoom.piso || ''} ${currentRoom.pabellon ? `Pab. ${currentRoom.pabellon}` : ''}`.trim() || 'SEDE COMAS';
+
+  const formatReservaBadge = (res) => {
+    const st = String(res.overlap_status || '');
+    const timePart = `${res.hora_inicio}-${res.hora_fin}`;
+    if (st === 'conflicto') return `⚠ CRUCE ${timePart}`;
+    if (st === 'doble_reserva') return `⚠ DOBLE RESERVA ${timePart}`;
+    if (st === 'remota_ok') return `RESERVA (REMOTA) ${timePart}`;
+    return `RESERVA ${timePart}`;
+  };
+
+  const getReservaBoxStyle = (res) => {
+    const st = String(res.overlap_status || '');
+    if (st === 'conflicto' || st === 'doble_reserva') {
+      return {
+        box: 'bg-[#FEF2F2] border-red-500/60 border-l-[#B91C1C]',
+        badge: 'bg-[#DC2626]'
+      };
+    }
+    if (st === 'remota_ok') {
+      return {
+        box: 'bg-[#ECFDF5] border-emerald-600/50 border-l-[#047857]',
+        badge: 'bg-[#047857]'
+      };
+    }
+    return {
+      box: 'bg-[#FFF7DB] border-amber-500/60 border-l-[#D97706]',
+      badge: 'bg-[#B45309]'
+    };
+  };
+
+  return createPortal(
+    <div
+      className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-2 sm:p-4 ${modalFade.backdropClass}`}
+      onClick={() => modalFade.requestClose()}
+    >
+      <div
+        className={`bg-white dark:bg-[#0c0c10] rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200/90 dark:border-zinc-800 max-h-[94vh] flex flex-col overflow-hidden ${modalFade.modalClass}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Topbar Compacto + Controles Completos del Porta Horarios */}
+        <div className="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-900/60 space-y-2 shrink-0">
+          {/* Fila 1: Selector de Ambiente, Stepper < 1 / N >, Buscador, Semana, PDF, Cerrar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              {/* Dropdown de Ambiente */}
+              <div className="relative" ref={roomDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setRoomDropdownOpen((v) => !v)}
+                  className="h-8 px-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-amber-400 text-xs font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <span className="px-1.5 py-0.5 rounded bg-[#FDBA30] text-slate-950 font-mono text-[11px] font-black">
+                    {currentRoom.abrv}
+                  </span>
+                  <span className="hidden sm:inline text-slate-500 dark:text-zinc-400 font-semibold truncate max-w-[140px]">
+                    {currentRoom.tipo || 'Aula'}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </button>
+
+                {roomDropdownOpen && (
+                  <div className="absolute left-0 top-full mt-1.5 w-72 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 overflow-hidden max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-zinc-800/70">
+                    {filteredRooms.map((rm) => {
+                      const active = rm.abrv === currentRoom.abrv;
+                      return (
+                        <button
+                          key={rm.abrv}
+                          type="button"
+                          onClick={() => {
+                            setSelectedRoomCode(rm.abrv);
+                            setRoomDropdownOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                            active
+                              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold'
+                              : 'hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <span className="font-mono font-black mr-1.5">{rm.abrv}</span>
+                            <span className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                              {rm.tipo || 'Aula'} · {rm.piso || ''}
+                            </span>
+                          </div>
+                          {active && <Check className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                    {filteredRooms.length === 0 && (
+                      <div className="p-3 text-center text-xs text-slate-400">Sin ambientes coincidentes</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Stepper < 1 / N > */}
+              <div className="inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5">
+                <button
+                  type="button"
+                  disabled={currentRoomIdx <= 0}
+                  onClick={() => {
+                    if (currentRoomIdx > 0) setSelectedRoomCode(filteredRooms[currentRoomIdx - 1].abrv);
+                  }}
+                  className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-35 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
+                  title="Ambiente anterior"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="px-1.5 text-[11px] font-extrabold text-slate-600 dark:text-zinc-300 tabular-nums">
+                  {filteredRooms.length > 0 ? `${currentRoomIdx + 1} / ${filteredRooms.length}` : '0 / 0'}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentRoomIdx >= filteredRooms.length - 1}
+                  onClick={() => {
+                    if (currentRoomIdx < filteredRooms.length - 1) setSelectedRoomCode(filteredRooms[currentRoomIdx + 1].abrv);
+                  }}
+                  className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-35 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
+                  title="Siguiente ambiente"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Buscador aula / docente / reserva */}
+              <div className="relative flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2 h-8 w-44 sm:w-52">
+                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1.5" />
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Buscar aula, docente o reserva..."
+                  className="w-full text-[11px] bg-transparent text-slate-900 dark:text-white outline-none placeholder:text-slate-400"
+                />
+              </div>
+            </div>
+
+            {/* Derecha: Semana, PDF, Cerrar */}
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(addDaysIso(selectedDate, -7))}
+                  className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
+                  title="Semana anterior"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(todayIso)}
+                  className="px-2 h-6 text-[11px] font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded cursor-pointer inline-flex items-center gap-1"
+                  title="Ir a hoy"
+                >
+                  <Calendar className="w-3 h-3 text-amber-500" />
+                  <span>{formatHumanDate(selectedDate)}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(addDaysIso(selectedDate, 7))}
+                  className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
+                  title="Semana siguiente"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handlePrintPdf}
+                className="h-8 px-2.5 rounded-lg bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 text-[11px] font-black inline-flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                title="Imprimir o guardar en PDF horizontal A4"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => modalFade.requestClose()}
+                className="w-8 h-8 rounded-full bg-slate-200/80 dark:bg-zinc-800 hover:bg-slate-300 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center transition cursor-pointer"
+                title="Cerrar"
+              >
+                <X className="w-4 h-4 stroke-[2.5]" />
+              </button>
+            </div>
+          </div>
+
+          {/* Fila 2: Filtros "Ver aulas:" y "Piso:" */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5">Ver aulas:</span>
+              {[
+                { id: 'activos_fecha', label: 'Con actividad', count: filterStats.activos },
+                { id: 'reservas_fecha', label: 'Con reservas', count: filterStats.reservas },
+                ...(filterStats.conflictos > 0 ? [{ id: 'conflictos', label: 'Con cruces', count: filterStats.conflictos, alert: true }] : []),
+                { id: 'todos', label: 'Todas', count: filterStats.todos }
+              ].map((f) => {
+                const active = activeFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setActiveFilter(f.id)}
+                    className={`px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1 border transition cursor-pointer ${
+                      active
+                        ? f.alert
+                          ? 'bg-rose-600 text-white border-rose-600'
+                          : 'bg-slate-900 dark:bg-[#FDBA30] text-white dark:text-slate-950 border-transparent'
+                        : f.alert
+                        ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+                        : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 hover:border-amber-400'
+                    }`}
+                  >
+                    <span>{f.label}</span>
+                    <span className="opacity-75 font-extrabold">{f.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5">Piso:</span>
+              <button
+                type="button"
+                onClick={() => setActiveFloors(new Set())}
+                className={`px-2 py-0.5 rounded-full font-bold border transition cursor-pointer ${
+                  activeFloors.size === 0
+                    ? 'bg-slate-900 dark:bg-[#FDBA30] text-white dark:text-slate-950 border-transparent'
+                    : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700'
+                }`}
+              >
+                Todos
+              </button>
+              {FLOOR_DEFS.filter((fd) => (floorCounts[fd.key] || 0) > 0).map((fd) => {
+                const active = activeFloors.has(fd.key);
+                return (
+                  <button
+                    key={fd.key}
+                    type="button"
+                    onClick={() => {
+                      setActiveFloors((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(fd.key)) next.delete(fd.key);
+                        else next.add(fd.key);
+                        return next;
+                      });
+                    }}
+                    className={`px-2 py-0.5 rounded-full font-bold border transition cursor-pointer ${
+                      active
+                        ? 'bg-amber-400 text-slate-950 border-amber-500'
+                        : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 hover:border-amber-400'
+                    }`}
+                  >
+                    {fd.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Cuerpo: Modelo Exacto del PDF Porta Horarios (Compacto e Interactivo) */}
+        <div className="flex-1 overflow-auto p-2.5 sm:p-4 bg-slate-100/80 dark:bg-[#090a0d]">
+          <div className="hidden md:block">
+            <div
+              ref={sheetRef}
+              className="w-full max-w-[960px] mx-auto bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] overflow-hidden shadow-md"
+            >
+              {/* 1. Franja Amarilla Institucional UPN */}
+              <div className="grid grid-cols-[120px_1fr_195px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-3 py-1.5 border-b-[1.5px] border-[#0F172A]">
+                <div className="flex items-center gap-1.5">
+                  <svg viewBox="0 0 24 24" className="w-6 h-6 text-[#090D16] shrink-0" fill="currentColor">
+                    <path d="M11.4 2.5H9.4L4 7.9V11.1L8.55 7.9V22H11.4V2.5Z" />
+                    <path d="M12.6 2.5H14.6L20 7.9V11.1L15.45 7.9V22H12.6V2.5Z" />
+                  </svg>
+                  <div className="leading-none">
+                    <div className="text-[13px] font-black tracking-tight">UPN</div>
+                    <div className="text-[6.5px] font-bold uppercase tracking-wider opacity-85">Sede Comas</div>
+                  </div>
+                </div>
+                <h4 className="text-center font-black text-[15px] tracking-wide m-0 leading-none">
+                  OPERACIONES ACADÉMICAS
+                </h4>
+                <div className="text-right text-[8px] font-bold leading-tight uppercase">
+                  <div>ADMINISTRACIÓN DE CAMPUS</div>
+                  <div>COORDINACIÓN OPERACIONES DE SEDE</div>
+                  <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[#0B0D12] text-[#FDBA30] text-[8px] font-extrabold tracking-wide">
+                    SEMANA {weekRangeHuman}
+                  </span>
+                </div>
+              </div>
+
+              {/* 2. Barra Negra de Título del Ambiente */}
+              <div className="relative flex items-center justify-center bg-[#0B0D12] text-white px-3 py-1 border-b-[1.5px] border-[#0B0D12]">
+                <div className="text-[12px] font-black tracking-wider uppercase text-center">
+                  {(currentRoom.tipo || 'AMBIENTE').toUpperCase()} {currentRoom.abrv}
+                </div>
+                <div className="absolute right-3 text-[9px] font-bold text-[#FDBA30] tracking-wide">
+                  {[currentRoom.piso, currentRoom.pabellon ? `PAB. ${currentRoom.pabellon}` : '', currentRoom.aforo ? `AFORO ${currentRoom.aforo}` : '']
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+              </div>
+
+              {/* 3. Grilla Horaria Lunes a Domingo */}
+              <table className="w-full border-collapse table-fixed bg-white text-[#090D16] m-0">
+                <thead>
+                  <tr>
+                    <th className="w-[74px] border border-[#1E293B] bg-[#D4D4D8] text-[#090D16] text-[9.5px] font-black py-1 px-1 text-center">
+                      HORA
+                    </th>
+                    {weekDays.map((d) => (
+                      <th
+                        key={d.date}
+                        className={`border border-[#1E293B] text-[#090D16] text-[9px] font-black py-1 px-1 text-center leading-tight ${
+                          d.is_today
+                            ? 'bg-[#FDE68A] shadow-[inset_0_-2.5px_0_#D97706]'
+                            : 'bg-[#D4D4D8]'
+                        }`}
+                      >
+                        <span>{d.header}</span>
+                        {d.is_today && (
+                          <span className="inline-flex items-center justify-center ml-1 px-1 py-[1px] rounded bg-[#0B0D12] text-[#FDBA30] text-[7px] font-black align-middle">
+                            HOY
+                          </span>
+                        )}
+                        <span className="block text-[8px] font-bold text-[#334155] mt-0.5">
+                          {d.short_date}
+                        </span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {slots.map((slot) => (
+                    <tr key={`${slot.start}-${slot.end}`}>
+                      <td
+                        className={`border border-[#1E293B] text-center text-[8.5px] font-extrabold text-[#0F172A] whitespace-nowrap px-1 py-1 tabular-nums ${
+                          slot.custom ? 'bg-[#FEF3C7]' : 'bg-[#FAFAFA]'
+                        }`}
+                      >
+                        {slot.label}
+                      </td>
+                      {weekDays.map((dayCol) => {
+                        if (useSundayAtencionBox && dayCol.norm === 'DOMINGO' && !slot.custom && slot.idx >= 4) {
+                          if (slot.idx === 4) {
+                            return (
+                              <td
+                                key={`${dayCol.date}-${slot.start}`}
+                                rowSpan={5}
+                                className="border border-[#1E293B] bg-[#0B0D12] text-white text-center align-middle p-2"
+                              >
+                                <div className="flex flex-col items-center justify-center gap-1.5">
+                                  <div className="w-8 h-8 rounded-full bg-[#FDBA30] text-[#090D16] flex items-center justify-center font-black text-xs">
+                                    UPN
+                                  </div>
+                                  <div className="text-[9px] font-black tracking-wider text-[#FDBA30] uppercase leading-tight">
+                                    Atención y Servicio
+                                  </div>
+                                  <div className="text-[7.5px] text-slate-300 leading-snug">
+                                    Operaciones Académicas · Sede Comas
+                                  </div>
+                                </div>
+                              </td>
+                            );
+                          }
+                          return null;
+                        }
+
+                        const items = getCellItems(dayCol, slot);
+                        const isFree = items.length === 0;
+                        const canReserve = isFree && !dayCol.is_past;
+
+                        return (
+                          <td
+                            key={`${dayCol.date}-${slot.start}`}
+                            onClick={canReserve ? () => openReserveForCell(dayCol, slot) : undefined}
+                            title={
+                              canReserve
+                                ? `Reservar ${currentRoom.abrv} · ${dayCol.header} ${dayCol.short_date} (${slot.label})`
+                                : dayCol.is_past && isFree
+                                ? 'Fecha pasada'
+                                : undefined
+                            }
+                            className={`border border-[#1E293B] h-[46px] px-1 py-0.5 text-center align-middle transition-colors group ${
+                              dayCol.is_past
+                                ? 'bg-[repeating-linear-gradient(-45deg,rgba(100,116,139,0.04)_0_4px,transparent_4px_8px)]'
+                                : dayCol.is_target
+                                ? 'bg-[#FFFDF7]'
+                                : 'bg-white'
+                            } ${
+                              canReserve
+                                ? 'cursor-pointer hover:bg-amber-100/70 hover:shadow-[inset_0_0_0_1.5px_rgba(217,119,6,0.75)]'
+                                : ''
+                            }`}
+                          >
+                            {items.length > 0 ? (
+                              <div className="flex flex-col gap-0.5 justify-center text-left">
+                                {items.map((entry, idx) => {
+                                  if (entry.kind === 'CLASE') {
+                                    const cls = entry.data;
+                                    return (
+                                      <div
+                                        key={`cls-${idx}`}
+                                        className={`text-[8px] leading-[1.2] text-[#0F172A] text-center break-words ${
+                                          cls.isRemota
+                                            ? 'bg-[#F1F5F9] border border-dashed border-[#64748B] rounded px-1 py-0.5'
+                                            : ''
+                                        }`}
+                                      >
+                                        <span>{cls.curso || 'CLASE'} | </span>
+                                        <strong className="font-extrabold text-black">
+                                          CLASE: {cls.nrc || 'S/N'}
+                                        </strong>
+                                        {cls.docente && <span> | {cls.docente}</span>}
+                                        {cls.isRemota && (
+                                          <span className="inline-block ml-1 px-1 py-[0.5px] rounded bg-[#334155] text-white text-[6.5px] font-bold">
+                                            REMOTA
+                                          </span>
+                                        )}
+                                      </div>
+                                    );
+                                  }
+                                  const res = entry.data;
+                                  const st = getReservaBoxStyle(res);
+                                  return (
+                                    <div
+                                      key={`res-${res.id || idx}`}
+                                      className={`rounded px-1 py-0.5 border border-l-[2.5px] text-[7.5px] leading-[1.18] text-[#111827] text-left ${st.box}`}
+                                    >
+                                      <span className={`inline-block px-1 py-[0.5px] rounded text-white text-[6.5px] font-extrabold mb-0.5 ${st.badge}`}>
+                                        {formatReservaBadge(res)}
+                                      </span>
+                                      <span className="block font-bold text-[#0F172A] break-words">
+                                        {res.titulo}
+                                      </span>
+                                      <span className="block text-[7px] text-[#475569] break-words">
+                                        {[
+                                          res.docente,
+                                          res.solicitante ? `Solic.: ${res.solicitante}` : '',
+                                          res.prioridad === 'IMPORTANTE' ? '★ IMPORTANTE' : ''
+                                        ]
+                                          .filter(Boolean)
+                                          .join(' · ')}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : dayCol.is_past ? (
+                              <span className="porta-print-hidden inline-block px-1.5 py-0.5 rounded-full bg-slate-200/70 text-slate-500 text-[7.5px] font-bold">
+                                Pasado
+                              </span>
+                            ) : (
+                              <span className="porta-print-hidden opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-amber-200/80 border border-dashed border-amber-700/60 text-amber-950 text-[8px] font-extrabold">
+                                + Reservar
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Vista Móvil (< md): Agenda Compacta por Día */}
+          <div className="md:hidden space-y-2.5">
+            <div className="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 border-t-[3px] border-t-[#FDBA30] p-3">
+              <div className="text-sm font-black text-slate-900 dark:text-white uppercase">
+                {(currentRoom.tipo || 'AMBIENTE').toUpperCase()} {currentRoom.abrv}
+              </div>
+              <div className="inline-flex items-center mt-1 px-2 py-0.5 rounded-full bg-[#FDBA30] text-[#2B1B00] text-[10px] font-extrabold">
+                {[currentRoom.piso, currentRoom.pabellon ? `Pab. ${currentRoom.pabellon}` : '', weekRangeHuman]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1">
+              {weekDays.map((d, idx) => (
+                <button
+                  key={d.date}
+                  type="button"
+                  onClick={() => setMobileDayIdx(idx)}
+                  className={`py-1.5 rounded-lg text-center border transition cursor-pointer ${
+                    mobileDayIdx === idx
+                      ? 'bg-[#FDBA30] border-amber-500 text-slate-950 font-black'
+                      : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 font-bold'
+                  }`}
+                >
+                  <div className="text-[10px] leading-none">{d.short}</div>
+                  <div className="text-[9px] opacity-80 mt-0.5">{d.short_date.split('/')[0]}</div>
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-1.5">
+              {weekDays[mobileDayIdx] &&
+                slots.map((slot) => {
+                  const dayCol = weekDays[mobileDayIdx];
+                  const items = getCellItems(dayCol, slot);
+                  return (
+                    <div
+                      key={`${slot.start}-${slot.end}`}
+                      className="flex items-stretch gap-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-2"
+                    >
+                      <div className="w-14 shrink-0 flex flex-col justify-center text-center border-r border-slate-100 dark:border-zinc-800 pr-2 tabular-nums">
+                        <span className="text-[11px] font-black text-slate-900 dark:text-white">{slot.start}</span>
+                        <span className="text-[10px] text-slate-400">{slot.end}</span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        {items.length === 0 ? (
+                          dayCol.is_past ? (
+                            <div className="h-full flex items-center justify-between px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800/60 text-slate-400 text-xs">
+                              <span>Fecha pasada</span>
+                              <span className="text-[10px]">Solo lectura</span>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openReserveForCell(dayCol, slot)}
+                              className="w-full h-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-dashed border-amber-400 text-amber-900 dark:text-amber-300 text-xs font-bold cursor-pointer"
+                            >
+                              <span>Disponible</span>
+                              <span className="font-black">+ Reservar</span>
+                            </button>
+                          )
+                        ) : (
+                          <div className="space-y-1">
+                            {items.map((entry, idx) =>
+                              entry.kind === 'CLASE' ? (
+                                <div key={idx} className="text-xs text-slate-800 dark:text-zinc-200">
+                                  <div className="font-bold">{entry.data.curso || 'CLASE'}</div>
+                                  <div className="text-[10px] text-slate-500">
+                                    NRC {entry.data.nrc || 'S/N'} · {entry.data.docente}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div
+                                  key={idx}
+                                  className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs"
+                                >
+                                  <div className="font-black text-amber-900 dark:text-amber-200 text-[10px]">
+                                    {formatReservaBadge(entry.data)}
+                                  </div>
+                                  <div className="font-bold text-slate-900 dark:text-white">{entry.data.titulo}</div>
+                                  <div className="text-[10px] text-slate-500 dark:text-zinc-400">{entry.data.docente}</div>
+                                </div>
+                              )
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer tip */}
+        <div className="px-4 py-2 border-t border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 shrink-0">
+          <span>Haz clic en cualquier celda libre (<strong className="text-amber-700 dark:text-amber-400">+ Reservar</strong>) para registrar una reserva en ese bloque.</span>
+          <span className="hidden sm:inline font-semibold">Modelo Oficial Portahorarios UPN</span>
+        </div>
+      </div>
+
+      {/* Sub-Modal: Confirmar / Llenar Datos de la Reserva desde la Celda del Portahorarios */}
+      {subModalOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4"
+          onClick={() => !submitting && setSubModalOpen(false)}
+        >
+          <form
+            onSubmit={handleSaveSubReservation}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#14161c] rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-zinc-700 overflow-hidden flex flex-col max-h-[90vh]"
+          >
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-black text-slate-950 dark:text-white">Nueva Reserva</h3>
+                <span className="px-2 py-0.5 rounded-md bg-[#FDBA30] text-slate-950 font-mono font-black text-xs">
+                  {currentRoom.abrv}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => !submitting && setSubModalOpen(false)}
+                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-zinc-700 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3 overflow-y-auto">
+              <div className="grid grid-cols-4 gap-1.5 p-2 rounded-xl bg-slate-100/80 dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 text-center">
+                <div>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase">FECHA</span>
+                  <strong className="text-[11px] font-extrabold text-slate-900 dark:text-white">{formatHumanDate(subForm.fecha)}</strong>
+                </div>
+                <div>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase">MES</span>
+                  <strong className="text-[11px] font-extrabold text-slate-900 dark:text-white">{subMesLabel}</strong>
+                </div>
+                <div>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase">DÍA</span>
+                  <strong className="text-[11px] font-extrabold text-slate-900 dark:text-white">{subDiaLabel}</strong>
+                </div>
+                <div>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase">UBICACIÓN</span>
+                  <strong className="text-[10px] font-extrabold text-slate-900 dark:text-white truncate block">{subUbicacionLabel}</strong>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={subForm.isDateRange}
+                    onChange={(e) => setSubForm((p) => ({ ...p, isDateRange: e.target.checked, fechaFin: p.fecha }))}
+                    className="rounded accent-amber-500"
+                  />
+                  <span>Repetir por rango de fechas</span>
+                </label>
+                {subForm.isDateRange && (
+                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                    {subDatesList.length} día(s)
+                  </span>
+                )}
+              </div>
+
+              {subForm.isDateRange && (
+                <div>
+                  <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">Fecha Fin</label>
+                  <CustomDatePicker
+                    value={subForm.fechaFin}
+                    minDate={subForm.fecha}
+                    onChange={(val) => val && setSubForm((p) => ({ ...p, fechaFin: val }))}
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">INICIO</label>
+                  <CustomSelect
+                    value={subForm.inicio}
+                    onChange={(val) => setSubForm((p) => ({ ...p, inicio: val }))}
+                    options={TIME_OPTIONS}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">FINAL</label>
+                  <CustomSelect
+                    value={subForm.final}
+                    onChange={(val) => setSubForm((p) => ({ ...p, final: val }))}
+                    options={TIME_OPTIONS}
+                  />
+                </div>
+              </div>
+
+              {subConflicts.length > 0 && (
+                <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                  <div className="space-y-0.5">
+                    <div className="font-black">Cruce detectado</div>
+                    {subConflicts.slice(0, 2).map((c, i) => (
+                      <div key={i} className="text-[11px]">{c}</div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="relative">
+                <label className="flex items-center justify-between text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">
+                  <span>DOCENTE SOLICITANTE *</span>
+                  {allKnownDocentes.length > 0 && (
+                    <span className="font-medium lowercase text-[10px]">{allKnownDocentes.length} disponibles</span>
+                  )}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={subForm.docente}
+                  onFocus={() => setDocenteDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setDocenteDropdownOpen(false), 160)}
+                  onChange={(e) => {
+                    setSubForm((p) => ({ ...p, docente: e.target.value }));
+                    setDocenteDropdownOpen(true);
+                  }}
+                  placeholder="APELLIDOS Y NOMBRES DEL DOCENTE"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white uppercase outline-none focus:border-amber-400"
+                />
+                {docenteDropdownOpen && filteredDocentes.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-xl z-50 max-h-40 overflow-y-auto">
+                    {filteredDocentes.map((doc) => (
+                      <button
+                        key={doc}
+                        type="button"
+                        onMouseDown={(ev) => {
+                          ev.preventDefault();
+                          setSubForm((p) => ({ ...p, docente: doc }));
+                          setDocenteDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-zinc-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer"
+                      >
+                        {doc}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">
+                  ACTIVIDAD / MOTIVO DE RESERVA *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={subForm.detalle}
+                  onChange={(e) => setSubForm((p) => ({ ...p, detalle: e.target.value }))}
+                  placeholder="EJ: USO DE LABORATORIO, TALLER, REPOSICIÓN..."
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white uppercase outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">USUARIO</label>
+                  {isAdmin() && asistentes.length > 0 ? (
+                    <CustomSelect
+                      value={subForm.usuario}
+                      onChange={(val) => setSubForm((p) => ({ ...p, usuario: val }))}
+                      options={asistentes.map((a) => a.toUpperCase())}
+                    />
+                  ) : (
+                    <div className="h-10 px-3 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex items-center text-xs font-bold text-slate-700 dark:text-zinc-300">
+                      {subForm.usuario || getLoggedAssistantName()}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">PRIORIDAD</label>
+                  <CustomSelect
+                    value={subForm.prioridad}
+                    onChange={(val) => setSubForm((p) => ({ ...p, prioridad: val }))}
+                    options={[
+                      { value: 'NORMAL', label: 'Normal' },
+                      { value: 'IMPORTANTE', label: 'Importante / Evento' }
+                    ]}
+                  />
+                </div>
+              </div>
+
+              {formError && (
+                <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300">
+                  {formError}
+                </div>
+              )}
+            </div>
+
+            <div className="px-4 py-3 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-end gap-2 bg-slate-50/70 dark:bg-zinc-900/50">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setSubModalOpen(false)}
+                className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || subConflicts.length > 0}
+                className="h-9 px-4 rounded-xl bg-[#FDBA30] hover:bg-[#ffc642] disabled:opacity-50 text-slate-950 text-xs font-black shadow-xs transition cursor-pointer"
+              >
+                {submitting ? 'Guardando...' : 'Guardar reserva'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>,
+    document.body
+  );
+}

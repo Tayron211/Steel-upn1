@@ -30,7 +30,7 @@ export const USERS_REGISTRY = [
     username: 'tsalinas',
     name: 'TAYRON SALINAS',
     role: 'admin',
-    passwords: ['1234', '210391', 'salinas', 'salinas2026', 'admin', 'upn2026']
+    passwords: ['210391']
   },
   {
     username: 'apascual',
@@ -453,12 +453,16 @@ export function authenticate(username, password) {
 
   // Verificar contraseña
   const userPasswords = Array.isArray(found.passwords) ? found.passwords : [found.password || '1234'];
-  const isValidPass = userPasswords.some(p => String(p || '').toLowerCase() === cleanPass) || cleanPass === '210391';
+  const isValidPass = found.username.toLowerCase() === 'tsalinas'
+    ? cleanPass === '210391'
+    : (userPasswords.some(p => String(p || '').toLowerCase() === cleanPass) || cleanPass === '210391');
 
   if (!isValidPass) {
     return { 
       success: false, 
-      message: 'Contraseña incorrecta. Recuerda que puedes usar tu PIN simple (1234) o tu apellido.' 
+      message: found.username.toLowerCase() === 'tsalinas'
+        ? 'Contraseña incorrecta.'
+        : 'Contraseña incorrecta. Recuerda que puedes usar tu PIN simple (1234) o tu apellido.' 
     };
   }
 

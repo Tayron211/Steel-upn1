@@ -53,6 +53,8 @@ import ToastBanner from './ToastBanner';
 import CustomDatePicker from './CustomDatePicker';
 import CustomSelect from './CustomSelect';
 import ConfirmModal from './ConfirmModal';
+import PortaHorariosReservationModal from './PortaHorariosReservationModal';
+import { CAMPUS_ROOMS } from '../utils/campusRooms';
 import { useAssistants } from '../utils/assistants';
 import { getLoggedAssistantName, isAdmin, getAuthUser, getUserAssignments } from '../utils/auth';
 import { useFadeModal } from '../utils/useFadeModal';
@@ -3761,247 +3763,23 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
         })()
       }
 
-      {/* MODAL PARA REGISTRAR RESERVA DE AULA LIBRE CON FADE IN Y FADE OUT */}
-      {
-        reserveRoomFade.shouldRender && typeof document !== 'undefined' && (() => {
-          const activeReserveRoom = reserveRoomFade.cachedData || reservingRoom;
-          if (!activeReserveRoom) return null;
-
-          return createPortal(
-            <div
-              className={`fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4 ${reserveRoomFade.backdropClass}`}
-              onClick={() => !savingReservation && reserveRoomFade.requestClose()}
-            >
-              <div
-                className={`bg-white dark:bg-[#0c0c10] rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200/90 dark:border-zinc-800 max-h-[90vh] flex flex-col overflow-hidden ${reserveRoomFade.modalClass}`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Header del Modal - Fijo */}
-                <div className="p-5 sm:p-6 pb-3.5 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2.5 shrink-0">
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                    <div className="w-9 h-9 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 flex items-center justify-center shadow-xs shrink-0">
-                      <Calendar className="w-5 h-5 stroke-[2.2]" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="text-base font-black text-slate-950 dark:text-white tracking-tight leading-tight">
-                        Nueva Reserva de Ambiente
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                        Préstamo de aula o laboratorio con horario definido
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => reserveRoomFade.requestClose()}
-                    className="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center active:scale-90 shrink-0 cursor-pointer"
-                    title="Cerrar ventana"
-                  >
-                    <X className="w-4 h-4 stroke-[2.5]" />
-                  </button>
-                </div>
-
-                <form onSubmit={handleSaveReservation} className="flex-1 overflow-y-auto flex flex-col">
-                  <div className="p-5 sm:p-6 space-y-3.5 flex-1">
-                    {/* Fila 1: FECHA */}
-                    <div>
-                      <label className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
-                        <span>Fecha de Reserva</span>
-                      </label>
-                      <CustomDatePicker
-                        value={reservationForm.fecha}
-                        onChange={(val) => {
-                          if (!val) return;
-                          setReservationForm(prev => ({ ...prev, fecha: val }));
-                        }}
-                        required
-                      />
-                    </div>
-
-                    {/* Fila 2: HORARIO (Inicio y Final) */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
-                          Hora Inicio
-                        </label>
-                        <CustomSelect
-                          value={reservationForm.inicio}
-                          onChange={(val) => setReservationForm(prev => ({ ...prev, inicio: val }))}
-                          options={TIME_OPTIONS}
-                          placeholder="Hora Inicio"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
-                          Hora Fin
-                        </label>
-                        <CustomSelect
-                          value={reservationForm.final}
-                          onChange={(val) => setReservationForm(prev => ({ ...prev, final: val }))}
-                          options={TIME_OPTIONS}
-                          placeholder="Hora Fin"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Fila 3: AMBIENTE / AULA A RESERVAR */}
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
-                        Ambiente a Reservar *
-                      </label>
-                      <div className="w-full min-h-11 py-2 px-3 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl text-slate-900 dark:text-white flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-[#FDBA30] text-slate-950 font-mono font-black text-xs shrink-0 shadow-2xs">
-                            {activeReserveRoom.abrv}
-                          </span>
-                          <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 truncate">
-                            {activeReserveRoom.tipo} · Pab. {activeReserveRoom.pabellon} ({activeReserveRoom.piso}) · Cap. {activeReserveRoom.aforo || 40} pers.
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800/80 shrink-0">
-                          Disponible
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Fila 4: DOCENTE SOLICITANTE CON AUTOCOMPLETADO DESDE EXCEL */}
-                    <div className="relative">
-                      <label className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
-                        <span>Docente Solicitante *</span>
-                        {allKnownDocentes.length > 0 && (
-                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">
-                            {allKnownDocentes.length} docentes disponibles
-                          </span>
-                        )}
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={reservationForm.docente}
-                        onChange={(e) => {
-                          setReservationForm(prev => ({ ...prev, docente: e.target.value.toUpperCase() }));
-                          setDocenteSuggestionsOpen(true);
-                        }}
-                        onFocus={() => setDocenteSuggestionsOpen(true)}
-                        onBlur={() => setTimeout(() => setDocenteSuggestionsOpen(false), 200)}
-                        placeholder="Apellidos y Nombres completos del docente"
-                        className="w-full h-10 text-xs px-3 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl text-slate-900 dark:text-white focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition font-bold uppercase"
-                      />
-                      {docenteSuggestionsOpen && docenteSuggestions.length > 0 && (
-                        <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-[#121216] border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl z-50 overflow-hidden max-h-56 overflow-y-auto">
-                          <div className="px-3 py-1.5 bg-slate-50 dark:bg-zinc-900/90 border-b border-slate-100 dark:border-zinc-800 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 flex items-center justify-between">
-                            <span>Docentes Sugeridos ({docenteSuggestions.length})</span>
-                            <button
-                              type="button"
-                              onClick={() => setDocenteSuggestionsOpen(false)}
-                              className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 cursor-pointer"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                          {docenteSuggestions.map((doc, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              onMouseDown={() => {
-                                setReservationForm(prev => ({ ...prev, docente: doc }));
-                                setDocenteSuggestionsOpen(false);
-                              }}
-                              className="w-full text-left px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:bg-amber-50 dark:hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 transition flex items-center justify-between group border-b border-slate-100 dark:border-zinc-800/50 last:border-b-0 cursor-pointer"
-                            >
-                              <span className="truncate">{doc}</span>
-                              <span className="text-[10px] text-slate-400 group-hover:text-amber-600 dark:group-hover:text-amber-400 shrink-0 font-black ml-2 uppercase">
-                                Elegir
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Fila 5: ACTIVIDAD / MOTIVO */}
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
-                        Actividad / Motivo de Reserva *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={reservationForm.detalle || reservationForm.motivo}
-                        onChange={(e) => setReservationForm(prev => ({ ...prev, detalle: e.target.value.toUpperCase(), motivo: e.target.value.toUpperCase() }))}
-                        placeholder="Ej: USO DE LABORATORIO, TALLER CULTURAL, CHARLA..."
-                        className="w-full h-10 text-xs px-3 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl text-slate-900 dark:text-white focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition font-bold uppercase"
-                      />
-                    </div>
-
-                    {/* Fila 6: ASISTENTE RESPONSABLE Y PRIORIDAD */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
-                          Responsable / Asistente
-                        </label>
-                        {isAdmin() ? (
-                          <CustomSelect
-                            value={reservationForm.usuario}
-                            onChange={(val) => setReservationForm(prev => ({ ...prev, usuario: val }))}
-                            options={asistentes}
-                            placeholder="Seleccionar asistente"
-                          />
-                        ) : (
-                          <div className="h-10 sm:h-11 px-3.5 flex items-center bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 select-none">
-                            <span className="truncate">{getLoggedAssistantName()}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-300 mb-1">
-                          Prioridad
-                        </label>
-                        <CustomSelect
-                          value={reservationForm.prioridad}
-                          onChange={(val) => setReservationForm(prev => ({ ...prev, prioridad: val }))}
-                          options={[
-                            { value: 'NORMAL', label: 'Normal' },
-                            { value: 'IMPORTANTE', label: 'Importante / Evento' }
-                          ]}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Footer de Acciones */}
-                  <div className="p-5 sm:p-6 pt-3.5 border-t border-slate-100 dark:border-zinc-800 grid grid-cols-2 gap-3 shrink-0 bg-white/80 dark:bg-[#0c0c10]/80 backdrop-blur-xs">
-                    <button
-                      type="button"
-                      disabled={savingReservation}
-                      onClick={() => reserveRoomFade.requestClose()}
-                      className="h-11 sm:h-12 rounded-2xl text-xs font-bold text-slate-700 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 border border-slate-200/90 dark:border-zinc-700 transition flex items-center justify-center text-center active:scale-95 disabled:opacity-50 cursor-pointer"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={savingReservation}
-                      className="h-11 sm:h-12 rounded-2xl text-xs font-black bg-[#FDBA30] hover:bg-[#ffc642] disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 shadow-xs transition flex items-center justify-center text-center active:scale-95 cursor-pointer"
-                    >
-                      {savingReservation ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></div>
-                          <span>Guardando...</span>
-                        </div>
-                      ) : (
-                        'Confirmar Reserva'
-                      )}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>,
-            document.body
-          );
-        })()
-      }
+      {/* MODAL PARA REGISTRAR RESERVA DE AULA LIBRE - MODELO PORTA HORARIOS UPN */}
+      <PortaHorariosReservationModal
+        isOpen={Boolean(reservingRoom)}
+        onClose={() => setReservingRoom(null)}
+        allRooms={rooms.length > 0 ? rooms : CAMPUS_ROOMS}
+        reservas={reservations}
+        allKnownDocentes={allKnownDocentes}
+        asistentes={asistentes}
+        initialRoom={reservingRoom?.abrv || null}
+        initialDate={reservationForm?.fecha || null}
+        onReservationCreated={async (_json, payload) => {
+          setToastMessage(`✅ Aula ${payload.aula} reservada con éxito (${payload.inicio} - ${payload.final})`);
+          setTimeout(() => setToastMessage(''), 3500);
+          setReservingRoom(null);
+          await loadReservations();
+        }}
+      />
 
       {/* VENTANA MODAL PARA CAMBIAR HORA MANUALMENTE AL MANTENER PRESIONADO 'TARDE' (100% VENTANA CENTRADA) */}
       {
