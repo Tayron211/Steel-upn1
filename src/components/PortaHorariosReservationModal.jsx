@@ -1359,38 +1359,38 @@ export default function PortaHorariosReservationModal({
           <div className="hidden md:block">
             <div
               ref={sheetRef}
-              className="w-full max-w-[960px] mx-auto bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] overflow-hidden shadow-md"
+              className={`w-full ${embedded ? 'max-w-[1240px]' : 'max-w-[1040px]'} mx-auto bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] overflow-hidden shadow-md`}
             >
               {/* 1. Franja Amarilla Institucional UPN */}
-              <div className="grid grid-cols-[120px_1fr_205px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-3 py-1.5 border-b-[1.5px] border-[#0F172A]">
-                <div className="flex items-center gap-1.5">
-                  <svg viewBox="0 0 24 24" className="w-6 h-6 text-[#090D16] shrink-0" fill="currentColor">
+              <div className="grid grid-cols-[150px_1fr_230px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-4 py-2 border-b-[1.5px] border-[#0F172A]">
+                <div className="flex items-center gap-2">
+                  <svg viewBox="0 0 24 24" className="w-8 h-8 text-[#090D16] shrink-0" fill="currentColor">
                     <path d="M11.4 2.5H9.4L4 7.9V11.1L8.55 7.9V22H11.4V2.5Z" />
                     <path d="M12.6 2.5H14.6L20 7.9V11.1L15.45 7.9V22H12.6V2.5Z" />
                   </svg>
                   <div className="leading-none">
-                    <div className="text-[13px] font-black tracking-tight">UPN</div>
-                    <div className="text-[6.5px] font-bold uppercase tracking-wider opacity-85">Sede Comas</div>
+                    <div className="text-[16px] font-black tracking-tight">UPN</div>
+                    <div className="text-[8px] font-bold uppercase tracking-wider opacity-85">Sede Comas</div>
                   </div>
                 </div>
-                <h4 className="text-center font-black text-[15px] tracking-wide m-0 leading-none">
+                <h4 className="text-center font-black text-[22px] tracking-wide m-0 leading-none">
                   OPERACIONES ACADÉMICAS
                 </h4>
-                <div className="text-right text-[8px] font-bold leading-tight uppercase">
+                <div className="text-right text-[9.5px] font-bold leading-tight uppercase">
                   <div>ADMINISTRACIÓN DE CAMPUS</div>
                   <div>COORDINACIÓN OPERACIONES DE SEDE</div>
-                  <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[#0B0D12] text-[#FDBA30] text-[8px] font-extrabold tracking-wide">
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded bg-[#0B0D12] text-[#FDBA30] text-[9.5px] font-extrabold tracking-wide">
                     SEMANA {weekRangeHuman}
                   </span>
                 </div>
               </div>
 
               {/* 2. Barra Negra de Título del Ambiente */}
-              <div className="relative flex items-center justify-center bg-[#0B0D12] text-white px-3 py-1 border-b-[1.5px] border-[#0B0D12]">
-                <div className="text-[12px] font-black tracking-wider uppercase text-center">
+              <div className="relative flex items-center justify-center bg-[#0B0D12] text-white px-4 py-1.5 border-b-[1.5px] border-[#0B0D12]">
+                <div className="text-[15px] font-black tracking-wider uppercase text-center">
                   {(currentRoom.tipo || 'AMBIENTE').toUpperCase()} {currentRoom.abrv}
                 </div>
-                <div className="absolute right-3 text-[9px] font-bold text-[#FDBA30] tracking-wide">
+                <div className="absolute right-4 text-[10.5px] font-bold text-[#FDBA30] tracking-wide">
                   {[currentRoom.piso, currentRoom.pabellon ? `${currentRoom.pabellon}` : '', currentRoom.aforo ? `AFORO ${currentRoom.aforo}` : '']
                     .filter(Boolean)
                     .join(' · ')}
@@ -1401,25 +1401,25 @@ export default function PortaHorariosReservationModal({
               <table className="w-full border-collapse table-fixed bg-white text-[#090D16] m-0">
                 <thead>
                   <tr>
-                    <th className="w-[74px] border border-[#1E293B] bg-[#D4D4D8] text-[#090D16] text-[9.5px] font-black py-1 px-1 text-center">
+                    <th className="w-[94px] border border-[#1E293B] bg-[#D4D4D8] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center">
                       HORA
                     </th>
                     {weekDays.map((d) => (
                       <th
                         key={d.date}
-                        className={`border border-[#1E293B] text-[#090D16] text-[9px] font-black py-1 px-1 text-center leading-tight ${
+                        className={`border border-[#1E293B] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center leading-tight ${
                           d.is_today
-                            ? 'bg-[#FDE68A] shadow-[inset_0_-2.5px_0_#D97706]'
+                            ? 'bg-[#FDE68A] shadow-[inset_0_-3px_0_#D97706]'
                             : 'bg-[#D4D4D8]'
                         }`}
                       >
                         <span>{d.header}</span>
                         {d.is_today && (
-                          <span className="inline-flex items-center justify-center ml-1 px-1 py-[1px] rounded bg-[#0B0D12] text-[#FDBA30] text-[7px] font-black align-middle">
+                          <span className="inline-flex items-center justify-center ml-1 px-1.5 py-[1px] rounded bg-[#0B0D12] text-[#FDBA30] text-[8.5px] font-black align-middle">
                             HOY
                           </span>
                         )}
-                        <span className="block text-[8px] font-bold text-[#334155] mt-0.5">
+                        <span className="block text-[10px] font-bold text-[#334155] mt-0.5">
                           {d.short_date}
                         </span>
                       </th>
@@ -1430,7 +1430,7 @@ export default function PortaHorariosReservationModal({
                   {slots.map((slot) => (
                     <tr key={`${slot.start}-${slot.end}`}>
                       <td
-                        className={`border border-[#1E293B] text-center text-[8.5px] font-extrabold text-[#0F172A] whitespace-nowrap px-1 py-1 tabular-nums ${
+                        className={`border border-[#1E293B] text-center text-[10.5px] font-extrabold text-[#0F172A] whitespace-nowrap px-1.5 py-1.5 tabular-nums ${
                           slot.custom ? 'bg-[#FEF3C7]' : 'bg-[#FAFAFA]'
                         }`}
                       >
@@ -1443,12 +1443,12 @@ export default function PortaHorariosReservationModal({
                               <td
                                 key={`${dayCol.date}-${slot.start}`}
                                 rowSpan={5}
-                                className="border border-[#1E293B] bg-[#0B0D12] text-white text-center align-middle p-1.5"
+                                className="border border-[#1E293B] bg-[#0B0D12] text-white text-center align-middle p-2"
                               >
                                 <img
                                   src="/portahorarios-atencion.png"
                                   alt="Atención y Servicio UPN - Escanea para contactarnos"
-                                  className="w-full max-w-[110px] h-auto mx-auto block rounded-[3px]"
+                                  className="w-full max-w-[138px] h-auto mx-auto block rounded-[3px]"
                                 />
                               </td>
                             );
@@ -1471,9 +1471,9 @@ export default function PortaHorariosReservationModal({
                                 ? 'Fecha pasada'
                                 : undefined
                             }
-                            className={`border border-[#1E293B] h-[46px] px-1 py-0.5 text-center align-middle transition-colors group ${
+                            className={`border border-[#1E293B] h-[66px] px-1.5 py-1 text-center align-middle transition-colors group ${
                               dayCol.is_past
-                                ? 'bg-[repeating-linear-gradient(-45deg,rgba(100,116,139,0.04)_0_4px,transparent_4px_8px)]'
+                                ? 'bg-[repeating-linear-gradient(-45deg,rgba(100,116,139,0.04)_0_5px,transparent_5px_10px)]'
                                 : dayCol.is_target
                                 ? 'bg-[#FFFDF7]'
                                 : 'bg-white'
@@ -1484,7 +1484,7 @@ export default function PortaHorariosReservationModal({
                             }`}
                           >
                             {items.length > 0 ? (
-                              <div className="flex flex-col gap-0.5 justify-center text-left">
+                              <div className="flex flex-col gap-1 justify-center text-left">
                                 {items.map((entry, idx) => {
                                   if (entry.kind === 'CLASE') {
                                     const cls = entry.data;
@@ -1493,11 +1493,11 @@ export default function PortaHorariosReservationModal({
                                       <div
                                         key={`cls-${idx}`}
                                         title={hasConflict ? '⚠ Cruce con reserva en este bloque' : undefined}
-                                        className={`text-[8px] leading-[1.2] text-[#0F172A] text-center break-words ${
+                                        className={`text-[10.5px] leading-[1.3] text-[#0F172A] text-center break-words ${
                                           hasConflict
-                                            ? 'bg-[#FEF2F2] border border-[#DC2626] rounded px-1 py-0.5'
+                                            ? 'bg-[#FEF2F2] border border-[#DC2626] rounded px-1.5 py-1'
                                             : cls.isRemota
-                                            ? 'bg-[#F1F5F9] border border-dashed border-[#64748B] rounded px-1 py-0.5'
+                                            ? 'bg-[#F1F5F9] border border-dashed border-[#64748B] rounded px-1.5 py-1'
                                             : ''
                                         }`}
                                       >
@@ -1507,7 +1507,7 @@ export default function PortaHorariosReservationModal({
                                         </strong>
                                         {cls.docente && <span> | {cls.docente}</span>}
                                         {cls.isRemota && (
-                                          <span className="inline-block ml-1 px-1 py-[0.5px] rounded bg-[#334155] text-white text-[6.5px] font-bold">
+                                          <span className="inline-block ml-1 px-1 py-[0.5px] rounded bg-[#334155] text-white text-[8.5px] font-bold">
                                             REMOTA
                                           </span>
                                         )}
@@ -1523,17 +1523,17 @@ export default function PortaHorariosReservationModal({
                                       key={`res-${res.id || idx}`}
                                       onClick={(ev) => handleReservaClick(ev, res, dayCol)}
                                       title={res.overlap_note || (selectionMode ? 'Clic para seleccionar' : 'Clic para copiar o eliminar')}
-                                      className={`rounded px-1 py-0.5 border border-l-[1.5px] text-[7.5px] leading-[1.18] text-[#111827] text-left cursor-pointer transition ${st.box} ${
+                                      className={`rounded-md px-1.5 py-1 border border-l-[1.5px] text-[10px] leading-[1.26] text-[#111827] text-left cursor-pointer transition ${st.box} ${
                                         isSelected ? 'ring-2 ring-amber-500 shadow-sm' : ''
                                       }`}
                                     >
-                                      <span className={`inline-block px-1 py-[0.5px] rounded text-white text-[6.5px] font-extrabold mb-0.5 ${st.badge}`}>
+                                      <span className={`inline-block px-1.5 py-[1px] rounded text-white text-[8.5px] font-extrabold mb-0.5 ${st.badge}`}>
                                         {isSelected ? '✓ ' : ''}{formatReservaBadge(res)}
                                       </span>
                                       <span className="block font-bold text-[#0F172A] break-words">
                                         {res.titulo}
                                       </span>
-                                      <span className="block text-[7px] text-[#475569] break-words">
+                                      <span className="block text-[9px] text-[#475569] break-words">
                                         {[
                                           res.docente,
                                           res.solicitante ? `Solic.: ${res.solicitante}` : '',
@@ -1547,11 +1547,11 @@ export default function PortaHorariosReservationModal({
                                 })}
                               </div>
                             ) : dayCol.is_past ? (
-                              <span className="porta-print-hidden inline-block px-1.5 py-0.5 rounded-full bg-slate-200/70 text-slate-500 text-[7.5px] font-bold">
+                              <span className="porta-print-hidden inline-block px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-500 text-[9.5px] font-bold">
                                 Pasado
                               </span>
                             ) : (
-                              <span className="porta-print-hidden opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-amber-200/80 border border-dashed border-amber-700/60 text-amber-950 text-[8px] font-extrabold">
+                              <span className="porta-print-hidden opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-amber-200/80 border border-dashed border-amber-700/60 text-amber-950 text-[10px] font-extrabold">
                                 + Reservar
                               </span>
                             )}
