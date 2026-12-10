@@ -342,7 +342,7 @@ async function handleApiRequest(context) {
         for (const item of pisoItems) {
           const pUpper = item.toUpperCase();
           if (pUpper.includes('SOT')) {
-            orClauses.push("(UPPER(piso_pabellon) LIKE '%SOTANO%' OR UPPER(piso_pabellon) LIKE '%SÓTANO%')");
+            orClauses.push("(UPPER(piso_pabellon) LIKE '%SOT%' OR UPPER(piso_pabellon) LIKE '%SÓT%' OR UPPER(aula) LIKE 'AS%')");
           } else {
             const digit = pUpper.includes('1') || pUpper.includes('PRIMER') ? '1' :
                           pUpper.includes('2') || pUpper.includes('SEGUNDO') ? '2' :
@@ -350,8 +350,8 @@ async function handleApiRequest(context) {
                           pUpper.includes('4') || pUpper.includes('CUARTO') ? '4' :
                           pUpper.includes('5') || pUpper.includes('QUINTO') ? '5' : '';
             if (digit) {
-              orClauses.push(`(UPPER(piso_pabellon) LIKE ? OR UPPER(piso_pabellon) LIKE ? OR UPPER(piso_pabellon) LIKE ? OR UPPER(aula) LIKE ? OR UPPER(aula) LIKE ?)`);
-              params.push(`%${digit}ER%`, `%${digit}DO%`, `%${digit}TO%`, `_${digit}__%`, `_${digit}_%`);
+              orClauses.push(`(UPPER(piso_pabellon) LIKE ? OR UPPER(piso_pabellon) LIKE ? OR UPPER(piso_pabellon) LIKE ? OR UPPER(piso_pabellon) LIKE ? OR UPPER(aula) LIKE ? OR UPPER(aula) LIKE ? OR UPPER(aula) LIKE ? OR UPPER(aula) LIKE ?)`);
+              params.push(`%${digit}ER%`, `%${digit}DO%`, `%${digit}TO%`, `%PISO ${digit}%`, `_${digit}__%`, `_${digit}_%`, `A-${digit}%`, `B-${digit}%`);
             } else {
               orClauses.push('UPPER(piso_pabellon) LIKE ?');
               params.push(`%${pUpper}%`);

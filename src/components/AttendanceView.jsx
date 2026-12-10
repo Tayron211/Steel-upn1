@@ -713,7 +713,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
     const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
     return {
       pabellon: ass?.pabellon !== undefined ? ass.pabellon : (u?.assignedPabellon || ''),
-      pisos: (ass?.pisos && ass.pisos.length > 0) ? ass.pisos : (u?.assignedPisos || [])
+      pisos: Array.isArray(ass?.pisos) ? ass.pisos : (u?.assignedPisos || [])
     };
   });
 
@@ -727,7 +727,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
   const [selectedPisos, setSelectedPisos] = useState(() => {
     const u = authUser || getAuthUser();
     const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
-    return (ass?.pisos && ass.pisos.length > 0) ? ass.pisos : (u?.assignedPisos || []);
+    return Array.isArray(ass?.pisos) ? ass.pisos : (u?.assignedPisos || []);
   });
   const [selectedHora, setSelectedHora] = useState('');
   const [blockMode, setBlockMode] = useState('CURRENT'); // 'ALL' | 'CURRENT' | 'NEXT'
@@ -743,7 +743,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
       const u = getAuthUser();
       const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
       const pab = ass?.pabellon !== undefined ? ass.pabellon : (u?.assignedPabellon || '');
-      const pis = (ass?.pisos && ass.pisos.length > 0) ? ass.pisos : (u?.assignedPisos || []);
+      const pis = Array.isArray(ass?.pisos) ? ass.pisos : (u?.assignedPisos || []);
 
       setSelectedPabellon(prev => prev === pab ? prev : pab);
       setSelectedPisos(prev => {
@@ -1042,7 +1042,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
     if (!pisoField || !targetVal) return false;
     const f = String(pisoField).toUpperCase();
     const t = String(targetVal).toUpperCase();
-    if (t === 'SOT' || t.includes('SOT')) return f.includes('SOT');
+    if (t === 'SOT' || t.includes('SOT')) return f.includes('SOT') || f.includes('SÓT');
     if (t === '1ER PISO' || t.includes('1ER')) return f.includes('1ER') || f.includes('PRIMER');
     if (t === '2DO PISO' || t.includes('2DO')) return f.includes('2DO') || f.includes('SEGUNDO');
     if (t === '3ER PISO' || t.includes('3ER')) return f.includes('3ER') || f.includes('TERCER');
@@ -2145,11 +2145,11 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
           if (targetDigit === '3' && (itemUbi.includes('3ER') || itemUbi.includes('TERCER') || itemUbi.includes('PISO 3') || itemUbi.includes('3°'))) return true;
           if (targetDigit === '4' && (itemUbi.includes('4TO') || itemUbi.includes('CUARTO') || itemUbi.includes('PISO 4') || itemUbi.includes('4°'))) return true;
           if (targetDigit === '5' && (itemUbi.includes('5TO') || itemUbi.includes('QUINTO') || itemUbi.includes('PISO 5') || itemUbi.includes('5°'))) return true;
-          if (pUpper.includes('SOT') && (itemUbi.includes('SOT') || itemUbi.includes('SÓT'))) return true;
+          if (pUpper.includes('SOT') && (itemUbi.includes('SOT') || itemUbi.includes('SÓT') || itemAula.startsWith('AS'))) return true;
 
-          // Si el piso_pabellon no tiene el número explícito, extraer del aula (ej: A102 -> Piso 1, B305 -> Piso 3)
-          if (targetDigit && /^[A-Z]\d{2,4}/.test(itemAula)) {
-            const digitMatch = itemAula.match(/^[A-Z](\d)/);
+          // Si el piso_pabellon no tiene el número explícito, extraer del aula (ej: A102 -> Piso 1, B-305 -> Piso 3)
+          if (targetDigit && /^[A-Z]-?\d{2,4}/.test(itemAula)) {
+            const digitMatch = itemAula.match(/^[A-Z]-?(\d)/);
             if (digitMatch && digitMatch[1] === targetDigit) return true;
           }
 

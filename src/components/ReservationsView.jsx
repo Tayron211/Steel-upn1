@@ -315,7 +315,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
   const [selectedPisos, setSelectedPisos] = useState(() => {
     const u = getAuthUser();
     const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
-    return (ass?.pisos && ass.pisos.length > 0) ? ass.pisos : (u?.assignedPisos || []);
+    return Array.isArray(ass?.pisos) ? ass.pisos : (u?.assignedPisos || []);
   });
 
   useEffect(() => {
@@ -323,7 +323,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
       const u = getAuthUser();
       const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
       const pab = ass?.pabellon !== undefined ? ass.pabellon : (u?.assignedPabellon || '');
-      const pis = (ass?.pisos && ass.pisos.length > 0) ? ass.pisos : (u?.assignedPisos || []);
+      const pis = Array.isArray(ass?.pisos) ? ass.pisos : (u?.assignedPisos || []);
       setSelectedPabellon(pab);
       setSelectedPisos(pis);
     };
