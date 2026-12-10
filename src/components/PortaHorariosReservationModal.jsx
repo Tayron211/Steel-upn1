@@ -213,8 +213,9 @@ const escapeHtml = (str) =>
     .replace(/"/g, '&quot;');
 
 export default function PortaHorariosReservationModal({
-  isOpen,
-  onClose,
+  isOpen = true,
+  onClose = () => {},
+  embedded = false,
   allRooms = [],
   allScheduleClasses = [],
   reservas = [],
@@ -940,14 +941,14 @@ export default function PortaHorariosReservationModal({
       if (e.key === 'Escape') {
         if (subModalOpen) setSubModalOpen(false);
         else if (ctxMenu) setCtxMenu(null);
-        else modalFade.requestClose();
+        else if (!embedded) modalFade.requestClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, subModalOpen, ctxMenu]);
+  }, [isOpen, subModalOpen, ctxMenu, embedded]);
 
-  if (!modalFade.shouldRender || typeof document === 'undefined') return null;
+  if (!embedded && (!modalFade.shouldRender || typeof document === 'undefined')) return null;
 
   const subDt = new Date((subForm.fecha || todayIso) + 'T12:00:00');
   const subDiaLabel = DAYS_OF_WEEK[subDt.getDay()] || '—';
@@ -983,13 +984,13 @@ export default function PortaHorariosReservationModal({
     };
   };
 
-  return createPortal(
-    <div
-      className={`fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-[9999] p-2 sm:p-4 ${modalFade.backdropClass}`}
-      onClick={() => modalFade.requestClose()}
-    >
+  const shellContent = (
       <div
-        className={`bg-white dark:bg-[#0c0c10] rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200/90 dark:border-zinc-800 max-h-[94vh] flex flex-col overflow-hidden ${modalFade.modalClass}`}
+        className={
+          embedded
+            ? 'bg-white dark:bg-[#0c0c10] rounded-2xl w-full shadow-xs border border-slate-200/90 dark:border-zinc-800 flex flex-col overflow-hidden'
+            : `bg-white dark:bg-[#0c0c10] rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200/90 dark:border-zinc-800 max-h-[94vh] flex flex-col overflow-hidden ${modalFade.modalClass}`
+        }
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header estilo Porta Horarios 2.0 */}
@@ -1144,14 +1145,16 @@ export default function PortaHorariosReservationModal({
                 <span>PDF</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => modalFade.requestClose()}
-                className="w-7 h-7 rounded-full bg-slate-200/80 dark:bg-zinc-800 hover:bg-slate-300 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center transition cursor-pointer"
-                title="Cerrar"
-              >
-                <X className="w-4 h-4 stroke-[2.5]" />
-              </button>
+              {!embedded && (
+                <button
+                  type="button"
+                  onClick={() => modalFade.requestClose()}
+                  className="w-7 h-7 rounded-full bg-slate-200/80 dark:bg-zinc-800 hover:bg-slate-300 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center transition cursor-pointer"
+                  title="Cerrar"
+                >
+                  <X className="w-4 h-4 stroke-[2.5]" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -1746,8 +1749,10 @@ export default function PortaHorariosReservationModal({
           </div>
         )}
       </div>
+  );
 
-      {/* Popover contextual al hacer clic en una reserva existente */}
+  const overlays = (
+    <>
       {ctxMenu && (
         <div
           style={{ left: ctxMenu.x, top: ctxMenu.y }}
@@ -2000,6 +2005,25 @@ export default function PortaHorariosReservationModal({
           </form>
         </div>
       )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <>
+        {shellContent}
+        {typeof document !== 'undefined' && createPortal(overlays, document.body)}
+      </>
+    );
+  }
+
+  return createPortal(
+    <div
+      className={`fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-[9999] p-2 sm:p-4 ${modalFade.backdropClass}`}
+      onClick={() => modalFade.requestClose()}
+    >
+      {shellContent}
+      {overlays}
     </div>,
     document.body
   );

@@ -302,8 +302,8 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
   const [docenteSuggestionsOpen, setDocenteSuggestionsOpen] = useState(false);
   const [selectedMes, setSelectedMes] = useState(''); // '' = Todos los meses
 
-  // Vista: 'RESERVAS' (Reservas registradas) | 'FREE_ROOMS' (Aulas libres hoy y próximos días)
-  const [viewMode, setViewMode] = useState('RESERVAS');
+  // Vista: 'PORTA' (Porta Horarios 2.0 principal) | 'RESERVAS' (Lista general) | 'FREE_ROOMS' (Aulas libres)
+  const [viewMode, setViewMode] = useState('PORTA');
 
   // Filtros
   const [search, setSearch] = useState('');
@@ -590,7 +590,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
   useEffect(() => {
     if (initialOpenTrigger) {
       resetForm();
-      setIsModalOpen(true);
+      setViewMode('PORTA');
       if (onConsumeTrigger) onConsumeTrigger();
     }
   }, [initialOpenTrigger]);
@@ -1552,7 +1552,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
       setSelectedAulas([code]);
       setIsMultiRoomMode(false);
     }
-    setIsModalOpen(true);
+    setViewMode('PORTA');
   };
 
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState(null);
@@ -2198,30 +2198,48 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
           </div>
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-            {/* Conmutador entre Reservas Programadas y Aulas Libres */}
+            {/* Conmutador entre Porta Horarios 2.0, Lista General y Aulas Libres */}
             <div
               ref={viewModeSlide.containerRef}
-              className="relative flex items-center max-w-full bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800"
+              className="relative flex items-center max-w-full bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800 overflow-x-auto"
             >
               <span
                 aria-hidden="true"
                 style={viewModeSlide.pillStyle}
                 className={`pointer-events-none absolute top-0 left-0 z-0 rounded-lg shadow-2xs transition-[transform,width,height,background-color] duration-300 ${
-                  viewMode === 'FREE_ROOMS' ? 'bg-emerald-600' : 'bg-white dark:bg-zinc-800'
+                  viewMode === 'FREE_ROOMS'
+                    ? 'bg-emerald-600'
+                    : viewMode === 'PORTA'
+                    ? 'bg-[#FDBA30]'
+                    : 'bg-white dark:bg-zinc-800'
                 }`}
               />
               <button
                 type="button"
+                data-slide-active={viewMode === 'PORTA' ? 'true' : undefined}
+                onClick={() => setViewMode('PORTA')}
+                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer ${
+                  viewMode === 'PORTA'
+                    ? 'text-slate-950 font-black'
+                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5 stroke-[2.3] shrink-0" />
+                <span>Porta Horarios</span>
+              </button>
+
+              <button
+                type="button"
                 data-slide-active={viewMode === 'RESERVAS' ? 'true' : undefined}
                 onClick={() => setViewMode('RESERVAS')}
-                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 ${
+                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer ${
                   viewMode === 'RESERVAS'
                     ? 'text-slate-950 dark:text-white font-black'
                     : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Calendar className="w-3.5 h-3.5 text-amber-500 stroke-[2.3] shrink-0" />
-                <span>Reservas ({filtered.length})</span>
+                <Layers className="w-3.5 h-3.5 text-amber-500 stroke-[2.3] shrink-0" />
+                <span>Lista ({filtered.length})</span>
               </button>
 
               <button
@@ -2231,7 +2249,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
                   setViewMode('FREE_ROOMS');
                   if (selectedDayOffset === null) setSelectedDayOffset(0);
                 }}
-                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 ${
+                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer ${
                   viewMode === 'FREE_ROOMS'
                     ? 'text-white font-black'
                     : 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-200'
@@ -2242,20 +2260,24 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                resetForm();
-                setIsModalOpen(true);
-              }}
-              className="h-9 px-3 sm:px-3.5 rounded-xl text-xs font-black bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 shadow-xs transition inline-flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap shrink-0 w-full sm:w-auto"
-            >
-              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-              <span>Nueva Reserva</span>
-            </button>
+            {viewMode !== 'PORTA' && (
+              <button
+                type="button"
+                onClick={() => {
+                  resetForm();
+                  setViewMode('PORTA');
+                }}
+                className="h-9 px-3 sm:px-3.5 rounded-xl text-xs font-black bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 shadow-xs transition inline-flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap shrink-0 w-full sm:w-auto cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+                <span>Nueva Reserva</span>
+              </button>
+            )}
           </div>
         </div>
 
+        {viewMode !== 'PORTA' && (
+        <>
         {/* Selector de Mes (Columna MES en CONTROL DOCENTE - TAY.xlsx) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800/80">
           <div className="flex items-center gap-2 min-w-0">
@@ -2568,10 +2590,48 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
             })}
           </div>
         )}
+        </>
+        )}
       </div>
 
-      {/* CONTENIDO SEGÚN MODO: AULAS LIBRES (HOY Y PRÓXIMOS DÍAS) vs RESERVAS PROGRAMADAS */}
-      {viewMode === 'FREE_ROOMS' ? (
+      {/* CONTENIDO SEGÚN MODO: PORTA HORARIOS 2.0 (PRINCIPAL) vs AULAS LIBRES vs LISTA GENERAL */}
+      {viewMode === 'PORTA' ? (
+        <PortaHorariosReservationModal
+          embedded={true}
+          isOpen={true}
+          allRooms={allRooms}
+          allScheduleClasses={allScheduleClasses}
+          reservas={reservas}
+          allKnownDocentes={allKnownDocentes}
+          asistentes={asistentes}
+          initialRoom={selectedAulas[0] || formData.aula || null}
+          initialDate={formData.fecha || null}
+          onReservationCreated={(json, payload) => {
+            if (json.allCreated && Array.isArray(json.allCreated) && json.allCreated.length > 0) {
+              setReservas(prev => [...json.allCreated, ...prev.filter(r => !json.allCreated.some(c => c.id === r.id))]);
+            } else if (json.data) {
+              const createdReserva = {
+                ...json.data,
+                aulas: payload.aulas || [payload.aula]
+              };
+              setReservas(prev => [createdReserva, ...prev.filter(r => r.id !== createdReserva.id)]);
+            }
+            const count = Array.isArray(payload.dates) ? payload.dates.length : 1;
+            setToastMessage(
+              count > 1
+                ? `✅ Rango confirmado: Se crearon ${count} reservas para [${payload.aula}]`
+                : `✅ Guardado en Excel: Hoja "RESERVAS" (Aula ${payload.aula})`
+            );
+            setTimeout(() => setToastMessage(''), 3500);
+          }}
+          onReservationDeleted={(deletedId) => {
+            setReservas(prev => prev.filter(r => r.id !== deletedId));
+          }}
+          onReservationsSynced={() => {
+            loadReservasAndRooms();
+          }}
+        />
+      ) : viewMode === 'FREE_ROOMS' ? (
         <div className="space-y-3">
           {/* Banner informativo de disponibilidad */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/70 p-3.5 rounded-2xl">
@@ -3013,46 +3073,7 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
         )
       )}
 
-      {/* Modal: New Reservation - Modelo Oficial Porta Horarios UPN */}
-      <PortaHorariosReservationModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          resetForm();
-          if (onConsumeTrigger) onConsumeTrigger();
-        }}
-        allRooms={allRooms}
-        allScheduleClasses={allScheduleClasses}
-        reservas={reservas}
-        allKnownDocentes={allKnownDocentes}
-        asistentes={asistentes}
-        initialRoom={selectedAulas[0] || formData.aula || null}
-        initialDate={formData.fecha || null}
-        onReservationCreated={(json, payload) => {
-          if (json.allCreated && Array.isArray(json.allCreated) && json.allCreated.length > 0) {
-            setReservas(prev => [...json.allCreated, ...prev.filter(r => !json.allCreated.some(c => c.id === r.id))]);
-          } else if (json.data) {
-            const createdReserva = {
-              ...json.data,
-              aulas: payload.aulas || [payload.aula]
-            };
-            setReservas(prev => [createdReserva, ...prev.filter(r => r.id !== createdReserva.id)]);
-          }
-          const count = Array.isArray(payload.dates) ? payload.dates.length : 1;
-          setToastMessage(
-            count > 1
-              ? `✅ Rango confirmado: Se crearon ${count} reservas para [${payload.aula}]`
-              : `✅ Guardado en Excel: Hoja "RESERVAS" (Aula ${payload.aula})`
-          );
-          setTimeout(() => setToastMessage(''), 3500);
-        }}
-        onReservationDeleted={(deletedId) => {
-          setReservas(prev => prev.filter(r => r.id !== deletedId));
-        }}
-        onReservationsSynced={() => {
-          loadReservasAndRooms();
-        }}
-      />
+      {/* Modal reservado solo si se abre explícitamente por estado legacy */}
 
       {/* Menú Selector de Todas las Aulas, Laboratorios y Talleres con Fade In y Fade Out */}
       {roomPickerModalFade.shouldRender && typeof document !== 'undefined' && createPortal(
