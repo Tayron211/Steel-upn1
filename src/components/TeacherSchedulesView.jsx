@@ -420,32 +420,39 @@ export default function TeacherSchedulesView() {
         />
       )}
 
-      {/* Header Panel con Selector Múltiple de Días */}
-      <div className="bg-white dark:bg-[#0c0c10] rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-zinc-800 shadow-sm space-y-4">
-        <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-zinc-800/80">
-          <div className="w-10 h-10 rounded-2xl bg-[#FDBA30]/20 text-[#b37700] dark:text-[#FDBA30] flex items-center justify-center shadow-xs shrink-0">
-            <GraduationCap className="w-5 h-5 stroke-[2.3]" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-              Horarios de Docentes por Día
+      {/* Header Panel Compacto con Selector Múltiple de Días */}
+      <div className="bg-white dark:bg-[#0c0c10] rounded-2xl p-2.5 sm:p-3.5 border border-slate-200/90 dark:border-zinc-800 shadow-sm space-y-2">
+        {/* Fila 1: Título + Métricas inline + Marcar todos */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-xl bg-[#FDBA30]/20 text-[#b37700] dark:text-[#FDBA30] flex items-center justify-center shrink-0">
+              <GraduationCap className="w-4 h-4 stroke-[2.3]" />
+            </div>
+            <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
+              Horarios Docentes
             </h2>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 font-medium">
-              Consulta los turnos, aulas asignadas y total de clases de cada docente
-            </p>
           </div>
-        </div>
 
-        {/* Barra de Selección Múltiple de Días (7 Días en 1 sola fila responsiva) */}
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-              Días Seleccionados ({selectedDays.length} activos)
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300">
+              <GraduationCap className="w-3 h-3 text-[#b37700] dark:text-[#FDBA30]" />
+              <span className="font-mono font-black text-slate-900 dark:text-white">{stats.teachersCount}</span>
+              <span className="hidden xs:inline">doc.</span>
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300">
+              <BookOpen className="w-3 h-3 text-indigo-500" />
+              <span className="font-mono font-black text-slate-900 dark:text-white">{stats.classesCount}</span>
+              <span className="hidden xs:inline">clases</span>
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300">
+              <DoorOpen className="w-3 h-3 text-emerald-500" />
+              <span className="font-mono font-black text-slate-900 dark:text-white">{stats.roomsCount}</span>
+              <span className="hidden xs:inline">aulas</span>
             </span>
             <button
               type="button"
               onClick={toggleSelectAllDays}
-              className={`h-7 px-2.5 rounded-lg text-[11px] font-black transition active:scale-95 cursor-pointer flex items-center gap-1.5 border shadow-2xs ${
+              className={`h-7 px-2.5 rounded-lg text-[11px] font-black transition active:scale-95 cursor-pointer flex items-center gap-1 border shadow-2xs ${
                 allDaysSelected
                   ? 'bg-[#FDBA30] text-slate-950 border-[#FDBA30] shadow-xs hover:bg-[#ffc642]'
                   : 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-[#FDBA30] hover:text-slate-950 dark:hover:bg-[#FDBA30] dark:hover:text-slate-950 border-slate-200 dark:border-zinc-700'
@@ -453,78 +460,80 @@ export default function TeacherSchedulesView() {
               title={allDaysSelected ? 'Restablecer al día de hoy' : 'Marcar todos los días de la semana'}
             >
               <CheckCheck className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>{allDaysSelected ? 'Desmarcar' : 'Marcar todos'}</span>
+              <span>{allDaysSelected ? 'Hoy' : 'Todos'}</span>
             </button>
-          </div>
-          <div className="grid grid-cols-7 gap-1 sm:gap-2">
-            {DAYS_ORDER.map(d => {
-              const isSelected = selectedDays.includes(d.id);
-              const isToday = d.id === defaultDay;
-
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => toggleDay(d.id)}
-                  className={`h-11 sm:h-12 rounded-xl sm:rounded-2xl text-xs font-black transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 active:scale-95 border cursor-pointer px-0.5 sm:px-2 overflow-hidden ${
-                    isSelected
-                      ? 'bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 border-[#FDBA30] shadow-[0_4px_16px_rgba(253,186,48,0.35)] scale-[1.02]'
-                      : 'bg-slate-50 dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-800'
-                  }`}
-                >
-                  {/* Vista Móvil (< sm): verticalmente centrado y apilado si es HOY para que quepa perfecto */}
-                  <div className="sm:hidden flex flex-col items-center justify-center leading-none">
-                    {isToday && (
-                      <span className={`text-[7px] font-black uppercase px-1 py-0.5 rounded leading-none mb-0.5 ${
-                        isSelected ? 'bg-slate-950 text-[#FDBA30]' : 'bg-emerald-600 text-white'
-                      }`}>
-                        HOY
-                      </span>
-                    )}
-                    <span className="text-[10px] font-black tracking-tight">
-                      {d.short}
-                    </span>
-                  </div>
-
-                  {/* Vista Desktop (>= sm): horizontal con nombre completo y check */}
-                  <div className="hidden sm:flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs truncate font-black">{d.label}</span>
-                    {isToday && (
-                      <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded leading-none shrink-0 ${
-                        isSelected ? 'bg-slate-950 text-[#FDBA30]' : 'bg-emerald-600 text-white'
-                      }`}>
-                        HOY
-                      </span>
-                    )}
-                  </div>
-                  <div className={`hidden sm:flex w-4 h-4 rounded-full items-center justify-center shrink-0 ${
-                    isSelected ? 'bg-slate-950 text-[#FDBA30]' : 'border border-slate-300 dark:border-zinc-700'
-                  }`}>
-                    {isSelected && <Check className="w-2.5 h-2.5 stroke-[3.5]" />}
-                  </div>
-                </button>
-              );
-            })}
           </div>
         </div>
 
-        {/* Buscador y Filtro de Jornada */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
+        {/* Fila 2: Barra de Selección Múltiple de Días (7 Días compactos) */}
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+          {DAYS_ORDER.map(d => {
+            const isSelected = selectedDays.includes(d.id);
+            const isToday = d.id === defaultDay;
+
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => toggleDay(d.id)}
+                className={`h-8 sm:h-9 rounded-xl text-[11px] font-black transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 active:scale-95 border cursor-pointer px-0.5 sm:px-2 overflow-hidden ${
+                  isSelected
+                    ? 'bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 border-[#FDBA30] shadow-[0_2px_10px_rgba(253,186,48,0.3)]'
+                    : 'bg-slate-50 dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-800'
+                }`}
+              >
+                {/* Vista Móvil (< sm) */}
+                <div className="sm:hidden flex flex-col items-center justify-center leading-none">
+                  {isToday && (
+                    <span className={`text-[6px] font-black uppercase px-1 rounded leading-none mb-0.5 ${
+                      isSelected ? 'bg-slate-950 text-[#FDBA30]' : 'bg-emerald-600 text-white'
+                    }`}>
+                      HOY
+                    </span>
+                  )}
+                  <span className="text-[10px] font-black tracking-tight">
+                    {d.short}
+                  </span>
+                </div>
+
+                {/* Vista Desktop (>= sm) */}
+                <div className="hidden sm:flex items-center gap-1 min-w-0">
+                  <span className="text-[11px] truncate font-black">{d.label}</span>
+                  {isToday && (
+                    <span className={`text-[8px] font-black uppercase px-1 py-0.5 rounded leading-none shrink-0 ${
+                      isSelected ? 'bg-slate-950 text-[#FDBA30]' : 'bg-emerald-600 text-white'
+                    }`}>
+                      HOY
+                    </span>
+                  )}
+                </div>
+                <div className={`hidden sm:flex w-3.5 h-3.5 rounded-full items-center justify-center shrink-0 ${
+                  isSelected ? 'bg-slate-950 text-[#FDBA30]' : 'border border-slate-300 dark:border-zinc-700'
+                }`}>
+                  {isSelected && <Check className="w-2.5 h-2.5 stroke-[3.5]" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Fila 3: Buscador y Filtro de Jornada */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
           {/* Input de Búsqueda */}
           <div className="md:col-span-8 relative">
-            <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar por apellidos o nombres de docente, curso o aula (ej. B101, AS01)..."
-              className="w-full h-11 pl-10 pr-9 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-2xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#FDBA30]/30 focus:border-[#FDBA30] font-medium"
+              placeholder="Buscar docente, curso o aula (ej. B101, AS01)..."
+              className="w-full h-9 pl-8 pr-8 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#FDBA30]/30 focus:border-[#FDBA30] font-medium"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 p-1"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 p-1 text-xs"
               >
                 ✕
               </button>
@@ -532,11 +541,11 @@ export default function TeacherSchedulesView() {
           </div>
 
           {/* Filtro de Turno / Jornada */}
-          <div className="md:col-span-4 flex items-center bg-slate-100 dark:bg-zinc-900 p-1 rounded-2xl border border-slate-200 dark:border-zinc-800 text-[11px] font-bold">
+          <div className="md:col-span-4 flex items-center h-9 bg-slate-100 dark:bg-zinc-900 p-0.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setSelectedJornada('ALL')}
-              className={`flex-1 py-1.5 px-2 rounded-xl text-center transition ${selectedJornada === 'ALL'
+              className={`flex-1 h-full rounded-lg text-center transition ${selectedJornada === 'ALL'
                   ? 'bg-white dark:bg-zinc-800 text-slate-950 dark:text-white shadow-xs font-black'
                   : 'text-slate-600 dark:text-zinc-400 hover:text-slate-950'
                 }`}
@@ -546,7 +555,7 @@ export default function TeacherSchedulesView() {
             <button
               type="button"
               onClick={() => setSelectedJornada('MANANA')}
-              className={`flex-1 py-1.5 px-2 rounded-xl text-center transition ${selectedJornada === 'MANANA'
+              className={`flex-1 h-full rounded-lg text-center transition ${selectedJornada === 'MANANA'
                   ? 'bg-[#FDBA30] text-slate-950 shadow-xs font-black'
                   : 'text-slate-600 dark:text-zinc-400 hover:text-slate-950'
                 }`}
@@ -556,7 +565,7 @@ export default function TeacherSchedulesView() {
             <button
               type="button"
               onClick={() => setSelectedJornada('TARDE')}
-              className={`flex-1 py-1.5 px-2 rounded-xl text-center transition ${selectedJornada === 'TARDE'
+              className={`flex-1 h-full rounded-lg text-center transition ${selectedJornada === 'TARDE'
                   ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-300 shadow-xs font-black'
                   : 'text-slate-600 dark:text-zinc-400 hover:text-slate-950'
                 }`}
@@ -566,7 +575,7 @@ export default function TeacherSchedulesView() {
             <button
               type="button"
               onClick={() => setSelectedJornada('NOCHE')}
-              className={`flex-1 py-1.5 px-2 rounded-xl text-center transition ${selectedJornada === 'NOCHE'
+              className={`flex-1 h-full rounded-lg text-center transition ${selectedJornada === 'NOCHE'
                   ? 'bg-purple-100 dark:bg-purple-950/70 text-purple-900 dark:text-purple-300 shadow-xs font-black'
                   : 'text-slate-600 dark:text-zinc-400 hover:text-slate-950'
                 }`}
@@ -575,53 +584,7 @@ export default function TeacherSchedulesView() {
             </button>
           </div>
         </div>
-
-        {/* Barra de Métricas y Estadísticas (Ultra optimizada para móvil) */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1">
-          <div className="p-2 sm:p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/70 dark:border-zinc-800/80 flex items-center justify-between">
-            <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase text-slate-400 dark:text-zinc-500 block truncate">Docentes</span>
-              <span className="text-sm sm:text-lg font-black text-slate-900 dark:text-white font-mono">{stats.teachersCount}</span>
-            </div>
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FDBA30]/20 text-[#b37700] dark:text-[#FDBA30] flex items-center justify-center shrink-0">
-              <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.4]" />
-            </div>
-          </div>
-
-          <div className="p-2 sm:p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/70 dark:border-zinc-800/80 flex items-center justify-between">
-            <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase text-slate-400 dark:text-zinc-500 block truncate">Clases</span>
-              <span className="text-sm sm:text-lg font-black text-slate-900 dark:text-white font-mono">{stats.classesCount}</span>
-            </div>
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.4]" />
-            </div>
-          </div>
-
-          <div className="p-2 sm:p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-200/70 dark:border-zinc-800/80 flex items-center justify-between">
-            <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase text-slate-400 dark:text-zinc-500 block truncate">Aulas</span>
-              <span className="text-sm sm:text-lg font-black text-slate-900 dark:text-white font-mono">{stats.roomsCount}</span>
-            </div>
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <DoorOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.4]" />
-            </div>
-          </div>
-        </div>
       </div>
-
-      {/* Barra de Conteo y Resumen */}
-      {!loading && teachersGrouped.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-1">
-          <div className="text-xs font-bold text-slate-500 dark:text-zinc-400">
-            Mostrando <span className="font-black text-slate-900 dark:text-white font-mono">{teachersGrouped.length}</span> docentes · <span className="font-mono text-[#b37700] dark:text-[#FDBA30] font-black">{stats.classesCount}</span> clases activas
-          </div>
-          <span className="text-[11px] text-slate-400 dark:text-zinc-500 hidden sm:inline-flex items-center gap-1 font-medium">
-            <Eye className="w-3.5 h-3.5 text-[#FDBA30]" />
-            Toca cualquier tarjeta para ver su horario en ventana flotante
-          </span>
-        </div>
-      )}
 
       {/* Cuadrícula Uniforme y 100% Simétrica de Tarjetas de Docentes */}
       {loading ? (
