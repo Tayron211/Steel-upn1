@@ -1,8 +1,8 @@
 {
-  "version": "1.0.146",
-  "versionCode": 147,
+  "version": "1.0.147",
+  "versionCode": 148,
   "releaseDate": "2026-12-10",
-  "notes": "Calendario centrado con indicadores verídicos de reservas/cruces, plantilla de tabla para correo y mejoras UIX.",
+  "notes": "Dashboard interactivo y animado en móvil/escritorio y optimización global 120FPS.",
   "features": [
     {
       "title": "Nueva Funcionalidad",
