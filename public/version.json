@@ -1,8 +1,8 @@
 {
-  "version": "1.0.143",
-  "versionCode": 144,
-  "releaseDate": "2026-11-21",
-  "notes": "Mostrar observaciones en faltas y tardanzas del Dashboard y contar faltas especiales.",
+  "version": "1.0.144",
+  "versionCode": 145,
+  "releaseDate": "2026-12-10",
+  "notes": "Porta Horarios 2.0, asignacion de pisos, contraste adaptativo y fluidez 120FPS",
   "features": [
     {
       "title": "Nueva Funcionalidad",
