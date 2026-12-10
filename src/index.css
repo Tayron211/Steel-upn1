@@ -1462,8 +1462,19 @@ body,
   overscroll-behavior-y: contain;
 }
 
+button,
+a,
+[role="button"],
+select,
+input {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 header.sticky,
+.apple-liquid-pill,
 .apple-liquid-slider,
+.animate-thought-pop,
 .animate-modal-fade,
 .animate-modal-fade-out,
 .animate-dropdown-fade,
@@ -1474,4 +1485,8 @@ header.sticky,
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   will-change: transform, opacity;
+}
+
+main {
+  contain: style;
 }

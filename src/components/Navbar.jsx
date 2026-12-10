@@ -214,32 +214,41 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
       return darkMode ? 0.05 : 0.92;
     };
 
-    const measureAll = () => {
-      rafId = null;
-      lastMeasureAt = performance.now();
-      const next = {};
-      const checkGroup = (refsObj, prefix) => {
+    const cachedCenters = new Map();
+    const refreshCenters = () => {
+      cachedCenters.clear();
+      const isDesktop = window.innerWidth >= 768;
+      const collect = (refsObj, prefix) => {
         Object.entries(refsObj).forEach(([id, btn]) => {
           if (!btn) return;
           const rect = btn.getBoundingClientRect();
           if (rect.width === 0 || rect.height === 0) return;
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-          const stack = document.elementsFromPoint(cx, cy);
-          let lum = darkMode ? 0.05 : 0.92;
-          for (const el of stack) {
-            if (headerRef.current?.contains(el) || dockRef.current?.contains(el)) continue;
-            lum = getBgLuminance(el);
-            break;
-          }
-          next[`${prefix}:${id}`] = lum > 0.55;
+          cachedCenters.set(`${prefix}:${id}`, {
+            cx: rect.left + rect.width / 2,
+            cy: rect.top + rect.height / 2
+          });
         });
       };
-      checkGroup(desktopBtnRefs.current, 'desktop');
-      checkGroup(mobileBtnRefs.current, 'mobile');
-      if (brandRef.current) {
-        checkGroup({ brand: brandRef.current }, 'brand');
-      }
+      if (isDesktop) collect(desktopBtnRefs.current, 'desktop');
+      else collect(mobileBtnRefs.current, 'mobile');
+      if (brandRef.current) collect({ brand: brandRef.current }, 'brand');
+    };
+
+    const measureAll = (recalcRects = false) => {
+      rafId = null;
+      lastMeasureAt = performance.now();
+      if (recalcRects || cachedCenters.size === 0) refreshCenters();
+      const next = {};
+      cachedCenters.forEach(({ cx, cy }, key) => {
+        const stack = document.elementsFromPoint(cx, cy);
+        let lum = darkMode ? 0.05 : 0.92;
+        for (const el of stack) {
+          if (headerRef.current?.contains(el) || dockRef.current?.contains(el)) continue;
+          lum = getBgLuminance(el);
+          break;
+        }
+        next[key] = lum > 0.55;
+      });
 
       setLightBgButtons((prev) => {
         const keys = Object.keys(next);
@@ -250,37 +259,40 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
       });
     };
 
-    const scheduleMeasure = () => {
+    const scheduleMeasure = (recalcRects = false) => {
       const elapsed = performance.now() - lastMeasureAt;
-      if (elapsed >= 75) {
+      if (elapsed >= 120) {
         if (rafId === null) {
-          rafId = window.requestAnimationFrame(measureAll);
+          rafId = window.requestAnimationFrame(() => measureAll(recalcRects));
         }
       } else {
         if (trailingTimer) clearTimeout(trailingTimer);
         trailingTimer = setTimeout(() => {
           if (rafId === null) {
-            rafId = window.requestAnimationFrame(measureAll);
+            rafId = window.requestAnimationFrame(() => measureAll(recalcRects));
           }
-        }, 80 - elapsed);
+        }, 125 - elapsed);
       }
     };
 
-    measureAll();
-    const t1 = setTimeout(scheduleMeasure, 60);
-    const t2 = setTimeout(scheduleMeasure, 200);
-    const t3 = setTimeout(scheduleMeasure, 380);
+    const onScroll = () => scheduleMeasure(false);
+    const onResize = () => scheduleMeasure(true);
+
+    measureAll(true);
+    const t1 = setTimeout(() => scheduleMeasure(true), 60);
+    const t2 = setTimeout(() => scheduleMeasure(true), 200);
+    const t3 = setTimeout(() => scheduleMeasure(true), 380);
     const classObserver = typeof MutationObserver !== 'undefined'
       ? new MutationObserver(() => {
-          scheduleMeasure();
-          setTimeout(scheduleMeasure, 220);
+          scheduleMeasure(false);
+          setTimeout(() => scheduleMeasure(false), 220);
         })
       : null;
     if (classObserver && document.documentElement) {
       classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
-    window.addEventListener('scroll', scheduleMeasure, { passive: true, capture: true });
-    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('resize', onResize, { passive: true });
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -288,8 +300,8 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
       if (classObserver) classObserver.disconnect();
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (trailingTimer) clearTimeout(trailingTimer);
-      window.removeEventListener('scroll', scheduleMeasure, true);
-      window.removeEventListener('resize', scheduleMeasure);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
     };
   }, [activeTab, darkMode]);
 
