@@ -485,13 +485,23 @@ function AtencionServicioCard({ large = false, onClick }) {
         <span className={`block text-center font-extrabold leading-tight ${large ? 'text-[19px] mt-2' : 'text-[9px] mt-1'}`}>
           ¿Necesitas ayuda?
         </span>
-        <span className={`block mx-auto bg-white ${large ? 'mt-3 p-3 rounded-xl' : 'mt-1.5 p-1 rounded-[3px]'}`}>
+        <span className={`relative block mx-auto bg-white ${large ? 'mt-3 p-3 rounded-xl' : 'mt-1.5 p-1 rounded-[3px]'}`}>
           <img
             src="/portahorarios-qr.png"
             alt="Código QR de Atención y Servicio UPN"
             className="block w-full aspect-square object-contain"
             draggable={false}
           />
+          <span
+            className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center rounded-[4px] bg-[#FDB913] border-2 border-white shadow-sm ${
+              large ? 'w-[22%] p-1' : 'w-[22%] p-[1px]'
+            }`}
+          >
+            <img src="/icon.svg" alt="" className="block w-full h-auto object-contain" draggable={false} />
+            <span className={`font-black leading-none text-[#0B0D12] ${large ? 'text-[9px] mt-0.5' : 'text-[4px] mt-[1px]'}`}>
+              UPN
+            </span>
+          </span>
         </span>
         <span className={`block text-center font-extrabold leading-tight ${large ? 'text-[14px] mt-3' : 'text-[7.5px] mt-1'}`}>
           Escanea para contactarnos
