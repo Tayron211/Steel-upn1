@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 
 /* ============================================================================
@@ -18,6 +18,52 @@ const pctOf = (value, total) => {
   const t = Number(total) || 0;
   return t > 0 ? Math.round((v / t) * 100) : 0;
 };
+
+function useCountUp(value, duration = 680) {
+  const target = Number(value) || 0;
+  const [display, setDisplay] = useState(0);
+  const fromRef = useRef(0);
+
+  useEffect(() => {
+    const from = fromRef.current;
+    fromRef.current = target;
+    if (from === target) {
+      setDisplay(target);
+      return undefined;
+    }
+
+    let raf = 0;
+    const start = performance.now();
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(from + (target - from) * eased);
+      if (progress < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+
+  return display;
+}
+
+function parseMetric(value) {
+  if (typeof value === 'number') return { number: value, suffix: '' };
+  const match = String(value ?? '').match(/^(-?\d+(?:\.\d+)?)(.*)$/);
+  if (!match) return { number: null, suffix: String(value ?? '') };
+  return { number: Number(match[1]), suffix: match[2] || '' };
+}
+
+function lightenHex(hex, amount = 0.18) {
+  const match = /^#([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!match) return hex;
+  const value = parseInt(match[1], 16);
+  const mix = (channel) => Math.round(channel + (255 - channel) * amount);
+  const r = mix((value >> 16) & 255);
+  const g = mix((value >> 8) & 255);
+  const b = mix(value & 255);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
 
 function EmptyState({ text = 'Sin datos aún' }) {
   return (
@@ -61,13 +107,62 @@ export function DonutChart({
   totalLabel = ''
 }) {
   const [hovered, setHovered] = useState(null);
+  const [mounted, setMounted] = useState(false);
+  const [staggered, setStaggered] = useState(true);
+  const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+
   const sum = total != null ? Number(total) || 0 : segments.reduce((acc, s) => acc + (Number(s.val) || 0), 0);
   const visible = segments.filter((s) => (Number(s.val) || 0) > 0);
   const current = segments.find((s) => s.key === (hovered || activeKey));
-  const radius = 34;
+  const radius = 36;
   const circumference = 2 * Math.PI * radius;
-  let offsetAcc = 0;
-  const hasData = sum > 0 && visible.length > 0;
+  const gap = 3.6;
+
+  let cursor = 0;
+  const arcs = visible.map((seg, index) => {
+    const value = Number(seg.val) || 0;
+    const length = sum > 0 ? (value / sum) * circumference : 0;
+    const start = cursor;
+    cursor += length;
+    const drawLength = length > gap ? length - gap : Math.max(0.8, length - 0.8);
+    return {
+      ...seg,
+      value,
+      index,
+      start,
+      length,
+      drawLength,
+      color: seg.color || seg.stroke || '#FDBA30'
+    };
+  });
+
+  const centerMetric = parseMetric(centerValue ?? sum);
+  const targetNumber = current ? Number(current.val) || 0 : (centerMetric.number ?? sum);
+  const animatedNumber = useCountUp(targetNumber);
+  const mainValue = current
+    ? fmtNum(animatedNumber)
+    : centerMetric.number != null
+      ? `${fmtNum(animatedNumber)}${centerMetric.suffix}`
+      : String(centerValue ?? fmtNum(sum));
+  const subLabel = current ? `${pctOf(current.val, sum)}%` : (centerLabel || totalLabel);
+  const activeColor = current?.color || current?.stroke || (arcs[0]?.color) || '#FDBA30';
+  const hasData = sum > 0 && arcs.length > 0;
+
+  useEffect(() => {
+    if (!hasData) return undefined;
+    setMounted(false);
+    setStaggered(true);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setMounted(true));
+    });
+    const timer = setTimeout(() => setStaggered(false), 1600);
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+      clearTimeout(timer);
+    };
+  }, [hasData]);
 
   return (
     <ChartCard
@@ -76,62 +171,97 @@ export function DonutChart({
     >
       {hasData ? (
         <div className="h-full flex items-center gap-2.5 sm:gap-3">
-          <div className="relative w-[84px] h-[84px] sm:w-[88px] sm:h-[88px] shrink-0">
-            <svg viewBox="0 0 96 96" className="w-full h-full -rotate-90 overflow-visible">
+          <div className="relative w-[100px] h-[100px] sm:w-[104px] sm:h-[104px] shrink-0">
+            <div
+              className="absolute -inset-2 rounded-full blur-2xl opacity-[0.14] pointer-events-none transition-colors duration-500"
+              style={{ background: activeColor }}
+            />
+            <svg
+              viewBox="0 0 100 100"
+              className="relative w-full h-full -rotate-90 overflow-visible"
+              role="img"
+              aria-label={`${title}: ${fmtNum(sum)} ${totalLabel}`.trim()}
+            >
+              <defs>
+                {arcs.map((arc) => (
+                  <linearGradient
+                    key={arc.key}
+                    id={`${gradientId}-${arc.index}`}
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor={lightenHex(arc.color, 0.3)} />
+                    <stop offset="100%" stopColor={arc.color} />
+                  </linearGradient>
+                ))}
+              </defs>
               <circle
-                cx="48"
-                cy="48"
+                cx="50"
+                cy="50"
                 r={radius}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="11"
                 className="text-slate-100 dark:text-zinc-800/80"
               />
-              {visible.map((seg) => {
-                const value = Number(seg.val) || 0;
-                const length = (value / sum) * circumference;
-                const offset = -offsetAcc;
-                offsetAcc += length;
-                const emphasized = hovered === seg.key || activeKey === seg.key;
-                return (
-                  <circle
-                    key={seg.key}
-                    cx="48"
-                    cy="48"
-                    r={radius}
-                    fill="none"
-                    stroke={seg.color || seg.stroke || '#FDBA30'}
-                    strokeWidth={emphasized ? 14 : 11}
-                    strokeDasharray={`${Math.max(0, length - 1.5)} ${circumference}`}
-                    strokeDashoffset={offset}
-                    strokeLinecap="round"
-                    onMouseEnter={() => setHovered(seg.key)}
-                    onMouseLeave={() => setHovered(null)}
-                    onClick={() => onSelect && onSelect(seg.key)}
-                    style={{
-                      transition:
-                        'stroke-dasharray 520ms cubic-bezier(0.22,1,0.36,1), stroke-dashoffset 520ms cubic-bezier(0.22,1,0.36,1), stroke-width 160ms ease'
-                    }}
-                    className={onSelect ? 'cursor-pointer' : ''}
-                  />
-                );
-              })}
+              <g className="donut-ring-in">
+                {arcs.map((arc) => {
+                  const emphasized = hovered === arc.key || activeKey === arc.key;
+                  const dimmed = Boolean(hovered) && !emphasized;
+                  return (
+                    <circle
+                      key={arc.key}
+                      cx="50"
+                      cy="50"
+                      r={radius}
+                      fill="none"
+                      stroke={`url(#${gradientId}-${arc.index})`}
+                      strokeWidth={emphasized ? 14 : 11}
+                      strokeDasharray={mounted ? `${arc.drawLength} ${circumference}` : `0 ${circumference}`}
+                      strokeDashoffset={-arc.start}
+                      strokeLinecap="butt"
+                      opacity={mounted ? (dimmed ? 0.28 : 1) : 0}
+                      onMouseEnter={() => setHovered(arc.key)}
+                      onMouseLeave={() => setHovered(null)}
+                      onClick={() => onSelect && onSelect(arc.key)}
+                      style={{
+                        transition: `stroke-dasharray 850ms cubic-bezier(0.22,1,0.36,1) ${staggered ? arc.index * 70 : 0}ms, stroke-dashoffset 850ms cubic-bezier(0.22,1,0.36,1) ${staggered ? arc.index * 70 : 0}ms, stroke-width 180ms ease, opacity 260ms ease`,
+                        filter: emphasized ? `drop-shadow(0 0 5px ${arc.color}88)` : 'none',
+                        cursor: onSelect ? 'pointer' : 'default'
+                      }}
+                    />
+                  );
+                })}
+              </g>
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
-              <span className="text-[13px] sm:text-sm font-black text-slate-900 dark:text-white leading-none tabular-nums">
-                {current ? fmtNum(current.val) : (centerValue ?? fmtNum(sum))}
-              </span>
-              <span className="text-[8px] font-bold uppercase text-slate-400 dark:text-zinc-500 mt-0.5 truncate max-w-[62px]">
-                {current ? `${pctOf(current.val, sum)}%` : (centerLabel || totalLabel)}
-              </span>
+
+            <div
+              className={`absolute inset-0 flex items-center justify-center pointer-events-none px-1 transition-transform duration-300 ${
+                current ? 'scale-105' : 'scale-100'
+              }`}
+            >
+              <div className="donut-center-in flex flex-col items-center justify-center text-center w-full">
+                <span className="text-base sm:text-[17px] font-black leading-none tabular-nums transition-colors duration-300">
+                  <span style={{ color: current ? activeColor : undefined }} className={current ? '' : 'text-slate-900 dark:text-white'}>
+                    {mainValue}
+                  </span>
+                </span>
+                <span className="text-[8px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mt-1 truncate max-w-[74px]">
+                  {subLabel}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex-1 min-w-0 h-full flex flex-col justify-center gap-[1px]">
-            {segments.slice(0, 5).map((seg) => {
+          <div className="flex-1 min-w-0 h-full flex flex-col justify-center gap-0.5">
+            {segments.slice(0, 5).map((seg, index) => {
               const value = Number(seg.val) || 0;
+              const pct = pctOf(value, sum);
               const isActive = activeKey === seg.key;
               const isHover = hovered === seg.key;
+              const color = seg.color || seg.stroke || '#FDBA30';
               return (
                 <button
                   key={seg.key}
@@ -140,26 +270,45 @@ export function DonutChart({
                   onMouseLeave={() => setHovered(null)}
                   onClick={() => onSelect && onSelect(seg.key)}
                   aria-pressed={isActive}
-                  title={`${seg.label}: ${fmtNum(value)} (${pctOf(value, sum)}%)`}
-                  className={`w-full flex items-center gap-1.5 rounded-md px-1 py-[3px] text-left transition-colors duration-150 ${
+                  title={`${seg.label}: ${fmtNum(value)} (${pct}%)`}
+                  className={`group w-full rounded-md px-1.5 py-[2px] text-left transition-all duration-200 ${
                     onSelect ? 'cursor-pointer' : 'cursor-default'
-                  } ${isActive || isHover ? 'bg-amber-500/10' : ''}`}
+                  }`}
+                  style={{ background: isActive || isHover ? `${color}12` : 'transparent' }}
                 >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{ background: seg.color || seg.stroke || '#FDBA30' }}
-                  />
-                  <span className={`flex-1 min-w-0 truncate text-[9.5px] font-semibold ${
-                    isActive ? 'text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-zinc-300'
-                  }`}>
-                    {seg.label}
-                  </span>
-                  <span className="text-[9px] font-mono font-black text-slate-500 dark:text-zinc-400 tabular-nums">
-                    {fmtNum(value)}
-                  </span>
-                  <span className="w-7 text-right text-[8.5px] font-mono font-bold text-slate-400 dark:text-zinc-500 tabular-nums">
-                    {pctOf(value, sum)}%
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0 transition-all duration-200"
+                      style={{
+                        background: color,
+                        boxShadow: isActive || isHover ? `0 0 0 3px ${color}2b` : 'none'
+                      }}
+                    />
+                    <span
+                      className="flex-1 min-w-0 truncate text-[9.5px] font-semibold transition-colors duration-200"
+                      style={{ color: isActive || isHover ? color : undefined }}
+                    >
+                      <span className={isActive || isHover ? '' : 'text-slate-600 dark:text-zinc-300'}>{seg.label}</span>
+                    </span>
+                    <span className="text-[9px] font-mono font-black text-slate-500 dark:text-zinc-400 tabular-nums">
+                      {fmtNum(value)}
+                    </span>
+                    <span className="w-7 text-right text-[8.5px] font-mono font-bold text-slate-400 dark:text-zinc-500 tabular-nums">
+                      {pct}%
+                    </span>
+                  </div>
+                  <div className="mt-[2px] h-[2px] w-full rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-[width,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style={{
+                        width: mounted ? `${pct}%` : '0%',
+                        minWidth: mounted && value > 0 ? '2px' : '0px',
+                        background: color,
+                        opacity: isActive || isHover ? 1 : 0.55,
+                        transitionDelay: staggered ? `${index * 70}ms` : '0ms'
+                      }}
+                    />
+                  </div>
                 </button>
               );
             })}
