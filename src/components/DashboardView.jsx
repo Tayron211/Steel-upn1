@@ -8,6 +8,7 @@ import OneDriveSyncModal from './OneDriveSyncModal';
 import ConfirmModal from './ConfirmModal';
 import { useFadeModal } from '../utils/useFadeModal';
 import { useSlidingIndicator } from '../utils/useSlidingIndicator';
+import { DonutChart, BarList, ColumnsChart, KpiCard, FilterChip, fmtNum } from './dashboard/Charts';
 
 function AnimatedNumber({ value = 0, suffix = '' }) {
   const num = Number(value) || 0;
@@ -36,104 +37,6 @@ function AnimatedNumber({ value = 0, suffix = '' }) {
   return <>{display}{suffix}</>;
 }
 
-function AnimatedDonutChart({ title, total = 0, totalLabel = 'total', centerValue, centerLabel, segments = [], activeKey = null, onSelect }) {
-  const [hoveredKey, setHoveredKey] = useState(null);
-  const radius = 44;
-  const circ = 2 * Math.PI * radius;
-  let acc = 0;
-  const activeSeg = segments.find((s) => s.key === (hoveredKey || activeKey));
-
-  return (
-    <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
-        <span className="text-[10.5px] font-mono font-bold text-slate-400 dark:text-zinc-500">
-          {total} {totalLabel}
-        </span>
-      </div>
-
-      {total > 0 ? (
-        <div className="flex items-center gap-3 sm:gap-4">
-          <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0">
-            <svg viewBox="0 0 112 112" className="w-full h-full -rotate-90">
-              <circle
-                cx="56"
-                cy="56"
-                r={radius}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="10"
-                className="text-slate-100 dark:text-zinc-800/80"
-              />
-              {segments.map((seg) => {
-                if (!seg.val || seg.val <= 0) return null;
-                const len = (seg.val / total) * circ;
-                const offset = -acc;
-                acc += len;
-                const isEmphasized = hoveredKey === seg.key || activeKey === seg.key;
-                return (
-                  <circle
-                    key={seg.key}
-                    cx="56"
-                    cy="56"
-                    r={radius}
-                    fill="none"
-                    stroke={seg.stroke}
-                    strokeWidth={isEmphasized ? 13 : 10}
-                    strokeDasharray={`${Math.max(0, len - 1.5)} ${circ}`}
-                    strokeDashoffset={offset}
-                    strokeLinecap="round"
-                    onMouseEnter={() => setHoveredKey(seg.key)}
-                    onMouseLeave={() => setHoveredKey(null)}
-                    onClick={() => onSelect && onSelect(seg.key)}
-                    style={{
-                      transition: 'stroke-dasharray 550ms cubic-bezier(0.22,1,0.36,1), stroke-dashoffset 550ms cubic-bezier(0.22,1,0.36,1), stroke-width 180ms ease'
-                    }}
-                    className={onSelect ? 'cursor-pointer' : ''}
-                  />
-                );
-              })}
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-              <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-none">
-                {activeSeg ? activeSeg.val : centerValue}
-              </span>
-              <span className="text-[8.5px] font-bold uppercase text-slate-400 dark:text-zinc-500 mt-0.5 truncate max-w-[64px]">
-                {activeSeg ? activeSeg.label : centerLabel}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex-1 flex flex-wrap gap-1.5 text-[10.5px] font-bold">
-            {segments.map((chip) => {
-              const isSelected = activeKey === chip.key;
-              const isHover = hoveredKey === chip.key;
-              return (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onMouseEnter={() => setHoveredKey(chip.key)}
-                  onMouseLeave={() => setHoveredKey(null)}
-                  onClick={() => onSelect && onSelect(chip.key)}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border active:scale-95 transition-all duration-200 ${onSelect ? 'cursor-pointer' : 'cursor-default'} ${
-                    isSelected || isHover
-                      ? 'bg-amber-500/15 border-amber-400 text-slate-950 dark:text-white scale-[1.03]'
-                      : 'bg-slate-50 dark:bg-zinc-900 border-slate-200/70 dark:border-zinc-800 hover:border-amber-400 text-slate-700 dark:text-zinc-300'
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${chip.dot}`} />
-                  <span>{chip.label} ({chip.val})</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <p className="text-xs text-slate-400 dark:text-zinc-500">Sin datos disponibles.</p>
-      )}
-    </div>
-  );
-}
 import {
   subscribeLiveExcelStatus,
   getLiveExcelState,
@@ -238,6 +141,110 @@ function cleanCell(v) {
   return (s.includes('#N/D') || s.includes('#N/A') || s.includes('#VALOR') || s.includes('#REF!')) ? '' : s;
 }
 
+const WEEK_DAYS = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
+const WEEK_SHORT = {
+  LUNES: 'LUN',
+  MARTES: 'MAR',
+  MIERCOLES: 'MIÉ',
+  JUEVES: 'JUE',
+  VIERNES: 'VIE',
+  SABADO: 'SÁB',
+  DOMINGO: 'DOM'
+};
+const MONTH_ABBR = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SET', 'OCT', 'NOV', 'DIC'];
+
+function normalizeDayKey(value) {
+  return String(value || '')
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function dayKeyFromDate(fecha) {
+  const raw = String(fecha || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '';
+  const date = new Date(`${raw}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return '';
+  const jsDay = date.getDay();
+  return WEEK_DAYS[jsDay === 0 ? 6 : jsDay - 1];
+}
+
+function monthKeyFromDate(fecha) {
+  const raw = String(fecha || '').trim();
+  const match = raw.match(/^(\d{4})-(\d{2})/);
+  return match ? `${match[1]}-${match[2]}` : '';
+}
+
+function monthLabel(key) {
+  const match = String(key || '').match(/^(\d{4})-(\d{2})$/);
+  if (!match) return String(key || '');
+  const abbr = MONTH_ABBR[Number(match[2]) - 1] || match[2];
+  return `${abbr} ${match[1].slice(2)}`;
+}
+
+function hasManualSignature(sheet) {
+  if (!sheet) return false;
+  if (sheet.firma_docente || sheet.firmaDocente || sheet.firma || sheet.firma_digital) return true;
+  const status = String(sheet.estado_hoja || sheet.estado || '').toUpperCase();
+  return status === 'FIRMADO' || status === 'FIRMADA';
+}
+
+function timeToMinutes(value) {
+  const match = String(value || '').match(/(\d{1,2})[:.](\d{2})/);
+  if (!match) return 0;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return 0;
+  return hours * 60 + minutes;
+}
+
+function reservationMinutes(start, end) {
+  const from = timeToMinutes(start);
+  let to = timeToMinutes(end);
+  if (!from || !to) return 0;
+  if (to <= from) to += 24 * 60;
+  return Math.min(to - from, 12 * 60);
+}
+
+function shortTicketType(raw) {
+  const value = String(raw || '').toUpperCase();
+  if (value.includes('PC / PERIF') || value.includes('PC/PERIF')) return 'PC / Periféricos';
+  if (value.includes('SOFTWARE')) return 'Software';
+  if (value.includes('PROYECCIÓN') || value.includes('PROYECCION')) return 'Proyección';
+  if (value.includes('PRESTAMO DE AMBIENTE') || value.includes('PRÉSTAMO DE AMBIENTE')) return 'Préstamo ambiente';
+  if (value.includes('INFRAESTRUCTURA')) return 'Infraestructura';
+  if (value.includes('WIFI') || value.includes('WI-FI')) return 'WiFi';
+  if (value.includes('OBJETOS')) return 'Objetos reportados';
+  if (value.includes('INTERNET')) return 'Internet';
+  if (value.includes('EQUIPOS')) return 'Equipos';
+  if (value.includes('REQUERIMIENTOS')) return 'Requerimientos';
+  if (value.includes('PLATAFORMAS')) return 'Plataformas';
+  if (value.includes('AULA HIBRIDA') || value.includes('AULA HÍBRIDA')) return 'Aula híbrida';
+  if (value.includes('PROYECTOR')) return 'Proyector';
+  if (value.includes('SONIDO') || value.includes('AUDIO')) return 'Audio';
+  const clean = String(raw || 'Otros').trim();
+  return clean.length > 18 ? `${clean.slice(0, 17)}…` : clean;
+}
+
+function motiveLabel(raw) {
+  const value = String(raw || '').toUpperCase();
+  if (value.includes('SIN ACCESOS')) return 'Sin accesos';
+  if (value.includes('AUTENTICADOR')) return 'Autenticador';
+  if (value.includes('SISTEMA')) return 'Sistema';
+  if (value.includes('REEMPLAZO')) return 'Reemplazo';
+  if (value.includes('NO FIGURA')) return 'No figura portal';
+  if (value.includes('EXTRAORDINARIA')) return 'Extraordinaria';
+  if (value.includes('RECUPERACI')) return 'Recuperación';
+  if (value.includes('REGULAR')) return 'Clase regular';
+  if (value.includes('PROYECTOR')) return 'Proyector';
+  if (value.includes('INTERNET') || value.includes('WIFI') || value.includes('WI-FI')) return 'Conectividad';
+  const clean = String(raw || 'Otros').trim();
+  return clean.length > 16 ? `${clean.slice(0, 15)}…` : clean;
+}
+
+const MOTIVO_PALETTE = ['#8b5cf6', '#eab308', '#0ea5e9', '#10b981', '#f43f5e', '#94a3b8'];
+
 export default function DashboardView() {
   const daysOfWeek = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
   const todayDefault = daysOfWeek[new Date().getDay()];
@@ -284,15 +291,19 @@ export default function DashboardView() {
 
   // Filtros interactivos para Préstamos de Material
   const [ticketStatusFilter, setTicketStatusFilter] = useState('TODOS');
-  const [ticketMaterialFilter, setTicketMaterialFilter] = useState('TODOS');
+  const [ticketTipoFilter, setTicketTipoFilter] = useState('TODOS');
+  const [ticketDiaFilter, setTicketDiaFilter] = useState('TODOS');
   const [ticketSearch, setTicketSearch] = useState('');
 
   // Filtros interactivos para Hojas Manuales
   const [manualFirmaFilter, setManualFirmaFilter] = useState('TODOS');
+  const [manualMesFilter, setManualMesFilter] = useState('TODOS');
   const [manualSearch, setManualSearch] = useState('');
 
   // Filtros interactivos para Reserva de Espacios
   const [reservaPabellonFilter, setReservaPabellonFilter] = useState('TODOS');
+  const [reservaDiaFilter, setReservaDiaFilter] = useState('TODOS');
+  const [reservaMesFilter, setReservaMesFilter] = useState('TODOS');
   const [reservaSearch, setReservaSearch] = useState('');
 
   // Sliding pill indicators
@@ -300,7 +311,6 @@ export default function DashboardView() {
   const resumenDiaSlide = useSlidingIndicator(selectedDia, [activeSectionTab, stats, loading]);
   const docDiaSlide = useSlidingIndicator(docenteDiaFilter, [activeSectionTab, stats]);
   const docPabSlide = useSlidingIndicator(docentePabellonFilter, [activeSectionTab, stats]);
-  const ticketMatSlide = useSlidingIndicator(ticketMaterialFilter, [activeSectionTab, stats]);
   const resPabSlide = useSlidingIndicator(reservaPabellonFilter, [activeSectionTab, stats]);
 
   const fileInputRef = useRef(null);
@@ -328,6 +338,24 @@ export default function DashboardView() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [excelMenuFade]);
+
+  // Mantiene visible la pestaña activa cuando la barra se desborda en móvil
+  useEffect(() => {
+    const scrollActiveTab = () => {
+      const container = sectionTabSlide.containerRef.current;
+      if (!container) return;
+      const activeButton = container.querySelector(`[data-dash-tab="${activeSectionTab}"]`);
+      if (!activeButton) return;
+      const targetLeft = activeButton.offsetLeft - (container.clientWidth - activeButton.clientWidth) / 2;
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    };
+    const raf = requestAnimationFrame(scrollActiveTab);
+    window.addEventListener('resize', scrollActiveTab);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', scrollActiveTab);
+    };
+  }, [activeSectionTab, sectionTabSlide.containerRef]);
 
   const loadModuleCollections = async () => {
     try {
@@ -862,20 +890,6 @@ export default function DashboardView() {
     }
   };
 
-  const cleanMaterialName = (mat) => {
-    const raw = String(mat || '').toUpperCase().trim();
-    if (raw.includes('PROYECTOR')) return 'PROYECTOR';
-    if (raw.includes('HDMI')) return 'CABLE HDMI';
-    if (raw.includes('PUNTERO')) return 'PUNTERO';
-    if (raw.includes('MOUSE')) return 'MOUSE';
-    if (raw.includes('CAMARA WEB') || raw.includes('CÁMARA WEB') || raw.includes('WEBCAM')) return 'CAMARA WEB';
-    if (raw.includes('ADAPTADOR')) return 'ADAPTADOR';
-    if (raw.includes('AUDIFONOS') || raw.includes('AUDÍFONOS')) return 'AUDIFONOS';
-    if (raw.includes('CUTTING')) return 'CUTTING';
-    if (raw.includes('RED') || raw.includes('ETHERNET')) return 'CABLE DE RED';
-    return raw || 'OTROS';
-  };
-
   // 1. Control Docente Analytics
   const filteredAttendance = useMemo(() => {
     return attendanceData.filter(item => {
@@ -926,10 +940,10 @@ export default function DashboardView() {
       const a = (item.asistencia || '').toUpperCase();
       const obsU = String(item.observacion || '').trim().toUpperCase();
       const isSpFalta = ['CLASE REMOTA', 'CLASE ADELANTADA', 'NO CORRESPONDE A LA SEMANA', 'NO LE CORRESPONDE EN LA SEMANA'].includes(obsU);
-      if (p === 'PUNTUAL') puntual++;
+      if (a.includes('REEMPLAZO')) suplente++;
+      else if (p === 'PUNTUAL') puntual++;
       else if (p === 'TARDE') tarde++;
       else if (a === 'NO' || isSpFalta) falta++;
-      else if (a.includes('REEMPLAZO')) suplente++;
       else pendientes++;
 
       const rawCar = cleanCell(item.carrera);
@@ -957,130 +971,267 @@ export default function DashboardView() {
     return { total, puntual, tarde, falta, suplente, pendientes, pctAsist, pctPuntual, topCarreras };
   }, [attendanceData, docenteDiaFilter]);
 
+  // Snapshot del día seleccionado en Resumen (misma regla que la pestaña Docentes,
+  // así los segmentos del donut siempre suman el total y nunca superan el 100%).
+  const selectedDayStats = useMemo(() => {
+    const target = normalizeDayKey(selectedDia);
+    const base = attendanceData.filter((item) => normalizeDayKey(item.dia) === target);
+    let puntual = 0, tarde = 0, falta = 0, suplente = 0, pendientes = 0;
+
+    for (const item of base) {
+      const p = String(item.puntualidad || '').toUpperCase();
+      const a = String(item.asistencia || '').toUpperCase();
+      const obs = String(item.observacion || '').trim().toUpperCase();
+      const isSpecialFalta = ['CLASE REMOTA', 'CLASE ADELANTADA', 'NO CORRESPONDE A LA SEMANA', 'NO LE CORRESPONDE EN LA SEMANA'].includes(obs);
+      if (a.includes('REEMPLAZO')) suplente++;
+      else if (p === 'PUNTUAL') puntual++;
+      else if (p === 'TARDE') tarde++;
+      else if (a === 'NO' || isSpecialFalta) falta++;
+      else pendientes++;
+    }
+
+    const total = base.length;
+    const attended = puntual + tarde + suplente;
+    return {
+      total,
+      puntual,
+      tarde,
+      falta,
+      suplente,
+      pendientes,
+      attended,
+      pct: total > 0 ? Math.round((attended / total) * 100) : 0,
+      pctPuntual: total > 0 ? Math.round((puntual / total) * 100) : 0
+    };
+  }, [attendanceData, selectedDia]);
+
   // 2. Préstamos Analytics
   const filteredTickets = useMemo(() => {
     return ticketsData.filter(t => {
-      const isDevuelto = t.estado === 'ATENDIDO' || t.estado === 'DEVUELTO';
+      const estado = String(t.estado || '').toUpperCase();
+      const isDevuelto = estado === 'ATENDIDO' || estado === 'DEVUELTO' || estado === 'ENTREGADO';
       if (ticketStatusFilter === 'ACTIVOS' && isDevuelto) return false;
       if (ticketStatusFilter === 'DEVUELTOS' && !isDevuelto) return false;
 
-      if (ticketMaterialFilter !== 'TODOS') {
-        const mat = cleanMaterialName(t.tipoSolicitud || t.descripcionSolucion);
-        if (mat !== ticketMaterialFilter) return false;
+      if (ticketTipoFilter !== 'TODOS' && String(t.tipoSolicitud || '').trim().toUpperCase() !== ticketTipoFilter) {
+        return false;
+      }
+
+      if (ticketDiaFilter !== 'TODOS' && (normalizeDayKey(t.dia) || dayKeyFromDate(t.fecha)) !== ticketDiaFilter) {
+        return false;
       }
 
       if (ticketSearch.trim()) {
         const q = ticketSearch.toLowerCase();
-        const desc = (t.descripcionSolucion || '').toLowerCase();
-        const tipo = (t.tipoSolicitud || '').toLowerCase();
-        const amb = (t.ambiente || '').toLowerCase();
-        const rec = (t.recibidoPor || '').toLowerCase();
-        const resp = (t.responsable || '').toLowerCase();
-        if (!desc.includes(q) && !tipo.includes(q) && !amb.includes(q) && !rec.includes(q) && !resp.includes(q)) return false;
+        const haystack = [
+          t.descripcionSolucion,
+          t.tipoSolicitud,
+          t.ambiente,
+          t.pabellon,
+          t.recibidoPor,
+          t.responsable,
+          t.fecha
+        ];
+        if (!haystack.some((value) => String(value || '').toLowerCase().includes(q))) return false;
       }
       return true;
     });
-  }, [ticketsData, ticketStatusFilter, ticketMaterialFilter, ticketSearch]);
+  }, [ticketsData, ticketStatusFilter, ticketTipoFilter, ticketDiaFilter, ticketSearch]);
 
   const ticketsStats = useMemo(() => {
     const total = ticketsData.length;
     let activos = 0, devueltos = 0;
-    const materialMap = {};
+    const typeMap = {};
     const assistantMap = {};
+    const dayMap = Object.fromEntries(WEEK_DAYS.map((day) => [day, 0]));
 
     for (const t of ticketsData) {
-      const isDevuelto = t.estado === 'ATENDIDO' || t.estado === 'DEVUELTO';
-      if (isDevuelto) devueltos++;
+      const estado = String(t.estado || '').toUpperCase();
+      if (estado === 'ATENDIDO' || estado === 'DEVUELTO' || estado === 'ENTREGADO') devueltos++;
       else activos++;
 
-      const mat = cleanMaterialName(t.tipoSolicitud || t.descripcionSolucion);
-      materialMap[mat] = (materialMap[mat] || 0) + 1;
+      const rawType = String(t.tipoSolicitud || t.descripcionSolucion || 'Sin tipo').trim().toUpperCase();
+      if (!typeMap[rawType]) {
+        typeMap[rawType] = { key: rawType, label: shortTicketType(rawType), val: 0 };
+      }
+      typeMap[rawType].val++;
 
-      const asis = (t.responsable || 'OPERACIONES SEDE').trim().toUpperCase();
-      assistantMap[asis] = (assistantMap[asis] || 0) + 1;
+      const assistant = String(t.responsable || 'OPERACIONES SEDE').trim().toUpperCase();
+      assistantMap[assistant] = (assistantMap[assistant] || 0) + 1;
+
+      const dayKey = normalizeDayKey(t.dia) || dayKeyFromDate(t.fecha);
+      if (Object.prototype.hasOwnProperty.call(dayMap, dayKey)) dayMap[dayKey]++;
     }
 
-    const sortedMaterials = Object.entries(materialMap).sort((a, b) => b[1] - a[1]);
-    const sortedAssistants = Object.entries(assistantMap).sort((a, b) => b[1] - a[1]);
+    const sortedTypes = Object.values(typeMap).sort((a, b) => b.val - a.val);
+    const sortedAssistants = Object.entries(assistantMap)
+      .map(([name, val]) => ({ key: name, label: name, val }))
+      .sort((a, b) => b.val - a.val);
+    const byDay = WEEK_DAYS.map((day) => ({ key: day, label: WEEK_SHORT[day], val: dayMap[day] }));
 
-    return { total, activos, devueltos, sortedMaterials, sortedAssistants };
+    return { total, activos, devueltos, sortedTypes, sortedAssistants, byDay, typeCount: sortedTypes.length };
   }, [ticketsData]);
 
   // 3. Hojas Manuales Analytics
   const filteredManualSheets = useMemo(() => {
     return manualSheetsData.filter(m => {
-      const hasSign = Boolean(m.firma_docente || m.firmaDocente);
-      if (manualFirmaFilter === 'FIRMADO' && !hasSign) return false;
-      if (manualFirmaFilter === 'PENDIENTE' && hasSign) return false;
+      const signed = hasManualSignature(m);
+      if (manualFirmaFilter === 'FIRMADO' && !signed) return false;
+      if (manualFirmaFilter === 'PENDIENTE' && signed) return false;
+      if (manualMesFilter !== 'TODOS' && monthKeyFromDate(m.fecha) !== manualMesFilter) return false;
 
       if (manualSearch.trim()) {
         const q = manualSearch.toLowerCase();
-        const doc = (m.docente || '').toLowerCase();
-        const aula = (m.aula || '').toLowerCase();
-        const mot = (m.motivo || m.tipoClase || '').toLowerCase();
-        const cur = (m.curso || '').toLowerCase();
-        const nrc = (m.nrc || '').toLowerCase();
-        if (!doc.includes(q) && !aula.includes(q) && !mot.includes(q) && !cur.includes(q) && !nrc.includes(q)) return false;
+        const haystack = [m.docente, m.aula, m.motivo, m.tipoClase, m.curso, m.nrc, m.carrera, m.asistente, m.codigo, m.docente_reemplazo];
+        if (!haystack.some((value) => String(value || '').toLowerCase().includes(q))) return false;
       }
       return true;
     });
-  }, [manualSheetsData, manualFirmaFilter, manualSearch]);
+  }, [manualSheetsData, manualFirmaFilter, manualMesFilter, manualSearch]);
 
   const manualSheetsStats = useMemo(() => {
     const total = manualSheetsData.length;
     let firmadas = 0, pendientes = 0;
     const motivoMap = {};
+    const carreraMap = {};
+    const asistenteMap = {};
+    const monthMap = {};
 
     for (const m of manualSheetsData) {
-      if (m.firma_docente || m.firmaDocente) firmadas++;
+      if (hasManualSignature(m)) firmadas++;
       else pendientes++;
 
-      const mot = (m.motivo || m.tipoClase || 'Recuperación de Clase').trim();
-      motivoMap[mot] = (motivoMap[mot] || 0) + 1;
+      const motive = String(m.motivo || m.tipoClase || 'Sin motivo').trim().toUpperCase();
+      motivoMap[motive] = (motivoMap[motive] || 0) + 1;
+
+      const carrera = cleanCell(m.carrera);
+      if (carrera) carreraMap[carrera] = (carreraMap[carrera] || 0) + 1;
+
+      const asistente = cleanCell(m.asistente) || 'Sin asistente';
+      asistenteMap[asistente] = (asistenteMap[asistente] || 0) + 1;
+
+      const month = monthKeyFromDate(m.fecha);
+      if (month) monthMap[month] = (monthMap[month] || 0) + 1;
     }
 
     const sortedMotivos = Object.entries(motivoMap).sort((a, b) => b[1] - a[1]);
-    return { total, firmadas, pendientes, sortedMotivos };
+    const motiveSegments = sortedMotivos.slice(0, 4).map(([key, value], index) => ({
+      key,
+      label: motiveLabel(key),
+      val: value,
+      color: MOTIVO_PALETTE[index % MOTIVO_PALETTE.length]
+    }));
+    const restMotives = sortedMotivos.slice(4).reduce((acc, [, value]) => acc + value, 0);
+    if (restMotives > 0) {
+      motiveSegments.push({ key: 'OTROS', label: 'Otros motivos', val: restMotives, color: '#94a3b8' });
+    }
+
+    const byCarrera = Object.entries(carreraMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name, value]) => ({ key: name, label: name, val: value }));
+    const byAsistente = Object.entries(asistenteMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name, value]) => ({ key: name, label: name, val: value }));
+    const byMonth = Object.keys(monthMap)
+      .sort()
+      .map((key) => ({ key, label: monthLabel(key), val: monthMap[key] }));
+
+    return {
+      total,
+      firmadas,
+      pendientes,
+      motiveSegments,
+      byCarrera,
+      byAsistente,
+      byMonth,
+      carreraCount: Object.keys(carreraMap).length
+    };
   }, [manualSheetsData]);
 
   // 4. Reservas Analytics
   const filteredReservations = useMemo(() => {
     return reservationsData.filter(r => {
-      if (reservaPabellonFilter === 'A' && !r.ambiente?.toUpperCase().startsWith('A')) return false;
-      if (reservaPabellonFilter === 'B' && !r.ambiente?.toUpperCase().startsWith('B')) return false;
+      const room = String(r.aula || r.ambiente || '').trim().toUpperCase();
+      if (reservaPabellonFilter !== 'TODOS') {
+        if (reservaPabellonFilter === 'OTROS') {
+          if (room.startsWith('A') || room.startsWith('B')) return false;
+        } else if (reservaPabellonFilter === 'A' && !room.startsWith('A')) {
+          return false;
+        } else if (reservaPabellonFilter === 'B' && !room.startsWith('B')) {
+          return false;
+        }
+      }
+
+      if (reservaDiaFilter !== 'TODOS') {
+        const dayKey = normalizeDayKey(r.dia) || dayKeyFromDate(r.fecha);
+        if (dayKey !== reservaDiaFilter) return false;
+      }
+
+      if (reservaMesFilter !== 'TODOS' && monthKeyFromDate(r.fecha) !== reservaMesFilter) {
+        return false;
+      }
 
       if (reservaSearch.trim()) {
         const q = reservaSearch.toLowerCase();
-        const sol = (r.docente || r.solicitante || '').toLowerCase();
-        const amb = (r.ambiente || r.aula || '').toLowerCase();
-        const mot = (r.motivo || '').toLowerCase();
-        const eq = (r.equipamiento || '').toLowerCase();
-        if (!sol.includes(q) && !amb.includes(q) && !mot.includes(q) && !eq.includes(q)) return false;
+        const haystack = [r.docente, r.solicitante, r.aula, r.ambiente, r.detalle, r.motivo, r.ubicacion, r.usuario, r.prioridad, r.fecha];
+        if (!haystack.some((value) => String(value || '').toLowerCase().includes(q))) return false;
       }
       return true;
     });
-  }, [reservationsData, reservaPabellonFilter, reservaSearch]);
+  }, [reservationsData, reservaPabellonFilter, reservaDiaFilter, reservaMesFilter, reservaSearch]);
 
   const reservationsStats = useMemo(() => {
     const total = reservationsData.length;
-    let activas = 0, finalizadas = 0;
+    let pabA = 0, pabB = 0, other = 0, minutes = 0;
     const roomMap = {};
-    let pabA = 0, pabB = 0;
+    const dayMap = Object.fromEntries(WEEK_DAYS.map((day) => [day, 0]));
+    const monthMap = {};
+    const rooms = new Set();
+    const days = new Set();
 
     for (const r of reservationsData) {
-      const est = (r.estado || 'CONFIRMADA').toUpperCase();
-      if (est === 'FINALIZADA' || est === 'ATENDIDO') finalizadas++;
-      else activas++;
-
-      const room = (r.ambiente || r.aula || 'Sede').trim().toUpperCase();
+      const room = String(r.aula || r.ambiente || 'SEDE').trim().toUpperCase();
       roomMap[room] = (roomMap[room] || 0) + 1;
-
+      rooms.add(room);
       if (room.startsWith('A')) pabA++;
       else if (room.startsWith('B')) pabB++;
+      else other++;
+
+      const dayKey = normalizeDayKey(r.dia) || dayKeyFromDate(r.fecha);
+      if (Object.prototype.hasOwnProperty.call(dayMap, dayKey)) dayMap[dayKey]++;
+
+      const month = monthKeyFromDate(r.fecha);
+      if (month) monthMap[month] = (monthMap[month] || 0) + 1;
+
+      const date = String(r.fecha || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(date)) days.add(date.slice(0, 10));
+
+      minutes += reservationMinutes(r.inicio || r.horaInicio, r.final || r.horaFin);
     }
 
-    const sortedRooms = Object.entries(roomMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    return { total, activas, finalizadas, sortedRooms, pabA, pabB };
+    const sortedRooms = Object.entries(roomMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([room, value]) => ({ key: room, label: room, val: value }));
+    const byDay = WEEK_DAYS.map((day) => ({ key: day, label: WEEK_SHORT[day], val: dayMap[day] }));
+    const byMonth = Object.keys(monthMap)
+      .sort()
+      .map((key) => ({ key, label: monthLabel(key), val: monthMap[key] }));
+
+    return {
+      total,
+      pabA,
+      pabB,
+      other,
+      sortedRooms,
+      byDay,
+      byMonth,
+      aulasUnicas: rooms.size,
+      diasProgramados: days.size,
+      horasReservadas: Math.round(minutes / 60)
+    };
   }, [reservationsData]);
 
   const weeklySummary = useMemo(() => {
@@ -1108,40 +1259,25 @@ export default function DashboardView() {
     );
   }
 
-  const currentStats = stats || {
-    dia: selectedDia,
-    totalClasses: 0,
-    puntual: 0,
-    tarde: 0,
-    falta: 0,
-    reemplazo: 0,
-    pendientes: 0,
-    pctAsistencia: 0,
-    ticketsPendientes: 0,
-    ticketsEnProceso: 0,
-    ticketsAtendidos: 0,
-    categoryCounts: {}
-  };
-
-  const {
-    totalClasses = 0,
-    puntual = 0,
-    tarde = 0,
-    falta = 0,
-    reemplazo = 0,
-    pendientes = 0,
-    pctAsistencia = 0,
-    ticketsPendientes = 0,
-    ticketsEnProceso = 0,
-    ticketsAtendidos = 0,
-    categoryCounts = {}
-  } = currentStats;
-
-  const totalAsistieron = puntual + tarde + reemplazo;
-
-  const sortedCategories = Object.entries(categoryCounts || {})
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 7);
+  const categoryItems = ticketsStats.sortedTypes.slice(0, 6);
+  const weeklyColumns = weeklySummary.map((w) => ({
+    key: w.dia,
+    label: w.short,
+    val: w.total,
+    second: w.attended,
+    hint: `${w.attended} asistieron`
+  }));
+  const attendanceCarreraItems = attendanceStats.topCarreras
+    .slice()
+    .sort((a, b) => b.pct - a.pct)
+    .map((c) => ({
+      key: c.name,
+      label: c.name,
+      val: c.pct,
+      total: c.total,
+      pct: c.pct,
+      color: '#10b981'
+    }));
 
   return (
     <div className="space-y-2.5 sm:space-y-3 pb-2">
@@ -1149,7 +1285,7 @@ export default function DashboardView() {
       <div className="flex justify-center md:justify-start">
         <div
           ref={sectionTabSlide.containerRef}
-          className="relative flex items-center gap-1 overflow-x-auto bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800 scrollbar-none no-scrollbar w-full md:w-auto"
+          className="relative flex items-center gap-1 overflow-x-auto bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800 w-full md:w-auto no-scrollbar"
         >
           <span
             aria-hidden="true"
@@ -1170,6 +1306,7 @@ export default function DashboardView() {
               <button
                 key={tab.id}
                 type="button"
+                data-dash-tab={tab.id}
                 data-slide-active={isActive ? 'true' : undefined}
                 onClick={() => setActiveSectionTab(tab.id)}
                 className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg flex items-center gap-1.5 text-[11px] font-black transition-colors duration-200 active:scale-95 shrink-0 whitespace-nowrap cursor-pointer ${
@@ -1201,7 +1338,7 @@ export default function DashboardView() {
       {/* PESTAÑA 1: RESUMEN GLOBAL                                */}
       {/* ======================================================== */}
       {activeSectionTab === 'resumen' && (
-        <div key="resumen" className={`space-y-2.5 sm:space-y-3 ${sectionAnimClass}`}>
+        <div key="resumen" className={`space-y-2.5 ${sectionAnimClass}`}>
           {/* Selector de día compacto en 1 fila con pill deslizante */}
           <div
             ref={resumenDiaSlide.containerRef}
@@ -1212,7 +1349,7 @@ export default function DashboardView() {
               style={resumenDiaSlide.pillStyle}
               className="pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-[#FDBA30] shadow-[0_2px_8px_rgba(253,186,48,0.35)]"
             />
-            {['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'].map((d) => {
+            {WEEK_DAYS.map((d) => {
               const isSelected = selectedDia === d;
               const isFallbackBg = isSelected && resumenDiaSlide.pillStyle.opacity === 0;
               return (
@@ -1229,120 +1366,95 @@ export default function DashboardView() {
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  {d === 'MIERCOLES' ? 'MIÉ' : d === 'SABADO' ? 'SÁB' : d === 'DOMINGO' ? 'DOM' : d.slice(0, 3)}
+                  {WEEK_SHORT[d]}
                 </button>
               );
             })}
           </div>
 
-          {/* KPI Cards Grid (Compacto, Animado e Interactivo) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-            {/* % Asistencia */}
-            <button
-              type="button"
+          {/* Resumen compacto de todos los módulos */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
+            <KpiCard
+              tone="amber"
+              label="Asistencia"
+              value={<AnimatedNumber value={selectedDayStats.pct} suffix="%" />}
+              sub={`${selectedDayStats.attended}/${selectedDayStats.total}`}
+              pct={selectedDayStats.pct}
               onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('TODOS'); setActiveSectionTab('attendance'); }}
-              className="text-left bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-amber-400 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group"
-            >
-              <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-tight">
-                  Asistencia
-                </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
-              </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                  <AnimatedNumber value={pctAsistencia} suffix="%" />
-                </span>
-                <span className="text-[10px] text-slate-500 dark:text-zinc-400 font-semibold">{totalAsistieron}/{totalClasses}</span>
-              </div>
-            </button>
-
-            {/* Puntuales */}
-            <button
-              type="button"
+            />
+            <KpiCard
+              tone="emerald"
+              label="Puntuales"
+              value={<AnimatedNumber value={selectedDayStats.puntual} />}
+              sub={`${selectedDayStats.pctPuntual}% del total`}
+              pct={selectedDayStats.pctPuntual}
               onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('PUNTUAL'); setActiveSectionTab('attendance'); }}
-              className="text-left bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-emerald-500 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group"
-            >
-              <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-tight">
-                  Puntuales
+            />
+            <KpiCard
+              tone="amber"
+              label="Tarde / Falta"
+              valueNode={
+                <span className="inline-flex items-baseline gap-1">
+                  <button
+                    type="button"
+                    onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('TARDE'); setActiveSectionTab('attendance'); }}
+                    className="text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                    title="Ver docentes con tardanza"
+                  >
+                    {selectedDayStats.tarde}
+                  </button>
+                  <span className="text-slate-300 dark:text-zinc-600 text-sm font-normal">/</span>
+                  <button
+                    type="button"
+                    onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('FALTA'); setActiveSectionTab('attendance'); }}
+                    className="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                    title="Ver faltas"
+                  >
+                    {selectedDayStats.falta}
+                  </button>
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
-              </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <span className="text-xl sm:text-2xl font-black text-emerald-900 dark:text-emerald-300">
-                  <AnimatedNumber value={puntual} />
-                </span>
-                <span className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80 font-semibold">A tiempo</span>
-              </div>
-            </button>
-
-            {/* Tarde / Falta */}
-            <div className="bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]">
-              <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[10px] font-bold text-amber-800 dark:text-amber-400 uppercase tracking-tight">
-                  Tarde / Falta
-                </span>
-                <span className="text-[10px] text-amber-700/80 dark:text-amber-400/80 font-semibold">{reemplazo} supl.</span>
-              </div>
-              <div className="flex items-baseline gap-1.5 text-xl sm:text-2xl font-black">
-                <button
-                  type="button"
-                  onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('TARDE'); setActiveSectionTab('attendance'); }}
-                  className="text-amber-700 dark:text-amber-400 hover:underline active:scale-95 transition-transform cursor-pointer"
-                  title="Ver docentes tarde"
-                >
-                  <AnimatedNumber value={tarde} />
-                </button>
-                <span className="text-slate-300 dark:text-zinc-600 font-normal text-base">/</span>
-                <button
-                  type="button"
-                  onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('FALTA'); setActiveSectionTab('attendance'); }}
-                  className="text-rose-600 dark:text-rose-400 hover:underline active:scale-95 transition-transform cursor-pointer"
-                  title="Ver faltas"
-                >
-                  <AnimatedNumber value={falta} />
-                </button>
-              </div>
-            </div>
-
-            {/* Préstamos */}
-            <button
-              type="button"
+              }
+              sub={`${selectedDayStats.suplente} suplentes`}
+              pct={selectedDayStats.total > 0 ? ((selectedDayStats.tarde + selectedDayStats.falta) / selectedDayStats.total) * 100 : 0}
+            />
+            <KpiCard
+              tone="sky"
+              label="Préstamos"
+              value={<AnimatedNumber value={ticketsStats.activos} />}
+              sub={`${fmtNum(ticketsStats.devueltos)} devueltos`}
+              pct={ticketsStats.total > 0 ? (ticketsStats.activos / ticketsStats.total) * 100 : 0}
               onClick={() => setActiveSectionTab('tickets')}
-              className="text-left bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-amber-500 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group"
-            >
-              <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[10px] font-bold text-amber-900 dark:text-amber-400 uppercase tracking-tight">
-                  Préstamos
-                </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-amber-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
-              </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <span className="text-xl sm:text-2xl font-black text-amber-950 dark:text-amber-300">
-                  <AnimatedNumber value={ticketsPendientes + ticketsEnProceso} />
-                </span>
-                <span className="text-[10px] text-amber-800/80 dark:text-amber-400/80 font-semibold">
-                  {ticketsAtendidos} arch.
-                </span>
-              </div>
-            </button>
+            />
+            <KpiCard
+              tone="purple"
+              label="Hojas"
+              value={<AnimatedNumber value={manualSheetsStats.pendientes} />}
+              sub={`${fmtNum(manualSheetsStats.firmadas)} firmadas`}
+              pct={manualSheetsStats.total > 0 ? (manualSheetsStats.firmadas / manualSheetsStats.total) * 100 : 0}
+              onClick={() => setActiveSectionTab('manual-sheets')}
+            />
+            <KpiCard
+              tone="slate"
+              label="Espacios"
+              value={<AnimatedNumber value={reservationsStats.total} />}
+              sub={`${fmtNum(reservationsStats.aulasUnicas)} aulas`}
+              onClick={() => setActiveSectionTab('reservations')}
+            />
           </div>
 
-          {/* Gráficas Interactivas y Animadas: Donut de Estados + Barras Semanales */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
-            <AnimatedDonutChart
-              title={`Estados · ${selectedDia}`}
-              total={totalClasses}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
+            <DonutChart
+              title={`Estados · ${WEEK_SHORT[selectedDia] || selectedDia}`}
+              total={selectedDayStats.total}
               totalLabel="clases"
-              centerValue={`${pctAsistencia}%`}
+              centerValue={`${selectedDayStats.pct}%`}
               centerLabel="Asistencia"
               segments={[
-                { key: 'PUNTUAL', label: 'Puntual', val: puntual, stroke: '#10b981', dot: 'bg-emerald-500' },
-                { key: 'TARDE', label: 'Tarde', val: tarde, stroke: '#f59e0b', dot: 'bg-amber-500' },
-                { key: 'FALTA', label: 'Falta', val: falta, stroke: '#f43f5e', dot: 'bg-rose-500' },
-                { key: 'SUPLENTE', label: 'Suplente', val: reemplazo, stroke: '#a855f7', dot: 'bg-purple-500' },
-                { key: 'PENDIENTE', label: 'Pendientes', val: pendientes, stroke: '#64748b', dot: 'bg-slate-400 dark:bg-zinc-600' }
+                { key: 'PUNTUAL', label: 'Puntual', val: selectedDayStats.puntual, color: '#10b981' },
+                { key: 'TARDE', label: 'Tarde', val: selectedDayStats.tarde, color: '#f59e0b' },
+                { key: 'FALTA', label: 'Falta', val: selectedDayStats.falta, color: '#f43f5e' },
+                { key: 'SUPLENTE', label: 'Suplente', val: selectedDayStats.suplente, color: '#a855f7' },
+                { key: 'PENDIENTE', label: 'Pendientes', val: selectedDayStats.pendientes, color: '#94a3b8' }
               ]}
               onSelect={(key) => {
                 setDocenteDiaFilter(selectedDia);
@@ -1350,111 +1462,27 @@ export default function DashboardView() {
                 setActiveSectionTab('attendance');
               }}
             />
-
-            {/* Gráfica 2: Barras Semanales Animadas (LUN–DOM) */}
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                  Actividad Semanal
-                </h3>
-                <span className="text-[10.5px] font-mono font-bold text-slate-400 dark:text-zinc-500">
-                  {attendanceData.length} sesiones
-                </span>
-              </div>
-              {(() => {
-                const maxDay = Math.max(1, ...weeklySummary.map((w) => w.total));
-                return (
-                  <div className="grid grid-cols-7 gap-1.5 sm:gap-2 items-end h-24 sm:h-28 pt-3">
-                    {weeklySummary.map((w) => {
-                      const isSelected = w.dia === selectedDia;
-                      const totalH = Math.max(8, Math.round((w.total / maxDay) * 100));
-                      const attH = w.total > 0 ? Math.round((w.attended / w.total) * 100) : 0;
-                      return (
-                        <button
-                          key={w.dia}
-                          type="button"
-                          onClick={() => setSelectedDia(w.dia)}
-                          className="h-full flex flex-col items-center justify-end gap-1 group cursor-pointer active:scale-95 transition-transform"
-                          title={`${w.dia}: ${w.attended}/${w.total} sesiones`}
-                        >
-                          <span className={`text-[9.5px] font-mono font-black leading-none transition-colors ${
-                            isSelected ? 'text-[#b37700] dark:text-[#FDBA30]' : 'text-slate-400 dark:text-zinc-500 group-hover:text-slate-700 dark:group-hover:text-zinc-200'
-                          }`}>
-                            {w.total}
-                          </span>
-                          <div className="w-full max-w-[26px] flex-1 flex items-end justify-center">
-                            <div
-                              style={{ height: `${totalH}%` }}
-                              className={`w-full rounded-t-lg relative overflow-hidden transition-[height,transform,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                                isSelected
-                                  ? 'bg-[#FDBA30]/35 ring-1 ring-[#FDBA30] shadow-[0_0_12px_rgba(253,186,48,0.28)]'
-                                  : 'bg-slate-100 dark:bg-zinc-800/90 group-hover:bg-slate-200 dark:group-hover:bg-zinc-700'
-                              }`}
-                            >
-                              <div
-                                style={{ height: `${attH}%` }}
-                                className={`absolute bottom-0 inset-x-0 rounded-t-md transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                                  isSelected ? 'bg-[#FDBA30]' : 'bg-emerald-500/80'
-                                }`}
-                              />
-                            </div>
-                          </div>
-                          <span className={`text-[9.5px] font-black leading-none ${
-                            isSelected ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-zinc-500'
-                          }`}>
-                            {w.short}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-
-          {/* Top Requerimientos y Materiales (Interactivo y Animado) */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
-            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2">
-              Top Requerimientos
-            </h3>
-
-            <div className="space-y-1.5">
-              {sortedCategories.map(([catName, count], idx) => {
-                const maxVal = sortedCategories[0][1] || 1;
-                const pct = Math.round((count / maxVal) * 100);
-                return (
-                  <button
-                    key={catName}
-                    type="button"
-                    onClick={() => {
-                      setTicketSearch(catName);
-                      setActiveSectionTab('tickets');
-                    }}
-                    className="w-full text-left rounded-lg p-1.5 -mx-1.5 hover:bg-slate-50 dark:hover:bg-zinc-900/70 active:scale-[0.99] transition-all duration-200 cursor-pointer group"
-                  >
-                    <div className="flex justify-between items-center text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1">
-                      <span className="pr-2 font-semibold text-slate-800 dark:text-zinc-200 truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">{catName}</span>
-                      <span className="text-slate-500 dark:text-zinc-400 font-mono text-[10.5px] shrink-0 font-semibold inline-flex items-center gap-1">
-                        <span>{count}</span>
-                        <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 text-amber-500 transition-opacity" />
-                      </span>
-                    </div>
-                    <div className="h-2 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden border border-slate-200 dark:border-zinc-800">
-                      <div
-                        style={{ width: `${pct}%` }}
-                        className={`h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          idx === 0 ? 'bg-[#FDBA30]' :
-                          idx === 1 ? 'bg-blue-500' :
-                          idx === 2 ? 'bg-emerald-500' :
-                          'bg-slate-400 dark:bg-zinc-600'
-                        }`}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <ColumnsChart
+              title="Actividad semanal"
+              items={weeklyColumns}
+              mode="overlay"
+              color="#FDBA30"
+              secondaryColor="#10b981"
+              activeKey={selectedDia}
+              onSelect={(key) => setSelectedDia(key)}
+              meta={`${fmtNum(attendanceData.length)} sesiones`}
+            />
+            <BarList
+              title="Top requerimientos"
+              items={categoryItems}
+              color="#f59e0b"
+              meta={`${categoryItems.length} categorías`}
+              onSelect={(key) => {
+                setTicketTipoFilter(key);
+                setTicketSearch('');
+                setActiveSectionTab('tickets');
+              }}
+            />
           </div>
         </div>
       )}
@@ -1463,28 +1491,26 @@ export default function DashboardView() {
       {/* PESTAÑA 2: CONTROL DOCENTE (ASISTENCIA)                   */}
       {/* ======================================================== */}
       {activeSectionTab === 'attendance' && (
-        <div key="attendance" className={`space-y-4 ${sectionAnimClass}`}>
-          {/* Barra de Filtros Interactivos: Día & Pabellón */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-amber-500" />
-                <span className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
-                  Filtro por Día de la Semana
+        <div key="attendance" className={`space-y-2.5 ${sectionAnimClass}`}>
+          {/* Filtros compactos en una sola tarjeta */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 shadow-xs">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Filter className="w-3.5 h-3.5 text-amber-500" />
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-zinc-300">
+                  Día
                 </span>
               </div>
-
-              {/* Botones de Días con TODOS */}
               <div
                 ref={docDiaSlide.containerRef}
-                className="relative flex items-center gap-1 overflow-x-auto bg-slate-100/80 dark:bg-zinc-900/80 p-1 rounded-xl border border-slate-200/70 dark:border-zinc-800 scrollbar-none"
+                className="relative flex items-center gap-1 overflow-x-auto bg-slate-100/80 dark:bg-zinc-900/80 p-1 rounded-lg border border-slate-200/70 dark:border-zinc-800 scrollbar-none flex-1 min-w-0"
               >
                 <span
                   aria-hidden="true"
                   style={docDiaSlide.pillStyle}
-                  className="pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-[#FDBA30] shadow-xs"
+                  className="pointer-events-none absolute top-0 left-0 z-0 rounded-md bg-[#FDBA30] shadow-xs"
                 />
-                {['TODOS', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'].map(d => {
+                {['TODOS', ...WEEK_DAYS].map(d => {
                   const isSel = docenteDiaFilter === d;
                   return (
                     <button
@@ -1492,40 +1518,26 @@ export default function DashboardView() {
                       type="button"
                       data-slide-active={isSel ? 'true' : undefined}
                       onClick={() => setDocenteDiaFilter(d)}
-                      className={`relative z-10 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors duration-200 active:scale-95 whitespace-nowrap cursor-pointer ${
+                      className={`relative z-10 h-7 px-2.5 text-[10.5px] font-bold rounded-md transition-colors duration-200 active:scale-95 whitespace-nowrap cursor-pointer ${
                         isSel
                           ? (docDiaSlide.pillStyle.opacity === 0 ? 'bg-[#FDBA30] text-slate-950 font-black' : 'text-slate-950 font-black')
                           : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      {d === 'TODOS' ? 'Todos los días' : d === 'MIERCOLES' ? 'MIÉ' : d.slice(0, 3)}
+                      {d === 'TODOS' ? 'Todos' : WEEK_SHORT[d]}
                     </button>
                   );
                 })}
               </div>
-            </div>
-
-            {/* Buscador & Pabellón */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={docenteSearch}
-                  onChange={e => setDocenteSearch(e.target.value)}
-                  placeholder="Buscar por docente, aula (ej. A201), curso, NRC o carrera..."
-                  className="w-full h-10 pl-9 pr-3 text-xs font-medium bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
-                />
-              </div>
 
               <div
                 ref={docPabSlide.containerRef}
-                className="relative flex items-center gap-1 bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800"
+                className="relative flex items-center gap-1 bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-lg border border-slate-200/80 dark:border-zinc-800 shrink-0"
               >
                 <span
                   aria-hidden="true"
                   style={docPabSlide.pillStyle}
-                  className="pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-[#FDBA30] shadow-xs"
+                  className="pointer-events-none absolute top-0 left-0 z-0 rounded-md bg-[#FDBA30] shadow-xs"
                 />
                 {['TODOS', 'A', 'B'].map(pab => {
                   const isPab = docentePabellonFilter === pab;
@@ -1535,119 +1547,174 @@ export default function DashboardView() {
                       type="button"
                       data-slide-active={isPab ? 'true' : undefined}
                       onClick={() => setDocentePabellonFilter(pab)}
-                      className={`relative z-10 h-8 px-3.5 text-xs font-bold rounded-lg transition-colors duration-200 active:scale-95 whitespace-nowrap cursor-pointer ${
+                      className={`relative z-10 h-7 px-2.5 text-[10.5px] font-bold rounded-md transition-colors duration-200 active:scale-95 whitespace-nowrap cursor-pointer ${
                         isPab
                           ? (docPabSlide.pillStyle.opacity === 0 ? 'bg-[#FDBA30] text-slate-950 font-black' : 'text-slate-950 font-black')
                           : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      {pab === 'TODOS' ? 'Todos Pabellones' : `Pabellón ${pab}`}
+                      {pab === 'TODOS' ? 'A + B' : `Pab ${pab}`}
                     </button>
                   );
                 })}
               </div>
             </div>
-          </div>
 
-          {/* KPI Cards Interactivos de Asistencia (Click to filter) */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            {[
-              { id: 'TODOS', label: 'TOTAL SESIONES', count: attendanceStats.total, color: 'slate', sub: `${attendanceStats.pctAsist}% asistencia` },
-              { id: 'PUNTUAL', label: 'PUNTUAL', count: attendanceStats.puntual, color: 'emerald', sub: `${attendanceStats.pctPuntual}% del total` },
-              { id: 'TARDE', label: 'TARDANZAS', count: attendanceStats.tarde, color: 'amber', sub: 'Llegada con retraso' },
-              { id: 'FALTA', label: 'FALTAS', count: attendanceStats.falta, color: 'rose', sub: 'Clase no impartida' },
-              { id: 'SUPLENTE', label: 'SUPLENTES', count: attendanceStats.suplente, color: 'purple', sub: 'Docente de reemplazo' },
-            ].map(card => {
-              const isActive = docenteStatusFilter === card.id;
-              return (
-                <div
-                  key={card.id}
-                  onClick={() => setDocenteStatusFilter(docenteStatusFilter === card.id ? 'TODOS' : card.id)}
-                  className={`p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] ${
-                    isActive
-                      ? 'ring-2 ring-amber-500 bg-amber-50/80 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700'
-                      : card.color === 'emerald'
-                      ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/60'
-                      : card.color === 'amber'
-                      ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-800/60'
-                      : card.color === 'rose'
-                      ? 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-800/60'
-                      : card.color === 'purple'
-                      ? 'bg-purple-50/40 dark:bg-purple-950/20 border-purple-200/80 dark:border-purple-800/60'
-                      : 'bg-white dark:bg-[#0c0c0f] border-slate-200/90 dark:border-zinc-800'
-                  }`}
-                >
-                  <span className="block text-[10px] font-bold uppercase tracking-tight text-slate-500 dark:text-zinc-400 mb-0.5">
-                    {card.label}
-                  </span>
-                  <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                    <AnimatedNumber value={card.count} />
-                  </div>
-                  <span className="text-[10px] text-slate-500 dark:text-zinc-400 block mt-0.5 font-medium truncate">
-                    {card.sub}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+            <div className="relative mt-2">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={docenteSearch}
+                onChange={e => setDocenteSearch(e.target.value)}
+                placeholder="Buscar por docente, aula, curso, NRC o carrera..."
+                className="w-full h-8 pl-8 pr-3 text-[11px] font-medium bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
+              />
+            </div>
 
-          <AnimatedDonutChart
-            title="Distribución de Asistencia"
-            total={attendanceStats.total}
-            totalLabel="sesiones"
-            centerValue={`${attendanceStats.pctAsist}%`}
-            centerLabel="Asistencia"
-            activeKey={docenteStatusFilter === 'TODOS' ? null : docenteStatusFilter}
-            onSelect={(key) => setDocenteStatusFilter((prev) => (prev === key ? 'TODOS' : key))}
-            segments={[
-              { key: 'PUNTUAL', label: 'Puntual', val: attendanceStats.puntual, stroke: '#10b981', dot: 'bg-emerald-500' },
-              { key: 'TARDE', label: 'Tarde', val: attendanceStats.tarde, stroke: '#f59e0b', dot: 'bg-amber-500' },
-              { key: 'FALTA', label: 'Falta', val: attendanceStats.falta, stroke: '#f43f5e', dot: 'bg-rose-500' },
-              { key: 'SUPLENTE', label: 'Suplente', val: attendanceStats.suplente, stroke: '#a855f7', dot: 'bg-purple-500' },
-              { key: 'PENDIENTE', label: 'Pendientes', val: Math.max(0, attendanceStats.total - attendanceStats.puntual - attendanceStats.tarde - attendanceStats.falta - attendanceStats.suplente), stroke: '#64748b', dot: 'bg-slate-400 dark:bg-zinc-600' }
-            ]}
-          />
-
-          {/* Ranking Top Carreras */}
-          {attendanceStats.topCarreras.length > 0 && (
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200 mb-2.5">
-                Top Carreras con Mayor Puntualidad
-              </h3>
-              <div className="space-y-2">
-                {attendanceStats.topCarreras.map((c, i) => (
-                  <div key={c.name} className="flex items-center gap-3 text-xs">
-                    <span className="w-5 text-center font-bold text-slate-400">#{i + 1}</span>
-                    <span className="flex-1 font-semibold text-slate-800 dark:text-zinc-200 truncate">{c.name}</span>
-                    <div className="w-32 bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
-                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${c.pct}%` }} />
-                    </div>
-                    <span className="w-12 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">{c.pct}%</span>
-                  </div>
-                ))}
+            {(docenteDiaFilter !== 'TODOS' || docentePabellonFilter !== 'TODOS' || docenteStatusFilter !== 'TODOS' || docenteSearch.trim()) && (
+              <div className="flex flex-wrap items-center gap-1 mt-2">
+                {docenteDiaFilter !== 'TODOS' && (
+                  <FilterChip label={`Día: ${WEEK_SHORT[docenteDiaFilter]}`} onClear={() => setDocenteDiaFilter('TODOS')} />
+                )}
+                {docentePabellonFilter !== 'TODOS' && (
+                  <FilterChip label={`Pabellón ${docentePabellonFilter}`} onClear={() => setDocentePabellonFilter('TODOS')} />
+                )}
+                {docenteStatusFilter !== 'TODOS' && (
+                  <FilterChip label={`Estado: ${docenteStatusFilter}`} onClear={() => setDocenteStatusFilter('TODOS')} />
+                )}
+                {docenteSearch.trim() && (
+                  <FilterChip label={`"${docenteSearch.trim()}"`} onClear={() => setDocenteSearch('')} tone="sky" />
+                )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
-          {/* Lista Interactiva de Clases Filtradas */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
-                Sesiones Filtradas ({filteredAttendance.length})
+          {/* KPIs compactos y clicables */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
+            <KpiCard
+              tone="slate"
+              label="Sesiones"
+              value={<AnimatedNumber value={attendanceStats.total} />}
+              sub={`${attendanceStats.pctAsist}% asistencia`}
+              pct={attendanceStats.pctAsist}
+              active={docenteStatusFilter === 'TODOS'}
+              onClick={() => setDocenteStatusFilter('TODOS')}
+            />
+            <KpiCard
+              tone="emerald"
+              label="Puntual"
+              value={<AnimatedNumber value={attendanceStats.puntual} />}
+              sub={`${attendanceStats.pctPuntual}% del total`}
+              pct={attendanceStats.pctPuntual}
+              active={docenteStatusFilter === 'PUNTUAL'}
+              onClick={() => setDocenteStatusFilter(docenteStatusFilter === 'PUNTUAL' ? 'TODOS' : 'PUNTUAL')}
+            />
+            <KpiCard
+              tone="amber"
+              label="Tardanzas"
+              value={<AnimatedNumber value={attendanceStats.tarde} />}
+              sub="Llegada con retraso"
+              pct={attendanceStats.total > 0 ? (attendanceStats.tarde / attendanceStats.total) * 100 : 0}
+              active={docenteStatusFilter === 'TARDE'}
+              onClick={() => setDocenteStatusFilter(docenteStatusFilter === 'TARDE' ? 'TODOS' : 'TARDE')}
+            />
+            <KpiCard
+              tone="rose"
+              label="Faltas"
+              value={<AnimatedNumber value={attendanceStats.falta} />}
+              sub="Clase no impartida"
+              pct={attendanceStats.total > 0 ? (attendanceStats.falta / attendanceStats.total) * 100 : 0}
+              active={docenteStatusFilter === 'FALTA'}
+              onClick={() => setDocenteStatusFilter(docenteStatusFilter === 'FALTA' ? 'TODOS' : 'FALTA')}
+            />
+            <KpiCard
+              tone="purple"
+              label="Suplentes"
+              value={<AnimatedNumber value={attendanceStats.suplente} />}
+              sub="Docente de reemplazo"
+              pct={attendanceStats.total > 0 ? (attendanceStats.suplente / attendanceStats.total) * 100 : 0}
+              active={docenteStatusFilter === 'SUPLENTE'}
+              onClick={() => setDocenteStatusFilter(docenteStatusFilter === 'SUPLENTE' ? 'TODOS' : 'SUPLENTE')}
+            />
+            <KpiCard
+              tone="slate"
+              label="Pendientes"
+              value={<AnimatedNumber value={attendanceStats.pendientes} />}
+              sub="Sin registro aún"
+              pct={attendanceStats.total > 0 ? (attendanceStats.pendientes / attendanceStats.total) * 100 : 0}
+              active={docenteStatusFilter === 'PENDIENTE'}
+              onClick={() => setDocenteStatusFilter(docenteStatusFilter === 'PENDIENTE' ? 'TODOS' : 'PENDIENTE')}
+            />
+          </div>
+
+          {/* Tablero de gráficas compacto */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
+            <DonutChart
+              title="Distribución de asistencia"
+              total={attendanceStats.total}
+              totalLabel="sesiones"
+              centerValue={`${attendanceStats.pctAsist}%`}
+              centerLabel="Asistencia"
+              activeKey={docenteStatusFilter === 'TODOS' ? null : docenteStatusFilter}
+              onSelect={(key) => setDocenteStatusFilter((prev) => (prev === key ? 'TODOS' : key))}
+              segments={[
+                { key: 'PUNTUAL', label: 'Puntual', val: attendanceStats.puntual, color: '#10b981' },
+                { key: 'TARDE', label: 'Tarde', val: attendanceStats.tarde, color: '#f59e0b' },
+                { key: 'FALTA', label: 'Falta', val: attendanceStats.falta, color: '#f43f5e' },
+                { key: 'SUPLENTE', label: 'Suplente', val: attendanceStats.suplente, color: '#a855f7' },
+                {
+                  key: 'PENDIENTE',
+                  label: 'Pendientes',
+                  val: Math.max(0, attendanceStats.total - attendanceStats.puntual - attendanceStats.tarde - attendanceStats.falta - attendanceStats.suplente),
+                  color: '#94a3b8'
+                }
+              ]}
+            />
+
+            <ColumnsChart
+              title="Asistencia por día"
+              items={weeklyColumns}
+              mode="overlay"
+              color="#FDBA30"
+              secondaryColor="#10b981"
+              activeKey={docenteDiaFilter === 'TODOS' ? null : docenteDiaFilter}
+              onSelect={(key) => setDocenteDiaFilter(docenteDiaFilter === key ? 'TODOS' : key)}
+              meta={`${fmtNum(attendanceStats.total)} sesiones`}
+            />
+
+            <BarList
+              title="Top carreras"
+              items={attendanceCarreraItems}
+              activeKey={docenteSearch.trim() ? docenteSearch : null}
+              onSelect={(name) => setDocenteSearch((prev) => (prev === name ? '' : name))}
+              valueFormat={(item) => `${item.pct}%`}
+              color="#10b981"
+              meta={`${attendanceCarreraItems.length} carreras · % puntual`}
+            />
+          </div>
+
+          {/* Lista compacta de sesiones filtradas */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                Sesiones filtradas ({fmtNum(filteredAttendance.length)})
               </h3>
-              {docenteStatusFilter !== 'TODOS' && (
-                <button
-                  type="button"
-                  onClick={() => setDocenteStatusFilter('TODOS')}
-                  className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
-                >
-                  Limpiar filtro de estado ({docenteStatusFilter})
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setDocenteStatusFilter('TODOS');
+                  setDocenteDiaFilter('TODOS');
+                  setDocentePabellonFilter('TODOS');
+                  setDocenteSearch('');
+                }}
+                className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
+              >
+                Limpiar filtros
+              </button>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[460px] overflow-y-auto">
-              {filteredAttendance.slice(0, 30).map(item => {
+            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[320px] overflow-y-auto">
+              {filteredAttendance.slice(0, 40).map(item => {
                 const p = (item.puntualidad || '').toUpperCase();
                 const a = (item.asistencia || '').toUpperCase();
                 const obsClean = cleanCell(item.observacion);
@@ -1658,20 +1725,20 @@ export default function DashboardView() {
                 const isSuplente = a.includes('REEMPLAZO');
 
                 return (
-                  <div key={item.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 text-xs">
-                    <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                      <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 font-mono font-black text-slate-900 dark:text-white shrink-0">
+                  <div key={item.id} className="py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 text-xs">
+                    <div className="flex items-start sm:items-center gap-2 min-w-0">
+                      <span className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 font-mono font-black text-[10.5px] text-slate-900 dark:text-white shrink-0">
                         {item.aula}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-slate-900 dark:text-white truncate">
+                        <div className="font-bold text-[11.5px] text-slate-900 dark:text-white truncate">
                           {cleanCell(item.docente)}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                        <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
                           {[cleanCell(item.curso), cleanCell(item.carrera)].filter(Boolean).join(' · ')}
                         </div>
                         {obsClean && (
-                          <div className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold border ${
+                          <div className={`mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold border ${
                             isFalta
                               ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-200/80 dark:border-rose-800/60'
                               : isTarde
@@ -1684,11 +1751,11 @@ export default function DashboardView() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pl-11 sm:pl-0">
-                      <span className="font-mono text-[11px] text-slate-600 dark:text-zinc-400">
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pl-9 sm:pl-0">
+                      <span className="font-mono text-[10px] text-slate-600 dark:text-zinc-400">
                         {item.horaInicioProg} {item.horaInicioReal ? `(Real: ${item.horaInicioReal})` : ''}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full font-black text-[10px] ${
+                      <span className={`px-1.5 py-0.5 rounded-full font-black text-[9px] ${
                         isPuntual
                           ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                           : isTarde
@@ -1714,178 +1781,208 @@ export default function DashboardView() {
       {/* PESTAÑA 3: PRÉSTAMOS DE MATERIAL                          */}
       {/* ======================================================== */}
       {activeSectionTab === 'tickets' && (
-        <div key="tickets" className={`space-y-4 ${sectionAnimClass}`}>
-          {/* KPI Cards Interactivos de Préstamos */}
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { id: 'TODOS', label: 'TOTAL PRÉSTAMOS', count: ticketsStats.total, color: 'slate', sub: 'Histórico acumulado' },
-              { id: 'ACTIVOS', label: 'ACTIVOS EN AULA', count: ticketsStats.activos, color: 'amber', sub: 'Pendientes de devolución' },
-              { id: 'DEVUELTOS', label: 'DEVUELTOS CONFORMES', count: ticketsStats.devueltos, color: 'emerald', sub: 'Con firma de recepción' },
-            ].map(c => {
-              const isSel = ticketStatusFilter === c.id;
-              return (
-                <div
-                  key={c.id}
-                  onClick={() => setTicketStatusFilter(ticketStatusFilter === c.id ? 'TODOS' : c.id)}
-                  className={`p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] ${
-                    isSel
-                      ? 'ring-2 ring-amber-500 bg-amber-50/80 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700'
-                      : c.color === 'emerald'
-                      ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/60'
-                      : c.color === 'amber'
-                      ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-800/60'
-                      : 'bg-white dark:bg-[#0c0c0f] border-slate-200/90 dark:border-zinc-800'
+        <div key="tickets" className={`space-y-2.5 ${sectionAnimClass}`}>
+          {/* KPIs compactos */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <KpiCard
+              tone="slate"
+              label="Total préstamos"
+              value={<AnimatedNumber value={ticketsStats.total} />}
+              sub="Histórico"
+              pct={100}
+              active={ticketStatusFilter === 'TODOS'}
+              onClick={() => setTicketStatusFilter('TODOS')}
+            />
+            <KpiCard
+              tone="amber"
+              label="En aula"
+              value={<AnimatedNumber value={ticketsStats.activos} />}
+              sub="Por devolver"
+              pct={ticketsStats.total > 0 ? (ticketsStats.activos / ticketsStats.total) * 100 : 0}
+              active={ticketStatusFilter === 'ACTIVOS'}
+              onClick={() => setTicketStatusFilter(ticketStatusFilter === 'ACTIVOS' ? 'TODOS' : 'ACTIVOS')}
+            />
+            <KpiCard
+              tone="emerald"
+              label="Devueltos"
+              value={<AnimatedNumber value={ticketsStats.devueltos} />}
+              sub="Conformes"
+              pct={ticketsStats.total > 0 ? (ticketsStats.devueltos / ticketsStats.total) * 100 : 0}
+              active={ticketStatusFilter === 'DEVUELTOS'}
+              onClick={() => setTicketStatusFilter(ticketStatusFilter === 'DEVUELTOS' ? 'TODOS' : 'DEVUELTOS')}
+            />
+            <KpiCard
+              tone="sky"
+              label="Tipos"
+              value={<AnimatedNumber value={ticketsStats.typeCount} />}
+              sub="Categorías"
+              pct={100}
+            />
+          </div>
+
+          {/* Filtros: tipo de solicitud + búsqueda */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 shadow-xs space-y-2">
+            <div className="flex items-center gap-1.5">
+              <Package className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setTicketTipoFilter('TODOS')}
+                  className={`h-6 px-2 rounded-md text-[10px] font-bold transition ${
+                    ticketTipoFilter === 'TODOS'
+                      ? 'bg-[#FDBA30] text-slate-950'
+                      : 'bg-slate-100 dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white'
                   }`}
                 >
-                  <span className="block text-[10px] font-bold uppercase tracking-tight text-slate-500 dark:text-zinc-400 mb-0.5">
-                    {c.label}
-                  </span>
-                  <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                    <AnimatedNumber value={c.count} />
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5 font-medium">
-                    {c.sub}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          <AnimatedDonutChart
-            title="Estado de Préstamos"
-            total={ticketsStats.total}
-            totalLabel="préstamos"
-            centerValue={ticketsStats.activos}
-            centerLabel="Activos"
-            activeKey={ticketStatusFilter === 'TODOS' ? null : ticketStatusFilter}
-            onSelect={(key) => setTicketStatusFilter((prev) => (prev === key ? 'TODOS' : key))}
-            segments={[
-              { key: 'ACTIVOS', label: 'Activos', val: ticketsStats.activos, stroke: '#f59e0b', dot: 'bg-amber-500' },
-              { key: 'DEVUELTOS', label: 'Devueltos', val: ticketsStats.devueltos, stroke: '#10b981', dot: 'bg-emerald-500' }
-            ]}
-          />
-
-          {/* Filtro por Chips de Materiales */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs space-y-3">
-            <div className="flex items-center gap-2">
-              <Package className="w-4 h-4 text-amber-500" />
-              <span className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
-                Filtrar por Material Específico
-              </span>
-            </div>
-
-            <div
-              ref={ticketMatSlide.containerRef}
-              className="relative flex flex-wrap items-center gap-1.5 bg-slate-100/80 dark:bg-zinc-900/80 p-1 rounded-2xl border border-slate-200/70 dark:border-zinc-800"
-            >
-              <span
-                aria-hidden="true"
-                style={ticketMatSlide.pillStyle}
-                className="pointer-events-none absolute top-0 left-0 z-0 rounded-xl bg-[#FDBA30] shadow-xs"
-              />
-              {['TODOS', 'PROYECTOR', 'CABLE HDMI', 'PUNTERO', 'MOUSE', 'CAMARA WEB', 'ADAPTADOR', 'AUDIFONOS', 'CUTTING'].map(mat => {
-                const isSel = ticketMaterialFilter === mat;
-                return (
-                  <button
-                    key={mat}
-                    type="button"
-                    data-slide-active={isSel ? 'true' : undefined}
-                    onClick={() => setTicketMaterialFilter(mat)}
-                    className={`relative z-10 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors duration-200 active:scale-95 cursor-pointer ${
-                      isSel
-                        ? (ticketMatSlide.pillStyle.opacity === 0 ? 'bg-[#FDBA30] text-slate-950 font-black' : 'text-slate-950 font-black')
-                        : 'text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white'
-                    }`}
-                  >
-                    {mat}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Buscador de Préstamos */}
-            <div className="relative pt-1">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={ticketSearch}
-                onChange={e => setTicketSearch(e.target.value)}
-                placeholder="Buscar por solicitante, aula, asistente o descripción..."
-                className="w-full h-10 pl-9 pr-3 text-xs font-medium bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
-              />
-            </div>
-          </div>
-
-          {/* Top Materiales Demandados & Asistentes */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200 mb-2.5">
-                Demanda por Tipo de Equipo
-              </h3>
-              <div className="space-y-2">
-                {ticketsStats.sortedMaterials.slice(0, 5).map(([name, count]) => {
-                  const max = ticketsStats.sortedMaterials[0]?.[1] || 1;
-                  const pct = Math.round((count / max) * 100);
+                  Todos
+                </button>
+                {ticketsStats.sortedTypes.slice(0, 6).map((type) => {
+                  const isSel = ticketTipoFilter === type.key;
                   return (
-                    <div key={name} className="flex items-center gap-3 text-xs">
-                      <span className="w-28 font-bold text-slate-800 dark:text-zinc-200 truncate">{name}</span>
-                      <div className="flex-1 bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
-                        <div className="bg-[#FDBA30] h-full rounded-full" style={{ width: `${pct}%` }} />
-                      </div>
-                      <span className="w-16 text-right font-mono font-bold text-slate-900 dark:text-white">{count} prést.</span>
-                    </div>
+                    <button
+                      key={type.key}
+                      type="button"
+                      onClick={() => setTicketTipoFilter(isSel ? 'TODOS' : type.key)}
+                      title={type.key}
+                      className={`h-6 px-2 rounded-md text-[10px] font-bold transition max-w-[150px] truncate ${
+                        isSel
+                          ? 'bg-[#FDBA30] text-slate-950'
+                          : 'bg-slate-100 dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white'
+                      }`}
+                    >
+                      {type.label}
+                    </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200 mb-2.5">
-                Atenciones por Asistente de Operaciones
-              </h3>
-              <div className="space-y-2">
-                {ticketsStats.sortedAssistants.slice(0, 5).map(([name, count]) => (
-                  <div key={name} className="flex items-center justify-between text-xs py-1 border-b border-slate-50 dark:border-zinc-800/60 last:border-0">
-                    <span className="font-semibold text-slate-800 dark:text-zinc-200 truncate">{name}</span>
-                    <span className="font-mono font-black text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md">
-                      {count} préstamos
-                    </span>
-                  </div>
-                ))}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={ticketSearch}
+                  onChange={e => setTicketSearch(e.target.value)}
+                  placeholder="Buscar por solicitante, aula, asistente o descripción..."
+                  className="w-full h-8 pl-8 pr-3 text-[11px] font-medium bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
+                />
               </div>
+              <span className="hidden sm:inline text-[9.5px] font-mono font-bold text-slate-400 dark:text-zinc-500 shrink-0">
+                {fmtNum(filteredTickets.length)} resultados
+              </span>
             </div>
+
+            {(ticketTipoFilter !== 'TODOS' || ticketDiaFilter !== 'TODOS' || ticketStatusFilter !== 'TODOS' || ticketSearch.trim()) && (
+              <div className="flex flex-wrap items-center gap-1">
+                {ticketStatusFilter !== 'TODOS' && (
+                  <FilterChip label={`Estado: ${ticketStatusFilter}`} onClear={() => setTicketStatusFilter('TODOS')} />
+                )}
+                {ticketTipoFilter !== 'TODOS' && (
+                  <FilterChip
+                    label={`Tipo: ${ticketsStats.sortedTypes.find((type) => type.key === ticketTipoFilter)?.label || 'Seleccionado'}`}
+                    onClear={() => setTicketTipoFilter('TODOS')}
+                  />
+                )}
+                {ticketDiaFilter !== 'TODOS' && (
+                  <FilterChip label={`Día: ${WEEK_SHORT[ticketDiaFilter] || ticketDiaFilter}`} onClear={() => setTicketDiaFilter('TODOS')} />
+                )}
+                {ticketSearch.trim() && (
+                  <FilterChip label={`"${ticketSearch.trim()}"`} onClear={() => setTicketSearch('')} tone="sky" />
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Lista Interactiva de Préstamos Filtrados */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200 mb-3">
-              Préstamos Filtrados ({filteredTickets.length})
-            </h3>
-            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[460px] overflow-y-auto">
-              {filteredTickets.slice(0, 30).map(t => {
-                const isDevuelto = t.estado === 'ATENDIDO' || t.estado === 'DEVUELTO';
+          {/* Tablero de gráficas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+            <DonutChart
+              title="Estado de préstamos"
+              total={ticketsStats.total}
+              totalLabel="préstamos"
+              centerValue={ticketsStats.activos}
+              centerLabel="En aula"
+              activeKey={ticketStatusFilter === 'TODOS' ? null : ticketStatusFilter}
+              onSelect={(key) => setTicketStatusFilter((prev) => (prev === key ? 'TODOS' : key))}
+              segments={[
+                { key: 'ACTIVOS', label: 'En aula', val: ticketsStats.activos, color: '#f59e0b' },
+                { key: 'DEVUELTOS', label: 'Devueltos', val: ticketsStats.devueltos, color: '#10b981' }
+              ]}
+            />
+
+            <BarList
+              title="Tipo de solicitud"
+              items={ticketsStats.sortedTypes.slice(0, 6)}
+              activeKey={ticketTipoFilter === 'TODOS' ? null : ticketTipoFilter}
+              onSelect={(key) => setTicketTipoFilter(ticketTipoFilter === key ? 'TODOS' : key)}
+              color="#f59e0b"
+              meta={`${fmtNum(ticketsStats.typeCount)} tipos`}
+            />
+
+            <ColumnsChart
+              title="Préstamos por día"
+              items={ticketsStats.byDay}
+              activeKey={ticketDiaFilter === 'TODOS' ? null : ticketDiaFilter}
+              onSelect={(key) => setTicketDiaFilter(ticketDiaFilter === key ? 'TODOS' : key)}
+              color="#0ea5e9"
+              meta={`${fmtNum(ticketsStats.total)} registros`}
+            />
+
+            <BarList
+              title="Top asistentes"
+              items={ticketsStats.sortedAssistants.slice(0, 6)}
+              activeKey={ticketSearch.trim() ? ticketSearch : null}
+              onSelect={(name) => setTicketSearch((prev) => (prev === name ? '' : name))}
+              color="#0ea5e9"
+              meta={`${ticketsStats.sortedAssistants.length} asistentes`}
+            />
+          </div>
+
+          {/* Lista compacta */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                Préstamos filtrados ({fmtNum(filteredTickets.length)})
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setTicketStatusFilter('TODOS');
+                  setTicketTipoFilter('TODOS');
+                  setTicketDiaFilter('TODOS');
+                  setTicketSearch('');
+                }}
+                className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
+              >
+                Limpiar filtros
+              </button>
+            </div>
+            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[320px] overflow-y-auto">
+              {filteredTickets.slice(0, 40).map(t => {
+                const estado = String(t.estado || '').toUpperCase();
+                const isDevuelto = estado === 'ATENDIDO' || estado === 'DEVUELTO' || estado === 'ENTREGADO';
                 const cargoNum = formatCargoNumber(t);
                 return (
-                  <div key={t.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-300 font-mono font-black text-[11px] shrink-0">
+                  <div key={t.id} className="py-1.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-300 font-mono font-black text-[10px] shrink-0">
                         {cargoNum}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-slate-900 dark:text-white truncate">
-                          [{t.ambiente || 'DOCENCIA'}] {t.tipoSolicitud || 'MATERIAL'}
+                        <div className="font-bold text-[11.5px] text-slate-900 dark:text-white truncate">
+                          [{t.ambiente || 'DOCENCIA'}] {shortTicketType(t.tipoSolicitud || 'MATERIAL')}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                          {t.recibidoPor ? `Solicitante: ${t.recibidoPor}` : t.descripcionSolucion}
+                        <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                          {[t.recibidoPor || t.descripcionSolucion, t.fecha].filter(Boolean).join(' · ')}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-[11px] text-slate-500">
+                      <span className="font-mono text-[10px] text-slate-500">
                         {t.horaReporte || '--:--'}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full font-black text-[10px] ${
+                      <span className={`px-1.5 py-0.5 rounded-full font-black text-[9px] ${
                         isDevuelto
                           ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                           : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
@@ -1905,124 +2002,167 @@ export default function DashboardView() {
       {/* PESTAÑA 4: HOJAS MANUALES                                */}
       {/* ======================================================== */}
       {activeSectionTab === 'manual-sheets' && (
-        <div key="manual-sheets" className={`space-y-4 ${sectionAnimClass}`}>
-          {/* KPI Cards Interactivos de Hojas Manuales */}
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { id: 'TODOS', label: 'TOTAL HOJAS EMITIDAS', count: manualSheetsStats.total, color: 'slate', sub: 'Clases extraordinarias' },
-              { id: 'FIRMADO', label: 'CON FIRMA DIGITAL', count: manualSheetsStats.firmadas, color: 'emerald', sub: 'Comprobante conforme' },
-              { id: 'PENDIENTE', label: 'PENDIENTES DE FIRMA', count: manualSheetsStats.pendientes, color: 'amber', sub: 'Por regularizar' },
-            ].map(c => {
-              const isSel = manualFirmaFilter === c.id;
-              return (
-                <div
-                  key={c.id}
-                  onClick={() => setManualFirmaFilter(manualFirmaFilter === c.id ? 'TODOS' : c.id)}
-                  className={`p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] ${
-                    isSel
-                      ? 'ring-2 ring-amber-500 bg-amber-50/80 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700'
-                      : c.color === 'emerald'
-                      ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/60'
-                      : c.color === 'amber'
-                      ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-800/60'
-                      : 'bg-white dark:bg-[#0c0c0f] border-slate-200/90 dark:border-zinc-800'
-                  }`}
-                >
-                  <span className="block text-[10px] font-bold uppercase tracking-tight text-slate-500 dark:text-zinc-400 mb-0.5">
-                    {c.label}
-                  </span>
-                  <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                    <AnimatedNumber value={c.count} />
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5 font-medium">
-                    {c.sub}
-                  </span>
-                </div>
-              );
-            })}
+        <div key="manual-sheets" className={`space-y-2.5 ${sectionAnimClass}`}>
+          {/* KPIs compactos */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <KpiCard
+              tone="slate"
+              label="Hojas emitidas"
+              value={<AnimatedNumber value={manualSheetsStats.total} />}
+              sub="Clases extraordinarias"
+              pct={100}
+              active={manualFirmaFilter === 'TODOS' && manualMesFilter === 'TODOS'}
+              onClick={() => { setManualFirmaFilter('TODOS'); setManualMesFilter('TODOS'); }}
+            />
+            <KpiCard
+              tone="emerald"
+              label="Firmadas"
+              value={<AnimatedNumber value={manualSheetsStats.firmadas} />}
+              sub={`${manualSheetsStats.total > 0 ? Math.round((manualSheetsStats.firmadas / manualSheetsStats.total) * 100) : 0}% del total`}
+              pct={manualSheetsStats.total > 0 ? (manualSheetsStats.firmadas / manualSheetsStats.total) * 100 : 0}
+              active={manualFirmaFilter === 'FIRMADO'}
+              onClick={() => setManualFirmaFilter(manualFirmaFilter === 'FIRMADO' ? 'TODOS' : 'FIRMADO')}
+            />
+            <KpiCard
+              tone="amber"
+              label="Pendientes"
+              value={<AnimatedNumber value={manualSheetsStats.pendientes} />}
+              sub="Por regularizar"
+              pct={manualSheetsStats.total > 0 ? (manualSheetsStats.pendientes / manualSheetsStats.total) * 100 : 0}
+              active={manualFirmaFilter === 'PENDIENTE'}
+              onClick={() => setManualFirmaFilter(manualFirmaFilter === 'PENDIENTE' ? 'TODOS' : 'PENDIENTE')}
+            />
+            <KpiCard
+              tone="purple"
+              label="Carreras"
+              value={<AnimatedNumber value={manualSheetsStats.carreraCount} />}
+              sub="Con hojas registradas"
+              pct={100}
+            />
           </div>
 
-          {/* Gráficas de Hojas Manuales: Donut de Firmas + Motivos Interactivos */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <AnimatedDonutChart
-              title="Estado de Firmas"
+          {/* Filtros compactos */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 shadow-xs space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={manualSearch}
+                  onChange={e => setManualSearch(e.target.value)}
+                  placeholder="Buscar hoja por docente, curso, NRC, motivo o carrera..."
+                  className="w-full h-8 pl-8 pr-3 text-[11px] font-medium bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
+                />
+              </div>
+              <span className="hidden sm:inline text-[9.5px] font-mono font-bold text-slate-400 dark:text-zinc-500 shrink-0">
+                {fmtNum(filteredManualSheets.length)} resultados
+              </span>
+            </div>
+
+            {(manualFirmaFilter !== 'TODOS' || manualMesFilter !== 'TODOS' || manualSearch.trim()) && (
+              <div className="flex flex-wrap items-center gap-1">
+                {manualFirmaFilter !== 'TODOS' && (
+                  <FilterChip label={`Firma: ${manualFirmaFilter}`} onClear={() => setManualFirmaFilter('TODOS')} tone="purple" />
+                )}
+                {manualMesFilter !== 'TODOS' && (
+                  <FilterChip label={`Mes: ${monthLabel(manualMesFilter)}`} onClear={() => setManualMesFilter('TODOS')} tone="purple" />
+                )}
+                {manualSearch.trim() && (
+                  <FilterChip label={`"${manualSearch.trim()}"`} onClear={() => setManualSearch('')} tone="sky" />
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Tablero de gráficas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+            <DonutChart
+              title="Motivos de emisión"
               total={manualSheetsStats.total}
               totalLabel="hojas"
-              centerValue={manualSheetsStats.firmadas}
-              centerLabel="Firmadas"
-              activeKey={manualFirmaFilter === 'TODOS' ? null : manualFirmaFilter}
-              onSelect={(key) => setManualFirmaFilter((prev) => (prev === key ? 'TODOS' : key))}
-              segments={[
-                { key: 'FIRMADO', label: 'Firmadas', val: manualSheetsStats.firmadas, stroke: '#10b981', dot: 'bg-emerald-500' },
-                { key: 'PENDIENTE', label: 'Pendientes', val: manualSheetsStats.pendientes, stroke: '#f59e0b', dot: 'bg-amber-500' }
-              ]}
+              centerValue={manualSheetsStats.total}
+              centerLabel="Hojas"
+              activeKey={manualSearch.trim() && manualSheetsStats.motiveSegments.some((segment) => segment.key === manualSearch.trim().toUpperCase()) ? manualSearch.trim().toUpperCase() : null}
+              onSelect={(key) => {
+                if (key === 'OTROS') {
+                  setManualSearch('');
+                  return;
+                }
+                setManualSearch((prev) => (prev === key ? '' : key));
+              }}
+              segments={manualSheetsStats.motiveSegments}
             />
 
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2.5">
-                Distribución por Motivo
-              </h3>
-              <div className="space-y-1.5">
-                {manualSheetsStats.sortedMotivos.map(([mot, count]) => {
-                  const max = manualSheetsStats.sortedMotivos[0]?.[1] || 1;
-                  const pct = Math.round((count / max) * 100);
-                  const isActiveMot = manualSearch === mot;
-                  return (
-                    <button
-                      key={mot}
-                      type="button"
-                      onClick={() => setManualSearch(isActiveMot ? '' : mot)}
-                      className={`w-full flex items-center gap-2.5 text-xs rounded-lg p-1.5 -mx-1.5 transition-all duration-200 cursor-pointer ${
-                        isActiveMot ? 'bg-purple-500/15 ring-1 ring-purple-400/50' : 'hover:bg-slate-50 dark:hover:bg-zinc-900/70'
-                      }`}
-                    >
-                      <span className="w-36 sm:w-44 text-left font-bold text-slate-800 dark:text-zinc-200 truncate">{mot}</span>
-                      <div className="flex-1 bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-purple-500 h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="w-12 text-right font-mono font-bold text-purple-600 dark:text-purple-400">{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <BarList
+              title="Top carreras"
+              items={manualSheetsStats.byCarrera}
+              activeKey={manualSearch.trim() ? manualSearch : null}
+              onSelect={(name) => setManualSearch((prev) => (prev === name ? '' : name))}
+              color="#8b5cf6"
+              meta={`${manualSheetsStats.carreraCount} carreras`}
+            />
+
+            <ColumnsChart
+              title="Hojas por mes"
+              items={manualSheetsStats.byMonth}
+              activeKey={manualMesFilter === 'TODOS' ? null : manualMesFilter}
+              onSelect={(key) => setManualMesFilter(manualMesFilter === key ? 'TODOS' : key)}
+              color="#8b5cf6"
+              meta={`${fmtNum(manualSheetsStats.total)} hojas`}
+            />
+
+            <BarList
+              title="Top asistentes"
+              items={manualSheetsStats.byAsistente}
+              activeKey={manualSearch.trim() ? manualSearch : null}
+              onSelect={(name) => setManualSearch((prev) => (prev === name ? '' : name))}
+              color="#0ea5e9"
+              meta="Atenciones registradas"
+            />
           </div>
 
-          {/* Buscador y Lista de Hojas Manuales */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs space-y-3">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={manualSearch}
-                onChange={e => setManualSearch(e.target.value)}
-                placeholder="Buscar hoja por docente, aula, NRC o motivo..."
-                className="w-full h-10 pl-9 pr-3 text-xs font-medium bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
-              />
+          {/* Lista compacta */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                Hojas filtradas ({fmtNum(filteredManualSheets.length)})
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setManualFirmaFilter('TODOS');
+                  setManualMesFilter('TODOS');
+                  setManualSearch('');
+                }}
+                className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
+              >
+                Limpiar filtros
+              </button>
             </div>
-
-            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[460px] overflow-y-auto">
-              {filteredManualSheets.slice(0, 30).map(m => {
-                const hasSign = Boolean(m.firma_docente || m.firmaDocente);
+            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[320px] overflow-y-auto">
+              {filteredManualSheets.slice(0, 40).map(m => {
+                const signed = hasManualSignature(m);
                 return (
-                  <div key={m.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                    <div className="min-w-0">
-                      <div className="font-bold text-slate-900 dark:text-white truncate">
-                        [{m.aula}] {m.docente}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                        {m.motivo || 'Clase Extraordinaria'} · {m.fecha} ({m.turno || 'DIURNO'})
+                  <div key={m.id} className="py-1.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="px-1.5 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-950 dark:text-purple-300 font-mono font-black text-[10px] shrink-0">
+                        {m.codigo || m.n_hoja || 'LN1'}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold text-[11.5px] text-slate-900 dark:text-white truncate">
+                          {cleanCell(m.docente) || 'Sin docente'}
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                          {[m.curso, m.carrera, m.fecha, m.motivo].filter(Boolean).join(' · ')}
+                        </div>
                       </div>
                     </div>
-                    <span className={`px-2.5 py-0.5 rounded-full font-black text-[10px] shrink-0 ${
-                      hasSign
+                    <span className={`px-1.5 py-0.5 rounded-full font-black text-[9px] shrink-0 ${
+                      signed
                         ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                         : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                     }`}>
-                      {hasSign ? 'FIRMADO' : 'PENDIENTE'}
+                      {signed ? 'FIRMADO' : 'PENDIENTE'}
                     </span>
                   </div>
                 );
@@ -2036,173 +2176,197 @@ export default function DashboardView() {
       {/* PESTAÑA 5: RESERVA DE ESPACIOS                           */}
       {/* ======================================================== */}
       {activeSectionTab === 'reservations' && (
-        <div key="reservations" className={`space-y-4 ${sectionAnimClass}`}>
-          {/* KPI Cards Interactivos de Reservas */}
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { id: 'TOTAL', label: 'TOTAL RESERVAS', count: reservationsStats.total, color: 'slate', sub: 'Espacios programados' },
-              { id: 'ACTIVAS', label: 'ACTIVAS / CONFIRMADAS', count: reservationsStats.activas, color: 'emerald', sub: 'Vigentes en cronograma' },
-              { id: 'FINALIZADAS', label: 'FINALIZADAS', count: reservationsStats.finalizadas, color: 'amber', sub: 'Historial concluido' },
-            ].map(c => (
-              <div
-                key={c.id}
-                className={`p-3 sm:p-4 rounded-2xl border transition-all duration-200 shadow-xs hover:-translate-y-0.5 hover:shadow-md ${
-                  c.color === 'emerald'
-                    ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/60'
-                    : c.color === 'amber'
-                    ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-800/60'
-                    : 'bg-white dark:bg-[#0c0c0f] border-slate-200/90 dark:border-zinc-800'
-                }`}
-              >
-                <span className="block text-[10px] font-bold uppercase tracking-tight text-slate-500 dark:text-zinc-400 mb-0.5">
-                  {c.label}
-                </span>
-                <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                  <AnimatedNumber value={c.count} />
-                </div>
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5 font-medium">
-                  {c.sub}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Gráficas Interactivas de Espacios: Donut + Top Aulas + Pabellones */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <AnimatedDonutChart
-              title="Estado de Reservas"
-              total={reservationsStats.total}
-              totalLabel="reservas"
-              centerValue={reservationsStats.activas}
-              centerLabel="Activas"
-              segments={[
-                { key: 'ACTIVAS', label: 'Activas', val: reservationsStats.activas, stroke: '#10b981', dot: 'bg-emerald-500' },
-                { key: 'FINALIZADAS', label: 'Finalizadas', val: reservationsStats.finalizadas, stroke: '#f59e0b', dot: 'bg-amber-500' }
-              ]}
+        <div key="reservations" className={`space-y-2.5 ${sectionAnimClass}`}>
+          {/* KPIs compactos */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <KpiCard
+              tone="sky"
+              label="Total reservas"
+              value={<AnimatedNumber value={reservationsStats.total} />}
+              sub={`${fmtNum(reservationsStats.pabA)} A · ${fmtNum(reservationsStats.pabB)} B`}
+              onClick={() => { setReservaPabellonFilter('TODOS'); setReservaDiaFilter('TODOS'); setReservaMesFilter('TODOS'); }}
             />
-
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2.5">
-                Top Aulas Solicitadas
-              </h3>
-              <div className="space-y-1.5">
-                {reservationsStats.sortedRooms.map(([room, count]) => {
-                  const max = reservationsStats.sortedRooms[0]?.[1] || 1;
-                  const pct = Math.round((count / max) * 100);
-                  const isActiveRoom = reservaSearch === room;
-                  return (
-                    <button
-                      key={room}
-                      type="button"
-                      onClick={() => setReservaSearch(isActiveRoom ? '' : room)}
-                      className={`w-full flex items-center gap-2.5 text-xs rounded-lg p-1 -mx-1 transition-all duration-200 cursor-pointer ${
-                        isActiveRoom ? 'bg-sky-500/15 ring-1 ring-sky-400/50' : 'hover:bg-slate-50 dark:hover:bg-zinc-900/70'
-                      }`}
-                    >
-                      <span className="w-16 text-left font-bold text-slate-800 dark:text-zinc-200 truncate">{room}</span>
-                      <div className="flex-1 bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-sky-500 h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="w-10 text-right font-mono font-bold text-sky-600 dark:text-sky-400">{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2.5">
-                Ocupación por Pabellón
-              </h3>
-              <div className="space-y-2 pt-1">
-                {[
-                  { key: 'A', val: reservationsStats.pabA, bar: 'bg-amber-500', ring: 'bg-amber-500/15 ring-1 ring-amber-400/50' },
-                  { key: 'B', val: reservationsStats.pabB, bar: 'bg-blue-500', ring: 'bg-blue-500/15 ring-1 ring-blue-400/50' }
-                ].map((p) => (
-                  <button
-                    key={p.key}
-                    type="button"
-                    onClick={() => setReservaPabellonFilter(reservaPabellonFilter === p.key ? 'TODOS' : p.key)}
-                    className={`w-full text-left rounded-lg p-1.5 -mx-1.5 transition-all duration-200 cursor-pointer ${
-                      reservaPabellonFilter === p.key ? p.ring : 'hover:bg-slate-50 dark:hover:bg-zinc-900/70'
-                    }`}
-                  >
-                    <div className="flex justify-between text-xs font-bold mb-1">
-                      <span>Pabellón {p.key}</span>
-                      <span className="font-mono">{p.val} reservas</span>
-                    </div>
-                    <div className="h-2.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                      <div
-                        className={`${p.bar} h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]`}
-                        style={{ width: `${reservationsStats.total > 0 ? (p.val / reservationsStats.total) * 100 : 0}%` }}
-                      />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <KpiCard
+              tone="slate"
+              label="Aulas atendidas"
+              value={<AnimatedNumber value={reservationsStats.aulasUnicas} />}
+              sub="Ambientes distintos"
+            />
+            <KpiCard
+              tone="amber"
+              label="Horas reservadas"
+              value={<AnimatedNumber value={reservationsStats.horasReservadas} />}
+              sub="Horas programadas"
+            />
+            <KpiCard
+              tone="emerald"
+              label="Días programados"
+              value={<AnimatedNumber value={reservationsStats.diasProgramados} />}
+              sub="Con reservas"
+            />
           </div>
 
-          {/* Buscador y Lista de Reservas */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs space-y-3">
-            <div className="flex flex-col sm:flex-row items-center gap-2">
-              <div className="relative flex-1 w-full">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          {/* Filtros compactos */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 shadow-xs space-y-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <div className="relative w-full sm:flex-1">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={reservaSearch}
                   onChange={e => setReservaSearch(e.target.value)}
-                  placeholder="Buscar reserva por solicitante, aula, motivo o equipo..."
-                  className="w-full h-10 pl-9 pr-3 text-xs font-medium bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
+                  placeholder="Buscar por docente, aula, detalle o ubicación..."
+                  className="w-full h-8 pl-8 pr-3 text-[11px] font-medium bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
                 />
               </div>
-
-              <div
-                ref={resPabSlide.containerRef}
-                className="relative flex items-center gap-1 bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800 shrink-0"
-              >
-                <span
-                  aria-hidden="true"
-                  style={resPabSlide.pillStyle}
-                  className="pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-[#FDBA30] shadow-xs"
-                />
-                {['TODOS', 'A', 'B'].map(pab => (
-                  <button
-                    key={pab}
-                    type="button"
-                    data-slide-active={reservaPabellonFilter === pab ? 'true' : undefined}
-                    onClick={() => setReservaPabellonFilter(pab)}
-                    className={`relative z-10 h-8 px-3.5 text-xs font-bold rounded-lg transition-colors duration-200 active:scale-95 whitespace-nowrap cursor-pointer ${
-                      reservaPabellonFilter === pab
-                        ? (resPabSlide.pillStyle.opacity === 0 ? 'bg-[#FDBA30] text-slate-950 font-black' : 'text-slate-950 font-black')
-                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {pab === 'TODOS' ? 'Todos' : `Pab ${pab}`}
-                  </button>
-                ))}
+              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                <div
+                  ref={resPabSlide.containerRef}
+                  className="relative flex items-center gap-1 bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-lg border border-slate-200/80 dark:border-zinc-800 shrink-0"
+                >
+                  <span
+                    aria-hidden="true"
+                    style={resPabSlide.pillStyle}
+                    className="pointer-events-none absolute top-0 left-0 z-0 rounded-md bg-[#FDBA30] shadow-xs"
+                  />
+                  {['TODOS', 'A', 'B'].map(pab => (
+                    <button
+                      key={pab}
+                      type="button"
+                      data-slide-active={reservaPabellonFilter === pab ? 'true' : undefined}
+                      onClick={() => setReservaPabellonFilter(pab)}
+                      className={`relative z-10 h-7 px-2.5 text-[10.5px] font-bold rounded-md transition-colors duration-200 active:scale-95 whitespace-nowrap cursor-pointer ${
+                        reservaPabellonFilter === pab
+                          ? (resPabSlide.pillStyle.opacity === 0 ? 'bg-[#FDBA30] text-slate-950 font-black' : 'text-slate-950 font-black')
+                          : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {pab === 'TODOS' ? 'Todos' : `Pab ${pab}`}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[9.5px] font-mono font-bold text-slate-400 dark:text-zinc-500 shrink-0">
+                  {fmtNum(filteredReservations.length)} resultados
+                </span>
               </div>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[460px] overflow-y-auto">
-              {filteredReservations.slice(0, 30).map(r => (
-                <div key={r.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-900 dark:text-white truncate">
-                      [{r.ambiente}] {r.docente || r.solicitante || 'Reserva'}
+            {(reservaPabellonFilter !== 'TODOS' || reservaDiaFilter !== 'TODOS' || reservaMesFilter !== 'TODOS' || reservaSearch.trim()) && (
+              <div className="flex flex-wrap items-center gap-1">
+                {reservaPabellonFilter !== 'TODOS' && (
+                  <FilterChip label={`Pabellón ${reservaPabellonFilter}`} onClear={() => setReservaPabellonFilter('TODOS')} tone="sky" />
+                )}
+                {reservaDiaFilter !== 'TODOS' && (
+                  <FilterChip label={`Día: ${WEEK_SHORT[reservaDiaFilter] || reservaDiaFilter}`} onClear={() => setReservaDiaFilter('TODOS')} tone="sky" />
+                )}
+                {reservaMesFilter !== 'TODOS' && (
+                  <FilterChip label={`Mes: ${monthLabel(reservaMesFilter)}`} onClear={() => setReservaMesFilter('TODOS')} tone="sky" />
+                )}
+                {reservaSearch.trim() && (
+                  <FilterChip label={`"${reservaSearch.trim()}"`} onClear={() => setReservaSearch('')} tone="amber" />
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Tablero de gráficas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+            <DonutChart
+              title="Ocupación por pabellón"
+              total={reservationsStats.total}
+              totalLabel="reservas"
+              centerValue={reservationsStats.total}
+              centerLabel="Reservas"
+              activeKey={reservaPabellonFilter === 'TODOS' ? null : reservaPabellonFilter}
+              onSelect={(key) => setReservaPabellonFilter(reservaPabellonFilter === key ? 'TODOS' : key)}
+              segments={[
+                { key: 'A', label: 'Pabellón A', val: reservationsStats.pabA, color: '#f59e0b' },
+                { key: 'B', label: 'Pabellón B', val: reservationsStats.pabB, color: '#0ea5e9' },
+                { key: 'OTROS', label: 'Otros', val: reservationsStats.other, color: '#94a3b8' }
+              ].filter((segment) => segment.key !== 'OTROS' || segment.val > 0)}
+            />
+
+            <BarList
+              title="Top aulas solicitadas"
+              items={reservationsStats.sortedRooms}
+              activeKey={reservaSearch.trim() ? reservaSearch : null}
+              onSelect={(room) => setReservaSearch((prev) => (prev === room ? '' : room))}
+              color="#0ea5e9"
+              meta={`${fmtNum(reservationsStats.aulasUnicas)} aulas`}
+            />
+
+            <ColumnsChart
+              title="Reservas por día"
+              items={reservationsStats.byDay}
+              activeKey={reservaDiaFilter === 'TODOS' ? null : reservaDiaFilter}
+              onSelect={(key) => setReservaDiaFilter(reservaDiaFilter === key ? 'TODOS' : key)}
+              color="#0ea5e9"
+              meta={`${fmtNum(reservationsStats.total)} reservas`}
+            />
+
+            <BarList
+              title="Reservas por mes"
+              items={reservationsStats.byMonth}
+              activeKey={reservaMesFilter === 'TODOS' ? null : reservaMesFilter}
+              onSelect={(key) => setReservaMesFilter(reservaMesFilter === key ? 'TODOS' : key)}
+              color="#FDBA30"
+              meta={`${reservationsStats.byMonth.length} meses`}
+            />
+          </div>
+
+          {/* Lista compacta */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                Reservas filtradas ({fmtNum(filteredReservations.length)})
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setReservaPabellonFilter('TODOS');
+                  setReservaDiaFilter('TODOS');
+                  setReservaMesFilter('TODOS');
+                  setReservaSearch('');
+                }}
+                className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
+              >
+                Limpiar filtros
+              </button>
+            </div>
+            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[320px] overflow-y-auto">
+              {filteredReservations.slice(0, 40).map(r => {
+                const room = r.aula || r.ambiente || 'SEDE';
+                const priority = String(r.prioridad || 'NORMAL').toUpperCase();
+                return (
+                  <div key={r.id} className="py-1.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="px-1.5 py-0.5 rounded-md bg-sky-100 dark:bg-sky-950/60 text-sky-950 dark:text-sky-300 font-mono font-black text-[10px] shrink-0">
+                        {room}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold text-[11.5px] text-slate-900 dark:text-white truncate">
+                          {cleanCell(r.docente) || 'Reserva de espacio'}
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                          {[r.detalle || r.motivo || 'Uso académico', r.fecha, [r.inicio, r.final].filter(Boolean).join(' - ')].filter(Boolean).join(' · ')}
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                      {r.motivo || 'Uso académico'} · {r.fecha} ({r.horaInicio || r.rango || '--:--'})
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-[9.5px] text-slate-500 dark:text-zinc-400">
+                        {r.usuario || 'OPERACIONES'}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded-full font-black text-[9px] ${
+                        priority === 'IMPORTANTE'
+                          ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                          : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400'
+                      }`}>
+                        {priority}
+                      </span>
                     </div>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full font-black text-[10px] bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 shrink-0">
-                    {r.estado || 'CONFIRMADA'}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
