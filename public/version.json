@@ -1,20 +1,20 @@
 {
-  "version": "1.0.148",
-  "versionCode": 149,
+  "version": "1.0.149",
+  "versionCode": 150,
   "releaseDate": "2026-12-10",
-  "notes": "Rediseño compacto del dashboard y gráficos interactivos en los 5 apartados.",
+  "notes": "Nuevo diseño y animaciones de las donas en los 5 apartados del dashboard.",
   "features": [
     {
       "title": "Nueva Funcionalidad",
-      "desc": "Resumen, Docentes, Préstamos, Hojas y Espacios con gráficos interactivos y filtros cruzados."
+      "desc": "Donas rediseñadas con anillos, separadores y leyendas más claras en Resumen, Docentes, Préstamos, Hojas y Espacios."
+    },
+    {
+      "title": "Animación",
+      "desc": "Entrada animada de los anillos, conteo en el centro, hover con resaltado y transiciones suaves."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Tarjetas más compactas, sin espacios vacíos, con modo claro/oscuro y diseño móvil."
-    },
-    {
-      "title": "Corrección",
-      "desc": "Se corrigió el cálculo de asistencia (ya no supera el 100%) y se usan los campos reales de reservas."
+      "desc": "Diseño responsive y modo oscuro, sin espacios vacíos en las tarjetas."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
