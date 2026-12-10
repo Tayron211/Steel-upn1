@@ -702,63 +702,29 @@ ${htmlRows.join('\n')}
         }}
       />
 
-      {/* Top Controller Panel - Clean & Orderly */}
-      <div className="bg-white dark:bg-[#0a0a0c] border border-slate-200/90 dark:border-zinc-800 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 truncate">
-                Contingencia Académica · Operaciones Sede
-              </span>
-            </div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-950 dark:text-white tracking-tight leading-tight">
+      {/* Top Controller Panel - Compact & Clean */}
+      <div className="bg-white dark:bg-[#0a0a0c] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-2.5 sm:p-3.5 shadow-xs space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <h1 className="text-sm sm:text-base font-black text-slate-950 dark:text-white tracking-tight truncate">
               Hojas de Asistencia Manual
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-            <span className="bg-slate-100 dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold font-mono whitespace-nowrap">
-              {validSheets.length} Emitidas
-            </span>
-
-            {validSheets.length > 0 && (
-              <button
-                type="button"
-                onClick={() => handleCopyAllSheetsExcel(filtered)}
-                className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200/80 dark:border-zinc-700 transition inline-flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap"
-                title="Copiar tabla filtrada en formato oficial Excel (8 columnas)"
-              >
-                {copiedAll ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 stroke-[2.5] shrink-0" /> : <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2] shrink-0" />}
-                <span>{copiedAll ? '¡Tabla Copiada!' : 'Copiar Tabla Excel'}</span>
-              </button>
-            )}
-
-            <button
-              onClick={handleOpenNewModal}
-              className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl text-xs font-black bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 shadow-xs transition inline-flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap w-full sm:w-auto"
-            >
-              <Plus className="w-4 h-4 stroke-[2.8] shrink-0" />
-              <span>Emitir Nueva Hoja</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Search & Fast Reason Filter Chips */}
-        <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
-          <div className="relative w-full">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 stroke-[2.2]" />
+          <div className="relative order-3 md:order-2 w-full md:w-auto md:flex-1 md:max-w-sm">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 stroke-[2.2]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por código (LN1-...), docente, NRC o curso..."
-              className="w-full pl-10 pr-9 py-2 text-xs bg-slate-50 dark:bg-[#121216] border border-slate-200 dark:border-zinc-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:bg-white dark:focus:bg-[#16161b] focus:border-[#FDBA30] focus:ring-2 focus:ring-[#FDBA30]/20 transition"
+              placeholder="Buscar código, docente, NRC o curso..."
+              className="w-full h-8 pl-8 pr-8 text-xs bg-slate-50 dark:bg-[#121216] border border-slate-200 dark:border-zinc-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:bg-white dark:focus:bg-[#16161b] focus:border-[#FDBA30] focus:ring-2 focus:ring-[#FDBA30]/20 transition"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-0.5"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-0.5"
                 title="Limpiar búsqueda"
               >
                 <X className="w-3.5 h-3.5 stroke-[2.2]" />
@@ -766,43 +732,65 @@ ${htmlRows.join('\n')}
             )}
           </div>
 
-          {/* Reason Filter Chips - Wrap cleanly with sliding pill */}
-          <div
-            ref={motivoSlide.containerRef}
-            className="relative flex flex-wrap items-center gap-1.5 text-xs bg-slate-100/80 dark:bg-zinc-900/80 p-1 rounded-xl border border-slate-200/70 dark:border-zinc-800"
-          >
-            <span
-              aria-hidden="true"
-              style={motivoSlide.pillStyle}
-              className={`pointer-events-none absolute top-0 left-0 z-0 rounded-lg shadow-2xs transition-[transform,width,height,background-color] duration-300 ${
-                !filterMotivo ? 'bg-slate-900 dark:bg-zinc-800' : 'bg-[#FDBA30]'
-              }`}
-            />
+          <div className="flex items-center gap-1.5 order-2 md:order-3 shrink-0">
+            {validSheets.length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleCopyAllSheetsExcel(filtered)}
+                className="h-8 px-2.5 sm:px-3 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200/80 dark:border-zinc-700 transition inline-flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap cursor-pointer"
+                title="Copiar tabla filtrada en formato oficial Excel (8 columnas)"
+              >
+                {copiedAll ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5] shrink-0" /> : <Copy className="w-3.5 h-3.5 stroke-[2.2] shrink-0" />}
+                <span className="hidden sm:inline">{copiedAll ? '¡Copiada!' : 'Copiar Excel'}</span>
+              </button>
+            )}
+
             <button
-              onClick={() => setFilterMotivo('')}
-              data-slide-active={!filterMotivo ? 'true' : undefined}
-              className={`relative z-10 h-7 px-3 rounded-lg font-bold transition-colors duration-200 whitespace-nowrap active:scale-95 ${!filterMotivo
-                ? 'text-white font-black'
+              onClick={handleOpenNewModal}
+              className="h-8 px-2.5 sm:px-3.5 rounded-xl text-[11px] sm:text-xs font-black bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 shadow-xs transition inline-flex items-center justify-center gap-1 active:scale-95 whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.8] shrink-0" />
+              <span>Nueva Hoja</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Reason Filter Chips - Single compact scrollable line on mobile */}
+        <div
+          ref={motivoSlide.containerRef}
+          className="relative flex items-center gap-1 overflow-x-auto scrollbar-none sm:flex-wrap text-[11px] bg-slate-100/80 dark:bg-zinc-900/80 p-1 rounded-xl border border-slate-200/70 dark:border-zinc-800"
+        >
+          <span
+            aria-hidden="true"
+            style={motivoSlide.pillStyle}
+            className={`pointer-events-none absolute top-0 left-0 z-0 rounded-lg shadow-2xs transition-[transform,width,height,background-color] duration-300 ${
+              !filterMotivo ? 'bg-slate-900 dark:bg-zinc-800' : 'bg-[#FDBA30]'
+            }`}
+          />
+          <button
+            onClick={() => setFilterMotivo('')}
+            data-slide-active={!filterMotivo ? 'true' : undefined}
+            className={`relative z-10 h-6.5 px-2.5 rounded-lg font-bold transition-colors duration-200 whitespace-nowrap shrink-0 active:scale-95 cursor-pointer ${!filterMotivo
+              ? 'text-white font-black'
+              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+          >
+            Todos ({validSheets.length})
+          </button>
+
+          {motivos.slice(0, 5).map(m => (
+            <button
+              key={m}
+              data-slide-active={filterMotivo === m ? 'true' : undefined}
+              onClick={() => setFilterMotivo(filterMotivo === m ? '' : m)}
+              className={`relative z-10 h-6.5 px-2.5 rounded-lg font-bold transition-colors duration-200 whitespace-nowrap shrink-0 active:scale-95 cursor-pointer ${filterMotivo === m
+                ? 'text-slate-950 font-black'
                 : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
-              Todos ({validSheets.length})
+              {m}
             </button>
-
-            {motivos.slice(0, 5).map(m => (
-              <button
-                key={m}
-                data-slide-active={filterMotivo === m ? 'true' : undefined}
-                onClick={() => setFilterMotivo(filterMotivo === m ? '' : m)}
-                className={`relative z-10 h-7 px-2.5 rounded-lg font-bold transition-colors duration-200 whitespace-nowrap active:scale-95 ${filterMotivo === m
-                  ? 'text-slate-950 font-black'
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
       </div>
 
