@@ -12,7 +12,8 @@ import {
   Printer,
   CheckSquare,
   Copy,
-  Trash2
+  Trash2,
+  Clock
 } from 'lucide-react';
 import CustomDatePicker from './CustomDatePicker';
 import CustomSelect from './CustomSelect';
@@ -211,6 +212,226 @@ const escapeHtml = (str) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+
+const UPN_START_BLOCKS = ['07:30', '09:10', '10:50', '12:30', '14:30', '16:10', '17:50', '19:30', '21:10'];
+const UPN_END_BLOCKS = ['09:00', '10:40', '12:20', '14:00', '16:00', '17:40', '19:20', '21:00', '22:40'];
+
+function PortaTimeSelect({ label, value, onChange, blocks }) {
+  const [open, setOpen] = useState(false);
+  const fade = useFadeModal(open, () => setOpen(false), 160);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [coords, setCoords] = useState({ top: 0, left: 0 });
+  const [exactH, setExactH] = useState(() => (value || '07:30').split(':')[0] || '07');
+  const [exactM, setExactM] = useState(() => (value || '07:30').split(':')[1] || '30');
+
+  useEffect(() => {
+    if (!open) return;
+    const [h, m] = String(value || '07:30').split(':');
+    setExactH(h || '07');
+    setExactM(m || '30');
+    if (triggerRef.current) {
+      const r = triggerRef.current.getBoundingClientRect();
+      const left = Math.min(window.innerWidth - 264, Math.max(8, r.left));
+      const top = Math.min(window.innerHeight - 250, r.bottom + 6);
+      setCoords({ top, left });
+    }
+    const onOutside = (e) => {
+      if (
+        triggerRef.current && !triggerRef.current.contains(e.target) &&
+        menuRef.current && !menuRef.current.contains(e.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [open, value]);
+
+  const applyExact = () => {
+    const hh = String(Math.min(23, Math.max(0, Number(exactH) || 0))).padStart(2, '0');
+    const mm = String(Math.min(59, Math.max(0, Number(exactM) || 0))).padStart(2, '0');
+    onChange(`${hh}:${mm}`);
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between gap-2 transition cursor-pointer ${
+          open
+            ? 'border-[#FDBA30] ring-2 ring-[#FDBA30]/20'
+            : 'border-slate-200 dark:border-zinc-700 hover:border-amber-400'
+        }`}
+      >
+        <span className="inline-flex items-center gap-2 tabular-nums">
+          <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400 shrink-0" />
+          <span>{value}</span>
+        </span>
+        <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {fade.shouldRender && typeof document !== 'undefined' && createPortal(
+        <div
+          ref={menuRef}
+          style={{ top: coords.top, left: coords.left }}
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          className={`fixed z-[10005] w-[252px] bg-white dark:bg-[#1a1d24] border border-slate-200 dark:border-zinc-700 rounded-2xl shadow-2xl p-3 space-y-2.5 ${fade.dropdownClass}`}
+        >
+          <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
+            {label}
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {blocks.map((blk) => {
+              const active = blk === value;
+              return (
+                <button
+                  key={blk}
+                  type="button"
+                  onClick={() => {
+                    onChange(blk);
+                    setOpen(false);
+                  }}
+                  className={`h-8 rounded-lg text-xs font-extrabold tabular-nums border transition cursor-pointer ${
+                    active
+                      ? 'bg-[#FDBA30] border-[#FDBA30] text-slate-950 font-black shadow-2xs'
+                      : 'bg-slate-100 dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-800 dark:text-zinc-100 hover:border-amber-400'
+                  }`}
+                >
+                  {blk}
+                </button>
+              );
+            })}
+          </div>
+          <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Exacta:</span>
+            <div className="flex items-center gap-1">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={exactH}
+                onChange={(e) => setExactH(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                className="w-10 h-8 text-center rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs font-extrabold text-slate-900 dark:text-white tabular-nums outline-none focus:border-amber-400"
+              />
+              <span className="font-black text-slate-400">:</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={exactM}
+                onChange={(e) => setExactM(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                className="w-10 h-8 text-center rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs font-extrabold text-slate-900 dark:text-white tabular-nums outline-none focus:border-amber-400"
+              />
+              <button
+                type="button"
+                onClick={applyExact}
+                className="h-8 px-2.5 rounded-lg bg-[#FDBA30] hover:bg-[#ffc642] text-slate-950 text-xs font-black cursor-pointer"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
+
+function PortaInlineSelect({ value, onChange, options, placeholder = 'Seleccionar...' }) {
+  const [open, setOpen] = useState(false);
+  const fade = useFadeModal(open, () => setOpen(false), 160);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [coords, setCoords] = useState({ bottom: 0, left: 0, width: 180 });
+
+  useEffect(() => {
+    if (!open) return;
+    if (triggerRef.current) {
+      const r = triggerRef.current.getBoundingClientRect();
+      setCoords({
+        bottom: window.innerHeight - r.top + 6,
+        left: Math.min(window.innerWidth - r.width - 8, Math.max(8, r.left)),
+        width: r.width
+      });
+    }
+    const onOutside = (e) => {
+      if (
+        triggerRef.current && !triggerRef.current.contains(e.target) &&
+        menuRef.current && !menuRef.current.contains(e.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [open]);
+
+  const normalized = options.map((opt) => (typeof opt === 'string' ? { value: opt, label: opt } : opt));
+  const selected = normalized.find((o) => o.value === value);
+
+  return (
+    <div className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between gap-2 transition cursor-pointer ${
+          open
+            ? 'border-[#FDBA30] ring-2 ring-[#FDBA30]/20'
+            : 'border-slate-200 dark:border-zinc-700 hover:border-amber-400'
+        }`}
+      >
+        <span className="truncate inline-flex items-center gap-1.5">
+          {selected?.dotColor && <span className={`w-2 h-2 rounded-full shrink-0 ${selected.dotColor}`} />}
+          <span>{selected ? selected.label : placeholder}</span>
+        </span>
+        <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {fade.shouldRender && typeof document !== 'undefined' && createPortal(
+        <div
+          ref={menuRef}
+          style={{ bottom: coords.bottom, left: coords.left, width: coords.width }}
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          className={`fixed z-[10005] bg-white dark:bg-[#1a1d24] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl p-1 max-h-48 overflow-y-auto ${fade.dropdownClass}`}
+        >
+          {normalized.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full text-left px-2.5 py-2 rounded-lg text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+                  active
+                    ? 'bg-[#FDBA30] text-slate-950 font-black'
+                    : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  {opt.dotColor && <span className={`w-2 h-2 rounded-full shrink-0 ${opt.dotColor}`} />}
+                  <span className="truncate">{opt.label}</span>
+                </span>
+                {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
 
 export default function PortaHorariosReservationModal({
   isOpen = true,
@@ -1876,20 +2097,20 @@ export default function PortaHorariosReservationModal({
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">INICIO</label>
-                  <CustomSelect
+                  <PortaTimeSelect
+                    label="BLOQUES DE INICIO UPN"
                     value={subForm.inicio}
                     onChange={(val) => setSubForm((p) => ({ ...p, inicio: val }))}
-                    options={TIME_OPTIONS}
-                    placeholder="Hora Inicio"
+                    blocks={UPN_START_BLOCKS}
                   />
                 </div>
                 <div>
                   <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">FINAL</label>
-                  <CustomSelect
+                  <PortaTimeSelect
+                    label="BLOQUES DE FIN UPN"
                     value={subForm.final}
                     onChange={(val) => setSubForm((p) => ({ ...p, final: val }))}
-                    options={TIME_OPTIONS}
-                    placeholder="Hora Fin"
+                    blocks={UPN_END_BLOCKS}
                   />
                 </div>
               </div>
@@ -1964,10 +2185,10 @@ export default function PortaHorariosReservationModal({
                 <div>
                   <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">USUARIO</label>
                   {isAdmin() && asistentes.length > 0 ? (
-                    <CustomSelect
+                    <PortaInlineSelect
                       value={subForm.usuario}
                       onChange={(val) => setSubForm((p) => ({ ...p, usuario: val }))}
-                      placeholder="Responsable / Asistente"
+                      placeholder="Seleccionar..."
                       options={Array.from(new Set([
                         ...(subForm.usuario ? [subForm.usuario.toUpperCase()] : []),
                         ...asistentes.map((a) => a.toUpperCase())
@@ -1981,13 +2202,13 @@ export default function PortaHorariosReservationModal({
                 </div>
                 <div>
                   <label className="block text-[10px] font-black text-slate-500 dark:text-zinc-400 uppercase mb-1">PRIORIDAD</label>
-                  <CustomSelect
+                  <PortaInlineSelect
                     value={subForm.prioridad}
                     onChange={(val) => setSubForm((p) => ({ ...p, prioridad: val }))}
                     placeholder="Prioridad"
                     options={[
-                      { value: 'NORMAL', label: 'Normal' },
-                      { value: 'IMPORTANTE', label: 'Importante / Evento' }
+                      { value: 'NORMAL', label: 'NORMAL', dotColor: 'bg-amber-400' },
+                      { value: 'IMPORTANTE', label: 'IMPORTANTE', dotColor: 'bg-rose-500' }
                     ]}
                   />
                 </div>
