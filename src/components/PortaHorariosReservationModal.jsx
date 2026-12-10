@@ -1520,7 +1520,7 @@ export default function PortaHorariosReservationModal({
                                       key={`res-${res.id || idx}`}
                                       onClick={(ev) => handleReservaClick(ev, res, dayCol)}
                                       title={res.overlap_note || (selectionMode ? 'Clic para seleccionar' : 'Clic para copiar o eliminar')}
-                                      className={`rounded px-1 py-0.5 border border-l-[2.5px] text-[7.5px] leading-[1.18] text-[#111827] text-left cursor-pointer transition ${st.box} ${
+                                      className={`rounded px-1 py-0.5 border border-l-[1.5px] text-[7.5px] leading-[1.18] text-[#111827] text-left cursor-pointer transition ${st.box} ${
                                         isSelected ? 'ring-2 ring-amber-500 shadow-sm' : ''
                                       }`}
                                     >
@@ -1671,7 +1671,7 @@ export default function PortaHorariosReservationModal({
                                 <div
                                   key={idx}
                                   onClick={(ev) => handleReservaClick(ev, res, dayCol)}
-                                  className={`p-1.5 rounded-lg border border-l-[3px] text-xs text-[#111827] cursor-pointer transition ${st.box} ${
+                                  className={`p-1.5 rounded-lg border border-l-[1.5px] text-xs text-[#111827] cursor-pointer transition ${st.box} ${
                                     isSelected ? 'ring-2 ring-amber-500 shadow-sm' : ''
                                   }`}
                                 >
