@@ -810,17 +810,27 @@ export default function PortaHorariosReservationModal({
   // Room picker dropdown state
   const [roomDropdownOpen, setRoomDropdownOpen] = useState(false);
   const roomDropdownRef = useRef(null);
+  const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
+  const filterDropdownRef = useRef(null);
+  const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
+  const floorDropdownRef = useRef(null);
 
   useEffect(() => {
-    if (!roomDropdownOpen) return;
+    if (!roomDropdownOpen && !filterDropdownOpen && !floorDropdownOpen) return;
     const handleOutside = (e) => {
       if (roomDropdownRef.current && !roomDropdownRef.current.contains(e.target)) {
         setRoomDropdownOpen(false);
       }
+      if (filterDropdownRef.current && !filterDropdownRef.current.contains(e.target)) {
+        setFilterDropdownOpen(false);
+      }
+      if (floorDropdownRef.current && !floorDropdownRef.current.contains(e.target)) {
+        setFloorDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [roomDropdownOpen]);
+  }, [roomDropdownOpen, filterDropdownOpen, floorDropdownOpen]);
 
   // Mobile day selector
   const [mobileDayIdx, setMobileDayIdx] = useState(0);
@@ -1271,6 +1281,8 @@ export default function PortaHorariosReservationModal({
   const subModalFade = useFadeModal(subModalOpen, () => setSubModalOpen(false), 220, { isModal: true });
   const datePopoverFade = useFadeModal(datePopoverOpen, () => setDatePopoverOpen(false), 160);
   const roomDropdownFade = useFadeModal(roomDropdownOpen, () => setRoomDropdownOpen(false), 160);
+  const filterDropdownFade = useFadeModal(filterDropdownOpen, () => setFilterDropdownOpen(false), 160);
+  const floorDropdownFade = useFadeModal(floorDropdownOpen, () => setFloorDropdownOpen(false), 160);
   const ctxMenuFade = useFadeModal(ctxMenu, () => setCtxMenu(null), 160);
 
   useEffect(() => {
@@ -1321,6 +1333,21 @@ export default function PortaHorariosReservationModal({
       badge: 'bg-[#B45309]'
     };
   };
+
+  const filterOptions = [
+    { id: 'activos_fecha', label: 'Con actividad', count: filterStats.activos },
+    { id: 'reservas_fecha', label: 'Con reservas', count: filterStats.reservas },
+    ...(filterStats.conflictos > 0 ? [{ id: 'conflictos', label: 'Con cruces', count: filterStats.conflictos, alert: true }] : []),
+    { id: 'todos', label: 'Todas', count: filterStats.todos }
+  ];
+  const activeFilterObj = filterOptions.find((f) => f.id === activeFilter) || filterOptions[0];
+  const availableFloors = FLOOR_DEFS.filter((fd) => (floorCounts[fd.key] || 0) > 0);
+  const activeFloorsList = FLOOR_DEFS.filter((fd) => activeFloors.has(fd.key));
+  const floorSummaryLabel = activeFloors.size === 0
+    ? 'Todos'
+    : activeFloorsList.length <= 2
+    ? activeFloorsList.map((fd) => fd.label).join(', ')
+    : `${activeFloorsList.length} pisos`;
 
   const shellContent = (
       <div
@@ -1609,16 +1636,131 @@ export default function PortaHorariosReservationModal({
             </div>
           </div>
 
-          {/* Fila 3: Filtros "Ver aulas:" y "Piso:" (en móvil una línea deslizable cada uno, sin amontonarse) */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-[10.5px]">
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none sm:flex-wrap py-0.5">
+          {/* Fila 3: En móvil 2 menús desplegables limpios; en escritorio pills completos */}
+          <div className="sm:hidden grid grid-cols-2 gap-2 text-[11px]">
+            {/* Dropdown Ver aulas */}
+            <div className="relative" ref={filterDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setFilterDropdownOpen((v) => !v)}
+                className={`w-full h-8 px-2.5 rounded-lg border font-bold flex items-center justify-between gap-1.5 transition cursor-pointer ${
+                  activeFilterObj?.alert
+                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                    : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                  {activeFilterObj?.alert && <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />}
+                  <span className="truncate">{activeFilterObj?.label}</span>
+                  <span className="px-1 rounded bg-slate-200/80 dark:bg-zinc-800 text-[9.5px] font-black shrink-0">
+                    {activeFilterObj?.count}
+                  </span>
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+              </button>
+
+              {filterDropdownFade.shouldRender && (
+                <div className={`absolute left-0 top-full mt-1.5 w-full min-w-[180px] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 p-1 space-y-0.5 ${filterDropdownFade.dropdownClass}`}>
+                  {filterOptions.map((f) => {
+                    const active = activeFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveFilter(f.id);
+                          setFilterDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+                          active
+                            ? f.alert
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-[#FDBA30] text-slate-950 font-black'
+                            : f.alert
+                            ? 'text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                            : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          {f.alert && <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : 'bg-rose-500'}`} />}
+                          <span>{f.label}</span>
+                        </span>
+                        <span className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-black ${active ? 'bg-black/15' : 'bg-slate-200/80 dark:bg-zinc-800'}`}>
+                          {f.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Dropdown Piso */}
+            <div className="relative" ref={floorDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setFloorDropdownOpen((v) => !v)}
+                className={`w-full h-8 px-2.5 rounded-lg border font-bold flex items-center justify-between gap-1.5 transition cursor-pointer ${
+                  activeFloors.size > 0
+                    ? 'bg-amber-500/15 border-amber-400/70 text-amber-900 dark:text-amber-200'
+                    : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200'
+                }`}
+              >
+                <span className="truncate">Piso: <strong className="font-black">{floorSummaryLabel}</strong></span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+              </button>
+
+              {floorDropdownFade.shouldRender && (
+                <div className={`absolute right-0 top-full mt-1.5 w-full min-w-[165px] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 p-1 space-y-0.5 ${floorDropdownFade.dropdownClass}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveFloors(new Set());
+                      setFloorDropdownOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between transition cursor-pointer ${
+                      activeFloors.size === 0
+                        ? 'bg-[#FDBA30] text-slate-950 font-black'
+                        : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                    }`}
+                  >
+                    <span>Todos los pisos</span>
+                    {activeFloors.size === 0 && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                  </button>
+                  {availableFloors.map((fd) => {
+                    const active = activeFloors.has(fd.key);
+                    return (
+                      <button
+                        key={fd.key}
+                        type="button"
+                        onClick={() => {
+                          setActiveFloors((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(fd.key)) next.delete(fd.key);
+                            else next.add(fd.key);
+                            return next;
+                          });
+                        }}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between transition cursor-pointer ${
+                          active
+                            ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 font-black'
+                            : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        <span>{fd.label}</span>
+                        {active && <Check className="w-3.5 h-3.5 text-amber-500 stroke-[3]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="hidden sm:flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
+            <div className="flex flex-wrap items-center gap-1">
               <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Ver aulas:</span>
-              {[
-                { id: 'activos_fecha', label: 'Con actividad', count: filterStats.activos },
-                { id: 'reservas_fecha', label: 'Con reservas', count: filterStats.reservas },
-                ...(filterStats.conflictos > 0 ? [{ id: 'conflictos', label: 'Con cruces', count: filterStats.conflictos, alert: true }] : []),
-                { id: 'todos', label: 'Todas', count: filterStats.todos }
-              ].map((f) => {
+              {filterOptions.map((f) => {
                 const active = activeFilter === f.id;
                 return (
                   <button
@@ -1645,7 +1787,7 @@ export default function PortaHorariosReservationModal({
               })}
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none sm:flex-wrap py-0.5">
+            <div className="flex flex-wrap items-center gap-1">
               <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Piso:</span>
               <button
                 type="button"
@@ -1658,7 +1800,7 @@ export default function PortaHorariosReservationModal({
               >
                 Todos
               </button>
-              {FLOOR_DEFS.filter((fd) => (floorCounts[fd.key] || 0) > 0).map((fd) => {
+              {availableFloors.map((fd) => {
                 const active = activeFloors.has(fd.key);
                 return (
                   <button
