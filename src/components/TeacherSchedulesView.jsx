@@ -430,18 +430,25 @@ export default function TeacherSchedulesView() {
         >
           <div
             role="tooltip"
-            className={`relative w-max max-w-[195px] px-3 py-2 rounded-2xl backdrop-blur-md border animate-thought-pop origin-bottom ${statTooltip.balloonClass}`}
+            className={`relative w-max max-w-[230px] px-3 py-2 rounded-2xl bg-white/85 dark:bg-[#14161c]/82 backdrop-blur-xl border border-slate-200/80 dark:border-white/15 shadow-[0_12px_32px_rgba(0,0,0,0.25)] animate-thought-pop origin-bottom ${statTooltip.balloonClass}`}
           >
-            <span className="font-black block text-[11px] leading-tight">{statTooltip.title}</span>
-            <span className="text-[10px] opacity-90 leading-tight block mt-0.5">{statTooltip.desc}</span>
+            <div className="flex items-center gap-1.5">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${statTooltip.dotClass}`} />
+              <span className="font-black text-[11px] leading-tight text-slate-900 dark:text-white">{statTooltip.title}</span>
+            </div>
+            <div className="text-[10px] leading-tight mt-1 pl-3.5 text-slate-600 dark:text-zinc-300">
+              <span className={`font-mono font-bold ${statTooltip.accentClass}`}>{statTooltip.highlight}</span>
+              <span className="mx-1 opacity-50">•</span>
+              <span>{statTooltip.desc}</span>
+            </div>
             {/* Burbujas de pensamiento conectoras hacia el ícono */}
             <span
               aria-hidden="true"
-              className={`absolute left-1/2 -translate-x-1/2 -bottom-2 w-2.5 h-2.5 rounded-full border backdrop-blur-md ${statTooltip.arrowClass}`}
+              className="absolute left-1/2 -translate-x-1/2 -bottom-2 w-2.5 h-2.5 rounded-full bg-white/85 dark:bg-[#14161c]/82 border border-slate-200/80 dark:border-white/15 backdrop-blur-xl"
             />
             <span
               aria-hidden="true"
-              className={`absolute left-1/2 -translate-x-1/2 -bottom-3.5 w-1.5 h-1.5 rounded-full border backdrop-blur-md ${statTooltip.arrowClass}`}
+              className="absolute left-1/2 -translate-x-1/2 -bottom-3.5 w-1.5 h-1.5 rounded-full bg-white/85 dark:bg-[#14161c]/82 border border-slate-200/80 dark:border-white/15 backdrop-blur-xl"
             />
           </div>
         </div>,
@@ -478,10 +485,12 @@ export default function TeacherSchedulesView() {
                 value: stats.teachersCount,
                 iconClass: 'text-[#b37700] dark:text-[#FDBA30]',
                 pillHover: 'hover:border-amber-400/50 focus:border-amber-400/50',
-                balloonClass: 'bg-amber-500/25 dark:bg-amber-500/20 border-amber-400/50 text-amber-950 dark:text-amber-100 shadow-[0_8px_24px_rgba(253,186,48,0.28)]',
-                arrowClass: 'bg-amber-500/25 dark:bg-amber-500/20 border-amber-400/50',
+                balloonClass: 'ring-1 ring-amber-400/15',
+                dotClass: 'bg-[#FDBA30] shadow-[0_0_8px_rgba(253,186,48,0.9)]',
+                accentClass: 'text-[#b37700] dark:text-[#FDBA30]',
                 title: 'Docentes activos',
-                desc: `${stats.teachersCount} con clases en los días elegidos`
+                highlight: `${stats.teachersCount} docentes`,
+                desc: 'en días elegidos'
               },
               {
                 key: 'clases',
@@ -489,10 +498,12 @@ export default function TeacherSchedulesView() {
                 value: stats.classesCount,
                 iconClass: 'text-indigo-500',
                 pillHover: 'hover:border-indigo-400/50 focus:border-indigo-400/50',
-                balloonClass: 'bg-indigo-500/25 dark:bg-indigo-500/20 border-indigo-400/50 text-indigo-950 dark:text-indigo-100 shadow-[0_8px_24px_rgba(99,102,241,0.28)]',
-                arrowClass: 'bg-indigo-500/25 dark:bg-indigo-500/20 border-indigo-400/50',
+                balloonClass: 'ring-1 ring-indigo-400/15',
+                dotClass: 'bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.9)]',
+                accentClass: 'text-indigo-600 dark:text-indigo-400',
                 title: 'Clases programadas',
-                desc: `${stats.classesCount} sesiones activas`
+                highlight: `${stats.classesCount} sesiones`,
+                desc: 'activas hoy'
               },
               {
                 key: 'aulas',
@@ -500,10 +511,12 @@ export default function TeacherSchedulesView() {
                 value: stats.roomsCount,
                 iconClass: 'text-emerald-500',
                 pillHover: 'hover:border-emerald-400/50 focus:border-emerald-400/50',
-                balloonClass: 'bg-emerald-500/25 dark:bg-emerald-500/20 border-emerald-400/50 text-emerald-950 dark:text-emerald-100 shadow-[0_8px_24px_rgba(16,185,129,0.28)]',
-                arrowClass: 'bg-emerald-500/25 dark:bg-emerald-500/20 border-emerald-400/50',
+                balloonClass: 'ring-1 ring-emerald-400/15',
+                dotClass: 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]',
+                accentClass: 'text-emerald-600 dark:text-emerald-400',
                 title: 'Aulas ocupadas',
-                desc: `${stats.roomsCount} espacios en uso`
+                highlight: `${stats.roomsCount} aulas`,
+                desc: 'espacios en uso'
               }
             ].map((item) => {
               const IconComp = item.icon;
