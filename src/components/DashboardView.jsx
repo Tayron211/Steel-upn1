@@ -171,6 +171,7 @@ export default function DashboardView() {
 
   // Sliding pill indicators
   const sectionTabSlide = useSlidingIndicator(activeSectionTab, [stats, loading]);
+  const resumenDiaSlide = useSlidingIndicator(selectedDia, [activeSectionTab, stats, loading]);
   const docDiaSlide = useSlidingIndicator(docenteDiaFilter, [activeSectionTab, stats]);
   const docPabSlide = useSlidingIndicator(docentePabellonFilter, [activeSectionTab, stats]);
   const ticketMatSlide = useSlidingIndicator(ticketMaterialFilter, [activeSectionTab, stats]);
@@ -1069,18 +1070,30 @@ export default function DashboardView() {
       {/* ======================================================== */}
       {activeSectionTab === 'resumen' && (
         <div key="resumen" className={`space-y-2.5 sm:space-y-3 ${sectionAnimClass}`}>
-          {/* Selector de día compacto en 1 fila */}
-          <div className="grid grid-cols-7 gap-1 bg-slate-100/90 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800">
+          {/* Selector de día compacto en 1 fila con pill deslizante */}
+          <div
+            ref={resumenDiaSlide.containerRef}
+            className="relative grid grid-cols-7 gap-1 bg-slate-100/90 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800"
+          >
+            <span
+              aria-hidden="true"
+              style={resumenDiaSlide.pillStyle}
+              className="pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-[#FDBA30] shadow-[0_2px_8px_rgba(253,186,48,0.35)]"
+            />
             {['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'].map((d) => {
               const isSelected = selectedDia === d;
+              const isFallbackBg = isSelected && resumenDiaSlide.pillStyle.opacity === 0;
               return (
                 <button
                   key={d}
                   type="button"
+                  data-slide-active={isSelected ? 'true' : undefined}
                   onClick={() => setSelectedDia(d)}
-                  className={`py-1.5 text-[11px] font-bold rounded-lg transition-all duration-200 text-center flex items-center justify-center active:scale-95 cursor-pointer ${
+                  className={`relative z-10 py-1.5 text-[11px] font-bold rounded-lg transition-colors duration-200 text-center flex items-center justify-center active:scale-95 cursor-pointer ${
                     isSelected
-                      ? 'bg-[#FDBA30] text-slate-950 shadow-xs font-black'
+                      ? isFallbackBg
+                        ? 'bg-[#FDBA30] text-slate-950 shadow-xs font-black'
+                        : 'text-slate-950 font-black'
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -1090,21 +1103,21 @@ export default function DashboardView() {
             })}
           </div>
 
-          {/* KPI Cards Grid (Compacto e Interactivo) */}
+          {/* KPI Cards Grid (Compacto, Animado e Interactivo) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
             {/* % Asistencia */}
             <button
               type="button"
               onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('TODOS'); setActiveSectionTab('attendance'); }}
-              className="text-left bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-amber-400 active:scale-[0.98] transition group"
+              className="text-left bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-amber-400 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group"
             >
               <div className="flex items-center justify-between mb-0.5">
                 <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-tight">
                   Asistencia
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-500 transition" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
               </div>
-              <div className="flex items-baseline justify-between gap-1">
+              <div key={`asist-${selectedDia}`} className="flex items-baseline justify-between gap-1 animate-fade-in">
                 <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{pctAsistencia}%</span>
                 <span className="text-[10px] text-slate-500 dark:text-zinc-400 font-semibold">{totalAsistieron}/{totalClasses}</span>
               </div>
@@ -1114,33 +1127,33 @@ export default function DashboardView() {
             <button
               type="button"
               onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('PUNTUAL'); setActiveSectionTab('attendance'); }}
-              className="text-left bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-emerald-500 active:scale-[0.98] transition group"
+              className="text-left bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-emerald-500 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group"
             >
               <div className="flex items-center justify-between mb-0.5">
                 <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-tight">
                   Puntuales
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
               </div>
-              <div className="flex items-baseline justify-between gap-1">
+              <div key={`punt-${selectedDia}`} className="flex items-baseline justify-between gap-1 animate-fade-in">
                 <span className="text-xl sm:text-2xl font-black text-emerald-900 dark:text-emerald-300">{puntual}</span>
                 <span className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80 font-semibold">A tiempo</span>
               </div>
             </button>
 
             {/* Tarde / Falta */}
-            <div className="bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
+            <div className="bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]">
               <div className="flex items-center justify-between mb-0.5">
                 <span className="text-[10px] font-bold text-amber-800 dark:text-amber-400 uppercase tracking-tight">
                   Tarde / Falta
                 </span>
                 <span className="text-[10px] text-amber-700/80 dark:text-amber-400/80 font-semibold">{reemplazo} supl.</span>
               </div>
-              <div className="flex items-baseline gap-1.5 text-xl sm:text-2xl font-black">
+              <div key={`inc-${selectedDia}`} className="flex items-baseline gap-1.5 text-xl sm:text-2xl font-black animate-fade-in">
                 <button
                   type="button"
                   onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('TARDE'); setActiveSectionTab('attendance'); }}
-                  className="text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                  className="text-amber-700 dark:text-amber-400 hover:underline active:scale-95 transition-transform cursor-pointer"
                   title="Ver docentes tarde"
                 >
                   {tarde}
@@ -1149,7 +1162,7 @@ export default function DashboardView() {
                 <button
                   type="button"
                   onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('FALTA'); setActiveSectionTab('attendance'); }}
-                  className="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                  className="text-rose-600 dark:text-rose-400 hover:underline active:scale-95 transition-transform cursor-pointer"
                   title="Ver faltas"
                 >
                   {falta}
@@ -1161,13 +1174,13 @@ export default function DashboardView() {
             <button
               type="button"
               onClick={() => setActiveSectionTab('tickets')}
-              className="text-left bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-amber-500 active:scale-[0.98] transition group"
+              className="text-left bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-amber-500 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group"
             >
               <div className="flex items-center justify-between mb-0.5">
                 <span className="text-[10px] font-bold text-amber-900 dark:text-amber-400 uppercase tracking-tight">
                   Préstamos
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-amber-600 group-hover:scale-110 transition" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-amber-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
               </div>
               <div className="flex items-baseline justify-between gap-1">
                 <span className="text-xl sm:text-2xl font-black text-amber-950 dark:text-amber-300">
@@ -1180,7 +1193,7 @@ export default function DashboardView() {
             </button>
           </div>
 
-          {/* Progress Breakdown Bar Interactivo */}
+          {/* Progress Breakdown Bar Interactivo y Animado */}
           <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
@@ -1211,7 +1224,7 @@ export default function DashboardView() {
                           setActiveSectionTab('attendance');
                         }}
                         style={{ width: `${(seg.val / totalClasses) * 100}%` }}
-                        className={`${seg.cls} h-full hover:opacity-85 transition cursor-pointer`}
+                        className={`${seg.cls} h-full hover:brightness-110 transition-[width,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer`}
                         title={seg.title}
                       />
                     ) : null
@@ -1234,7 +1247,7 @@ export default function DashboardView() {
                         setDocenteStatusFilter(chip.key);
                         setActiveSectionTab('attendance');
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 hover:border-amber-400 text-slate-700 dark:text-zinc-300 active:scale-95 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 hover:border-amber-400 hover:-translate-y-0.5 hover:shadow-xs text-slate-700 dark:text-zinc-300 active:scale-95 transition-all duration-200 cursor-pointer"
                     >
                       <span className={`w-2 h-2 rounded-full ${chip.dot}`} />
                       <span>{chip.label} ({chip.val})</span>
@@ -1247,26 +1260,37 @@ export default function DashboardView() {
             )}
           </div>
 
-          {/* Top Requerimientos y Materiales */}
+          {/* Top Requerimientos y Materiales (Interactivo y Animado) */}
           <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
-            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2.5">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2">
               Top Requerimientos
             </h3>
 
-            <div className="space-y-3">
+            <div className="space-y-1.5">
               {sortedCategories.map(([catName, count], idx) => {
                 const maxVal = sortedCategories[0][1] || 1;
                 const pct = Math.round((count / maxVal) * 100);
                 return (
-                  <div key={catName}>
-                    <div className="flex justify-between text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1">
-                      <span className="pr-2 font-semibold text-slate-800 dark:text-zinc-200 break-words leading-tight">{catName}</span>
-                      <span className="text-slate-500 dark:text-zinc-400 font-mono text-[11px] shrink-0 font-semibold">{count} préstamos</span>
+                  <button
+                    key={catName}
+                    type="button"
+                    onClick={() => {
+                      setTicketSearch(catName);
+                      setActiveSectionTab('tickets');
+                    }}
+                    className="w-full text-left rounded-lg p-1.5 -mx-1.5 hover:bg-slate-50 dark:hover:bg-zinc-900/70 active:scale-[0.99] transition-all duration-200 cursor-pointer group"
+                  >
+                    <div className="flex justify-between items-center text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1">
+                      <span className="pr-2 font-semibold text-slate-800 dark:text-zinc-200 truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">{catName}</span>
+                      <span className="text-slate-500 dark:text-zinc-400 font-mono text-[10.5px] shrink-0 font-semibold inline-flex items-center gap-1">
+                        <span>{count}</span>
+                        <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 text-amber-500 transition-opacity" />
+                      </span>
                     </div>
                     <div className="h-2 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden border border-slate-200 dark:border-zinc-800">
                       <div
                         style={{ width: `${pct}%` }}
-                        className={`h-full rounded-full transition-all duration-500 ${
+                        className={`h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           idx === 0 ? 'bg-[#FDBA30]' :
                           idx === 1 ? 'bg-blue-500' :
                           idx === 2 ? 'bg-emerald-500' :
@@ -1274,7 +1298,7 @@ export default function DashboardView() {
                         }`}
                       />
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
