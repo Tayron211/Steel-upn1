@@ -178,6 +178,7 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
   // Detectar si el fondo que pasa detrás de cada botón del navbar/dock es claro (blanco) para adaptar solo el color del texto/icono sin tocar el blur
   const headerRef = useRef(null);
   const dockRef = useRef(null);
+  const brandRef = useRef(null);
   const desktopBtnRefs = useRef({});
   const mobileBtnRefs = useRef({});
   const [lightBgButtons, setLightBgButtons] = useState({});
@@ -230,6 +231,9 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
       };
       checkGroup(desktopBtnRefs.current, 'desktop');
       checkGroup(mobileBtnRefs.current, 'mobile');
+      if (brandRef.current) {
+        checkGroup({ brand: brandRef.current }, 'brand');
+      }
 
       setLightBgButtons((prev) => {
         const keys = Object.keys(next);
@@ -269,6 +273,7 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
         <div className="max-w-[1880px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 h-16 flex items-center justify-between gap-2">
           {/* Official UPN Identity Brand */}
           <div
+            ref={brandRef}
             className="flex items-center min-w-0 cursor-pointer active:scale-98 transition-transform"
             onClick={() => {
               setActiveTab('attendance');
@@ -278,7 +283,7 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
             }}
             title="Ir al inicio (Control Docente)"
           >
-            <UpnLogo variant="horizontal" />
+            <UpnLogo variant="horizontal" lightBg={Boolean(lightBgButtons['brand:brand'])} />
           </div>
 
           {/* Header Right: Reloj Minimalista + Botón Desplegable del Asistente */}
