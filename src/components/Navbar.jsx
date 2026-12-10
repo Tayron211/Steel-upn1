@@ -264,9 +264,25 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
     };
 
     measureAll();
+    const t1 = setTimeout(scheduleMeasure, 60);
+    const t2 = setTimeout(scheduleMeasure, 200);
+    const t3 = setTimeout(scheduleMeasure, 380);
+    const classObserver = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => {
+          scheduleMeasure();
+          setTimeout(scheduleMeasure, 220);
+        })
+      : null;
+    if (classObserver && document.documentElement) {
+      classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
     window.addEventListener('scroll', scheduleMeasure, { passive: true, capture: true });
     window.addEventListener('resize', scheduleMeasure, { passive: true });
     return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      if (classObserver) classObserver.disconnect();
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (trailingTimer) clearTimeout(trailingTimer);
       window.removeEventListener('scroll', scheduleMeasure, true);
