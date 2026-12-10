@@ -1801,7 +1801,7 @@ export default function PortaHorariosReservationModal({
       {/* Sub-Modal: Confirmar / Llenar Datos de la Reserva desde la Celda del Portahorarios */}
       {subModalFade.shouldRender && (
         <div
-          className={`fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4 ${subModalFade.backdropClass}`}
+          className={`fixed inset-0 bg-slate-900/50 backdrop-blur-md flex items-center justify-center z-[10000] p-4 ${subModalFade.backdropClass}`}
           onClick={() => !submitting && subModalFade.requestClose()}
         >
           <form
