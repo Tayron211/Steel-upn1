@@ -1197,9 +1197,9 @@ export default function PortaHorariosReservationModal({
           </div>
 
           {/* Fila 3: Filtros "Ver aulas:" y "Piso:" */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5">Ver aulas:</span>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 text-[10.5px]">
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
+              <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Ver aulas:</span>
               {[
                 { id: 'activos_fecha', label: 'Con actividad', count: filterStats.activos },
                 { id: 'reservas_fecha', label: 'Con reservas', count: filterStats.reservas },
@@ -1232,8 +1232,8 @@ export default function PortaHorariosReservationModal({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5">Piso:</span>
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
+              <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Piso:</span>
               <button
                 type="button"
                 onClick={() => setActiveFloors(new Set())}
@@ -1510,14 +1510,21 @@ export default function PortaHorariosReservationModal({
                   key={d.date}
                   type="button"
                   onClick={() => setMobileDayIdx(idx)}
-                  className={`py-1.5 rounded-lg text-center border transition cursor-pointer ${
+                  className={`py-1.5 rounded-lg text-center border transition cursor-pointer relative ${
                     mobileDayIdx === idx
                       ? 'bg-[#FDBA30] border-amber-500 text-slate-950 font-black'
+                      : d.is_today
+                      ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 font-extrabold'
                       : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 font-bold'
                   }`}
                 >
                   <div className="text-[10px] leading-none">{d.short}</div>
                   <div className="text-[9px] opacity-80 mt-0.5">{d.short_date.split('/')[0]}</div>
+                  {d.is_today && (
+                    <span className="block text-[7px] font-black uppercase tracking-tight text-amber-800 dark:text-amber-400 leading-none mt-0.5">
+                      HOY
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -1546,8 +1553,9 @@ export default function PortaHorariosReservationModal({
                           ) : (
                             <button
                               type="button"
+                              disabled={selectionMode}
                               onClick={() => openReserveForCell(dayCol, slot)}
-                              className="w-full h-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-dashed border-amber-400 text-amber-900 dark:text-amber-300 text-xs font-bold cursor-pointer"
+                              className="w-full h-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-dashed border-amber-400 text-amber-900 dark:text-amber-300 text-xs font-bold disabled:opacity-45 cursor-pointer"
                             >
                               <span>Disponible</span>
                               <span className="font-black">+ Reservar</span>
@@ -1555,28 +1563,64 @@ export default function PortaHorariosReservationModal({
                           )
                         ) : (
                           <div className="space-y-1">
-                            {items.map((entry, idx) =>
-                              entry.kind === 'CLASE' ? (
-                                <div key={idx} className="text-xs text-slate-800 dark:text-zinc-200">
-                                  <div className="font-bold">{entry.data.curso || 'CLASE'}</div>
-                                  <div className="text-[10px] text-slate-500">
-                                    NRC {entry.data.nrc || 'S/N'} · {entry.data.docente}
+                            {items.map((entry, idx) => {
+                              if (entry.kind === 'CLASE') {
+                                const cls = entry.data;
+                                const hasConflict = Boolean(cls.conflict_dates && cls.conflict_dates[dayCol.date]);
+                                return (
+                                  <div
+                                    key={idx}
+                                    className={`p-1.5 rounded-lg text-xs border ${
+                                      hasConflict
+                                        ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 text-rose-950 dark:text-rose-100'
+                                        : cls.isRemota
+                                        ? 'bg-slate-50 dark:bg-zinc-800/60 border-dashed border-slate-400 dark:border-zinc-600 text-slate-800 dark:text-zinc-200'
+                                        : 'border-transparent text-slate-800 dark:text-zinc-200'
+                                    }`}
+                                  >
+                                    <div className="font-bold flex items-center justify-between gap-1">
+                                      <span className="truncate">{cls.curso || 'CLASE'}</span>
+                                      {cls.isRemota && (
+                                        <span className="px-1.5 py-0.5 rounded bg-slate-700 text-white text-[8.5px] font-black shrink-0">
+                                          REMOTA
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[10px] opacity-80">
+                                      NRC {cls.nrc || 'S/N'} · {cls.docente}
+                                    </div>
                                   </div>
-                                </div>
-                              ) : (
+                                );
+                              }
+                              const res = entry.data;
+                              const st = getReservaBoxStyle(res);
+                              const rKey = getReservaKey(res, currentRoom.abrv);
+                              const isSelected = selectedReservasMap.has(rKey);
+                              return (
                                 <div
                                   key={idx}
-                                  onClick={(ev) => handleReservaClick(ev, entry.data, dayCol)}
-                                  className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs cursor-pointer"
+                                  onClick={(ev) => handleReservaClick(ev, res, dayCol)}
+                                  className={`p-1.5 rounded-lg border border-l-[3px] text-xs text-[#111827] cursor-pointer transition ${st.box} ${
+                                    isSelected ? 'ring-2 ring-amber-500 shadow-sm' : ''
+                                  }`}
                                 >
-                                  <div className="font-black text-amber-900 dark:text-amber-200 text-[10px]">
-                                    {formatReservaBadge(entry.data)}
+                                  <span className={`inline-block px-1.5 py-0.5 rounded text-white text-[9px] font-extrabold mb-0.5 ${st.badge}`}>
+                                    {isSelected ? '✓ ' : ''}{formatReservaBadge(res)}
+                                  </span>
+                                  <div className="font-bold text-[#0F172A]">{res.titulo}</div>
+                                  <div className="text-[10px] text-[#475569]">
+                                    {[res.docente, res.solicitante ? `Solic.: ${res.solicitante}` : '', res.prioridad === 'IMPORTANTE' ? '★ IMPORTANTE' : '']
+                                      .filter(Boolean)
+                                      .join(' · ')}
                                   </div>
-                                  <div className="font-bold text-slate-900 dark:text-white">{entry.data.titulo}</div>
-                                  <div className="text-[10px] text-slate-500 dark:text-zinc-400">{entry.data.docente}</div>
+                                  {res.overlap_note && (
+                                    <div className="text-[9.5px] font-bold text-rose-700 mt-0.5">
+                                      {res.overlap_note}
+                                    </div>
+                                  )}
                                 </div>
-                              )
-                            )}
+                              );
+                            })}
                           </div>
                         )}
                       </div>
