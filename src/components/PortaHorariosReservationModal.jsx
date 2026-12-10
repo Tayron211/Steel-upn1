@@ -1385,17 +1385,19 @@ export default function PortaHorariosReservationModal({
 
           {/* Fila 2: Dropdown de Ambiente (con badges cruce / res. hoy / clases) + Stepper + Buscador */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="relative" ref={roomDropdownRef}>
+            <div className="relative flex-1 min-w-0 sm:flex-none" ref={roomDropdownRef}>
               <button
                 type="button"
                 onClick={() => setRoomDropdownOpen((v) => !v)}
-                className="h-8 px-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-amber-400/70 dark:border-amber-500/50 text-xs font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+                className="w-full sm:w-auto h-8 px-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-amber-400/70 dark:border-amber-500/50 text-xs font-extrabold text-slate-900 dark:text-white inline-flex items-center justify-between sm:justify-start gap-1.5 transition cursor-pointer"
               >
-                <span className="px-1.5 py-0.5 rounded bg-[#FDBA30] text-slate-950 font-mono text-[11px] font-black">
-                  {currentRoom.abrv}
-                </span>
-                <span className="text-slate-700 dark:text-zinc-200 font-bold truncate max-w-[140px]">
-                  {(currentRoom.tipo || 'AULA').toUpperCase()}
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <span className="px-1.5 py-0.5 rounded bg-[#FDBA30] text-slate-950 font-mono text-[11px] font-black shrink-0">
+                    {currentRoom.abrv}
+                  </span>
+                  <span className="text-slate-700 dark:text-zinc-200 font-bold truncate max-w-[140px]">
+                    {(currentRoom.tipo || 'AULA').toUpperCase()}
+                  </span>
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               </button>
@@ -1483,7 +1485,7 @@ export default function PortaHorariosReservationModal({
             </div>
 
             {/* Buscador aula / docente / reserva */}
-            <div className="relative flex-1 min-w-[180px] flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 h-8">
+            <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px] flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 h-8">
               <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1.5" />
               <input
                 type="search"
@@ -1497,7 +1499,7 @@ export default function PortaHorariosReservationModal({
 
           {/* Fila 3: Filtros "Ver aulas:" y "Piso:" */}
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 text-[10.5px]">
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
+            <div className="flex flex-wrap items-center gap-1">
               <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Ver aulas:</span>
               {[
                 { id: 'activos_fecha', label: 'Con actividad', count: filterStats.activos },
@@ -1511,7 +1513,7 @@ export default function PortaHorariosReservationModal({
                     key={f.id}
                     type="button"
                     onClick={() => setActiveFilter(f.id)}
-                    className={`px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1 border transition cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1 border transition whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? f.alert
                           ? 'bg-rose-600 text-white border-rose-600'
@@ -1531,12 +1533,12 @@ export default function PortaHorariosReservationModal({
               })}
             </div>
 
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
+            <div className="flex flex-wrap items-center gap-1">
               <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Piso:</span>
               <button
                 type="button"
                 onClick={() => setActiveFloors(new Set())}
-                className={`px-2 py-0.5 rounded-full font-bold border transition cursor-pointer ${
+                className={`px-2 py-0.5 rounded-full font-bold border transition whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFloors.size === 0
                     ? 'bg-[#FDBA30] text-slate-950 border-amber-500 font-black'
                     : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700'
@@ -1558,7 +1560,7 @@ export default function PortaHorariosReservationModal({
                         return next;
                       });
                     }}
-                    className={`px-2 py-0.5 rounded-full font-bold border transition cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-full font-bold border transition whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? 'bg-[#FDBA30] text-slate-950 border-amber-500 font-black'
                         : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 hover:border-amber-400'
