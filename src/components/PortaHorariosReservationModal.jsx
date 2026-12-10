@@ -548,6 +548,7 @@ export default function PortaHorariosReservationModal({
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <base href="${window.location.origin}/">
   <title>PORTAHORARIOS ${currentRoom.abrv} (${weekRangeHuman})</title>
   <style>
     @page { size: A4 landscape; margin: 7mm; }
@@ -1115,19 +1116,13 @@ export default function PortaHorariosReservationModal({
                               <td
                                 key={`${dayCol.date}-${slot.start}`}
                                 rowSpan={5}
-                                className="border border-[#1E293B] bg-[#0B0D12] text-white text-center align-middle p-2"
+                                className="border border-[#1E293B] bg-[#0B0D12] text-white text-center align-middle p-1.5"
                               >
-                                <div className="flex flex-col items-center justify-center gap-1.5">
-                                  <div className="w-8 h-8 rounded-full bg-[#FDBA30] text-[#090D16] flex items-center justify-center font-black text-xs">
-                                    UPN
-                                  </div>
-                                  <div className="text-[9px] font-black tracking-wider text-[#FDBA30] uppercase leading-tight">
-                                    Atención y Servicio
-                                  </div>
-                                  <div className="text-[7.5px] text-slate-300 leading-snug">
-                                    Operaciones Académicas · Sede Comas
-                                  </div>
-                                </div>
+                                <img
+                                  src="/portahorarios-atencion.png"
+                                  alt="Atención y Servicio UPN - Escanea para contactarnos"
+                                  className="w-full max-w-[110px] h-auto mx-auto block rounded-[3px]"
+                                />
                               </td>
                             );
                           }
