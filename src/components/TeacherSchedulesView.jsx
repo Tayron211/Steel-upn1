@@ -434,21 +434,66 @@ export default function TeacherSchedulesView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300">
-              <GraduationCap className="w-3 h-3 text-[#b37700] dark:text-[#FDBA30]" />
-              <span className="font-mono font-black text-slate-900 dark:text-white">{stats.teachersCount}</span>
-              <span className="hidden xs:inline">doc.</span>
-            </span>
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300">
-              <BookOpen className="w-3 h-3 text-indigo-500" />
-              <span className="font-mono font-black text-slate-900 dark:text-white">{stats.classesCount}</span>
-              <span className="hidden xs:inline">clases</span>
-            </span>
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300">
-              <DoorOpen className="w-3 h-3 text-emerald-500" />
-              <span className="font-mono font-black text-slate-900 dark:text-white">{stats.roomsCount}</span>
-              <span className="hidden xs:inline">aulas</span>
-            </span>
+            {[
+              {
+                key: 'docentes',
+                icon: GraduationCap,
+                value: stats.teachersCount,
+                iconClass: 'text-[#b37700] dark:text-[#FDBA30]',
+                pillHover: 'hover:border-amber-400/50 focus:border-amber-400/50',
+                balloonClass: 'bg-amber-500/25 dark:bg-amber-500/20 border-amber-400/50 text-amber-950 dark:text-amber-100 shadow-[0_8px_24px_rgba(253,186,48,0.28)]',
+                arrowClass: 'bg-amber-500/25 dark:bg-amber-500/20 border-amber-400/50',
+                title: 'Docentes activos',
+                desc: `${stats.teachersCount} con clases en los días elegidos`
+              },
+              {
+                key: 'clases',
+                icon: BookOpen,
+                value: stats.classesCount,
+                iconClass: 'text-indigo-500',
+                pillHover: 'hover:border-indigo-400/50 focus:border-indigo-400/50',
+                balloonClass: 'bg-indigo-500/25 dark:bg-indigo-500/20 border-indigo-400/50 text-indigo-950 dark:text-indigo-100 shadow-[0_8px_24px_rgba(99,102,241,0.28)]',
+                arrowClass: 'bg-indigo-500/25 dark:bg-indigo-500/20 border-indigo-400/50',
+                title: 'Clases programadas',
+                desc: `${stats.classesCount} sesiones activas`
+              },
+              {
+                key: 'aulas',
+                icon: DoorOpen,
+                value: stats.roomsCount,
+                iconClass: 'text-emerald-500',
+                pillHover: 'hover:border-emerald-400/50 focus:border-emerald-400/50',
+                balloonClass: 'bg-emerald-500/25 dark:bg-emerald-500/20 border-emerald-400/50 text-emerald-950 dark:text-emerald-100 shadow-[0_8px_24px_rgba(16,185,129,0.28)]',
+                arrowClass: 'bg-emerald-500/25 dark:bg-emerald-500/20 border-emerald-400/50',
+                title: 'Aulas ocupadas',
+                desc: `${stats.roomsCount} espacios en uso`
+              }
+            ].map((item) => {
+              const IconComp = item.icon;
+              return (
+                <div
+                  key={item.key}
+                  tabIndex={0}
+                  className={`group relative inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-zinc-300 cursor-default outline-none transition-colors duration-200 ${item.pillHover}`}
+                >
+                  <IconComp className={`w-3 h-3 ${item.iconClass}`} />
+                  <span className="font-mono font-black text-slate-900 dark:text-white">{item.value}</span>
+
+                  {/* Globo animado con efecto blur y tono del ícono */}
+                  <div
+                    role="tooltip"
+                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-50 w-max max-w-[190px] px-2.5 py-1.5 rounded-xl backdrop-blur-md border opacity-0 scale-90 translate-y-1.5 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-focus:opacity-100 group-focus:scale-100 group-focus:translate-y-0 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-bottom ${item.balloonClass}`}
+                  >
+                    <span className="font-black block text-[11px] leading-tight">{item.title}</span>
+                    <span className="text-[10px] opacity-90 leading-tight block mt-0.5">{item.desc}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-1/2 -translate-x-1/2 top-full w-2 h-2 rotate-45 -mt-1 border-r border-b backdrop-blur-md ${item.arrowClass}`}
+                    />
+                  </div>
+                </div>
+              );
+            })}
             <button
               type="button"
               onClick={toggleSelectAllDays}
