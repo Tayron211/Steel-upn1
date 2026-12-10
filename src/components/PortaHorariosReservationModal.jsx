@@ -527,10 +527,11 @@ export default function PortaHorariosReservationModal({
     setCalMonth({ year: dt.getFullYear(), month: dt.getMonth() });
     if (datePopoverRef.current && typeof window !== 'undefined') {
       const r = datePopoverRef.current.getBoundingClientRect();
-      const popW = 256;
+      const popW = Math.min(256, window.innerWidth - 24);
+      const centerLeft = r.left + r.width / 2 - popW / 2;
       setCalCoords({
         top: Math.min(r.bottom + 6, window.innerHeight - 310),
-        left: Math.min(Math.max(12, r.left), Math.max(12, window.innerWidth - popW - 12))
+        left: Math.min(Math.max(12, centerLeft), Math.max(12, window.innerWidth - popW - 12))
       });
     }
   }, [datePopoverOpen, selectedDate, todayIso]);
