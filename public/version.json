@@ -1,20 +1,20 @@
 {
-  "version": "1.0.149",
-  "versionCode": 150,
+  "version": "1.0.150",
+  "versionCode": 151,
   "releaseDate": "2026-12-10",
-  "notes": "Nuevo diseño y animaciones de las donas en los 5 apartados del dashboard.",
+  "notes": "Cartel de Atención y Servicio nítido, QR ampliado y modal de lectura en el portahorarios.",
   "features": [
     {
       "title": "Nueva Funcionalidad",
-      "desc": "Donas rediseñadas con anillos, separadores y leyendas más claras en Resumen, Docentes, Préstamos, Hojas y Espacios."
-    },
-    {
-      "title": "Animación",
-      "desc": "Entrada animada de los anillos, conteo en el centro, hover con resaltado y transiciones suaves."
+      "desc": "Cartel de Atención y Servicio reconstruido en HTML con tipografía nítida y QR de alta resolución."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Diseño responsive y modo oscuro, sin espacios vacíos en las tarjetas."
+      "desc": "Al tocar el cartel se abre ampliado para leerlo y escanear el QR cómodamente."
+    },
+    {
+      "title": "Corrección",
+      "desc": "Se reemplazó la imagen rasterizada ilegible por un QR nuevo y texto legible."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
