@@ -1335,18 +1335,17 @@ export default function PortaHorariosReservationModal({
         <div className="px-3 py-2 border-b border-slate-200/80 dark:border-zinc-800 bg-slate-50/90 dark:bg-[#111318] space-y-1.5 shrink-0">
           {/* Fila 1: Título + Fecha + Seleccionar + PDF + Cerrar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
-                  Porta Horarios <span className="text-[#FDBA30]">2.0</span>
-                </span>
-                <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[9px] font-extrabold uppercase">
-                  2026-2 MOD2
-                </span>
-              </div>
+            <div className="flex items-center gap-1.5 w-full sm:w-auto">
+              <span className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                Porta Horarios <span className="text-[#FDBA30]">2.0</span>
+              </span>
+              <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[9px] font-extrabold uppercase">
+                2026-2 MOD2
+              </span>
+            </div>
 
-              {/* Navegador de Fecha con Popover de Calendario */}
-              <div className="relative inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5" ref={datePopoverRef}>
+            {/* Navegador de Fecha con Popover de Calendario */}
+            <div className="relative inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5" ref={datePopoverRef}>
                 <button
                   type="button"
                   onClick={() => setSelectedDate(addDaysIso(selectedDate, -7))}
@@ -1451,9 +1450,8 @@ export default function PortaHorariosReservationModal({
                   );
                 })()}
               </div>
-            </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 ml-auto">
               <button
                 type="button"
                 onClick={() => {
