@@ -2202,27 +2202,32 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
         onClose={() => setToastMessage('')}
       />
 
-      {/* Panel Controlador Principal con Filtros por Día (Hoy / Próximos Días), Pabellones, Pisos y Aulas Libres */}
-      <div className="bg-white dark:bg-[#0a0a0c] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3">
-        {/* Cabecera + Conmutador Reservas / Aulas Libres + Botón Nueva Reserva */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate">
-                Espacios, Talleres & Disponibilidad
-              </span>
+      {/* Panel Controlador: compacto en modo Porta Horarios, completo en Lista / Aulas Libres */}
+      <div className={viewMode === 'PORTA'
+        ? 'flex items-center justify-center sm:justify-end'
+        : 'bg-white dark:bg-[#0a0a0c] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3'
+      }>
+        {/* Cabecera + Conmutador Porta Horarios / Lista / Aulas Libres */}
+        <div className={viewMode === 'PORTA' ? 'w-full sm:w-auto' : 'flex flex-col sm:flex-row sm:items-center justify-between gap-3'}>
+          {viewMode !== 'PORTA' && (
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate">
+                  Espacios, Talleres & Disponibilidad
+                </span>
+              </div>
+              <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+                Reservas de Ambientes
+              </h1>
             </div>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
-              Reservas de Ambientes
-            </h1>
-          </div>
+          )}
 
-          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+          <div className="flex items-center justify-center sm:justify-end w-full sm:w-auto">
             {/* Conmutador entre Porta Horarios 2.0, Lista General y Aulas Libres */}
             <div
               ref={viewModeSlide.containerRef}
-              className="relative flex items-center max-w-full bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800 overflow-x-auto"
+              className="relative grid grid-cols-3 sm:inline-flex items-center w-full sm:w-auto bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800"
             >
               <span
                 aria-hidden="true"
@@ -2239,28 +2244,28 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
                 type="button"
                 data-slide-active={viewMode === 'PORTA' ? 'true' : undefined}
                 onClick={() => setViewMode('PORTA')}
-                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer ${
+                className={`relative z-10 h-8 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 min-w-0 cursor-pointer ${
                   viewMode === 'PORTA'
                     ? 'text-slate-950 font-black'
                     : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5 stroke-[2.3] shrink-0" />
-                <span>Porta Horarios</span>
+                <span className="truncate">Porta Horarios</span>
               </button>
 
               <button
                 type="button"
                 data-slide-active={viewMode === 'RESERVAS' ? 'true' : undefined}
                 onClick={() => setViewMode('RESERVAS')}
-                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer ${
+                className={`relative z-10 h-8 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 min-w-0 cursor-pointer ${
                   viewMode === 'RESERVAS'
                     ? 'text-slate-950 dark:text-white font-black'
                     : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 text-amber-500 stroke-[2.3] shrink-0" />
-                <span>Lista ({filtered.length})</span>
+                <span className="truncate">Lista ({filtered.length})</span>
               </button>
 
               <button
@@ -2270,14 +2275,14 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
                   setViewMode('FREE_ROOMS');
                   if (selectedDayOffset === null) setSelectedDayOffset(0);
                 }}
-                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer ${
+                className={`relative z-10 h-8 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors duration-200 inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 min-w-0 cursor-pointer ${
                   viewMode === 'FREE_ROOMS'
                     ? 'text-white font-black'
                     : 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-200'
                 }`}
               >
                 <DoorOpen className="w-3.5 h-3.5 stroke-[2.3] shrink-0" />
-                <span>Aulas Libres ({freeRooms.length})</span>
+                <span className="truncate">Libres ({freeRooms.length})</span>
               </button>
             </div>
           </div>
