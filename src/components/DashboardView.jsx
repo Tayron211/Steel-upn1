@@ -35,6 +35,105 @@ function AnimatedNumber({ value = 0, suffix = '' }) {
   }, [num]);
   return <>{display}{suffix}</>;
 }
+
+function AnimatedDonutChart({ title, total = 0, totalLabel = 'total', centerValue, centerLabel, segments = [], activeKey = null, onSelect }) {
+  const [hoveredKey, setHoveredKey] = useState(null);
+  const radius = 44;
+  const circ = 2 * Math.PI * radius;
+  let acc = 0;
+  const activeSeg = segments.find((s) => s.key === (hoveredKey || activeKey));
+
+  return (
+    <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
+        <span className="text-[10.5px] font-mono font-bold text-slate-400 dark:text-zinc-500">
+          {total} {totalLabel}
+        </span>
+      </div>
+
+      {total > 0 ? (
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0">
+            <svg viewBox="0 0 112 112" className="w-full h-full -rotate-90">
+              <circle
+                cx="56"
+                cy="56"
+                r={radius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="10"
+                className="text-slate-100 dark:text-zinc-800/80"
+              />
+              {segments.map((seg) => {
+                if (!seg.val || seg.val <= 0) return null;
+                const len = (seg.val / total) * circ;
+                const offset = -acc;
+                acc += len;
+                const isEmphasized = hoveredKey === seg.key || activeKey === seg.key;
+                return (
+                  <circle
+                    key={seg.key}
+                    cx="56"
+                    cy="56"
+                    r={radius}
+                    fill="none"
+                    stroke={seg.stroke}
+                    strokeWidth={isEmphasized ? 13 : 10}
+                    strokeDasharray={`${Math.max(0, len - 1.5)} ${circ}`}
+                    strokeDashoffset={offset}
+                    strokeLinecap="round"
+                    onMouseEnter={() => setHoveredKey(seg.key)}
+                    onMouseLeave={() => setHoveredKey(null)}
+                    onClick={() => onSelect && onSelect(seg.key)}
+                    style={{
+                      transition: 'stroke-dasharray 550ms cubic-bezier(0.22,1,0.36,1), stroke-dashoffset 550ms cubic-bezier(0.22,1,0.36,1), stroke-width 180ms ease'
+                    }}
+                    className={onSelect ? 'cursor-pointer' : ''}
+                  />
+                );
+              })}
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+              <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-none">
+                {activeSeg ? activeSeg.val : centerValue}
+              </span>
+              <span className="text-[8.5px] font-bold uppercase text-slate-400 dark:text-zinc-500 mt-0.5 truncate max-w-[64px]">
+                {activeSeg ? activeSeg.label : centerLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex-1 flex flex-wrap gap-1.5 text-[10.5px] font-bold">
+            {segments.map((chip) => {
+              const isSelected = activeKey === chip.key;
+              const isHover = hoveredKey === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onMouseEnter={() => setHoveredKey(chip.key)}
+                  onMouseLeave={() => setHoveredKey(null)}
+                  onClick={() => onSelect && onSelect(chip.key)}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border active:scale-95 transition-all duration-200 ${onSelect ? 'cursor-pointer' : 'cursor-default'} ${
+                    isSelected || isHover
+                      ? 'bg-amber-500/15 border-amber-400 text-slate-950 dark:text-white scale-[1.03]'
+                      : 'bg-slate-50 dark:bg-zinc-900 border-slate-200/70 dark:border-zinc-800 hover:border-amber-400 text-slate-700 dark:text-zinc-300'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${chip.dot}`} />
+                  <span>{chip.label} ({chip.val})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <p className="text-xs text-slate-400 dark:text-zinc-500">Sin datos disponibles.</p>
+      )}
+    </div>
+  );
+}
 import {
   subscribeLiveExcelStatus,
   getLiveExcelState,
@@ -182,7 +281,6 @@ export default function DashboardView() {
   const [docenteStatusFilter, setDocenteStatusFilter] = useState('TODOS');
   const [docentePabellonFilter, setDocentePabellonFilter] = useState('TODOS');
   const [docenteSearch, setDocenteSearch] = useState('');
-  const [hoveredStatus, setHoveredStatus] = useState(null);
 
   // Filtros interactivos para Préstamos de Material
   const [ticketStatusFilter, setTicketStatusFilter] = useState('TODOS');
@@ -1047,18 +1145,11 @@ export default function DashboardView() {
 
   return (
     <div className="space-y-2.5 sm:space-y-3 pb-2">
-      {/* Cabecera compacta + Selector de Pestañas */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
-            Métricas
-          </h1>
-        </div>
-
-        {/* Selector de Pestañas Interactivas */}
+      {/* Selector de Pestañas Interactivas */}
+      <div className="flex justify-center md:justify-start">
         <div
           ref={sectionTabSlide.containerRef}
-          className="relative flex items-center gap-1 overflow-x-auto bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800 scrollbar-none no-scrollbar"
+          className="relative flex items-center gap-1 overflow-x-auto bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800 scrollbar-none no-scrollbar w-full md:w-auto"
         >
           <span
             aria-hidden="true"
@@ -1240,114 +1331,25 @@ export default function DashboardView() {
 
           {/* Gráficas Interactivas y Animadas: Donut de Estados + Barras Semanales */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
-            {/* Gráfica 1: Donut SVG Animado */}
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                  Estados · {selectedDia}
-                </h3>
-                <span className="text-[10.5px] font-mono font-bold text-slate-400 dark:text-zinc-500">
-                  {totalClasses} clases
-                </span>
-              </div>
-
-              {totalClasses > 0 ? (() => {
-                const segs = [
-                  { key: 'PUNTUAL', label: 'Puntual', val: puntual, stroke: '#10b981', dot: 'bg-emerald-500' },
-                  { key: 'TARDE', label: 'Tarde', val: tarde, stroke: '#f59e0b', dot: 'bg-amber-500' },
-                  { key: 'FALTA', label: 'Falta', val: falta, stroke: '#f43f5e', dot: 'bg-rose-500' },
-                  { key: 'SUPLENTE', label: 'Suplente', val: reemplazo, stroke: '#a855f7', dot: 'bg-purple-500' },
-                  { key: 'PENDIENTE', label: 'Pendientes', val: pendientes, stroke: '#64748b', dot: 'bg-slate-400 dark:bg-zinc-600' }
-                ];
-                const radius = 44;
-                const circ = 2 * Math.PI * radius;
-                let acc = 0;
-                const activeHover = segs.find((s) => s.key === hoveredStatus);
-                return (
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0">
-                      <svg viewBox="0 0 112 112" className="w-full h-full -rotate-90">
-                        <circle
-                          cx="56"
-                          cy="56"
-                          r={radius}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="10"
-                          className="text-slate-100 dark:text-zinc-800/80"
-                        />
-                        {segs.map((seg) => {
-                          if (seg.val <= 0) return null;
-                          const len = (seg.val / totalClasses) * circ;
-                          const offset = -acc;
-                          acc += len;
-                          const isHovered = hoveredStatus === seg.key;
-                          return (
-                            <circle
-                              key={seg.key}
-                              cx="56"
-                              cy="56"
-                              r={radius}
-                              fill="none"
-                              stroke={seg.stroke}
-                              strokeWidth={isHovered ? 13 : 10}
-                              strokeDasharray={`${Math.max(0, len - 1.5)} ${circ}`}
-                              strokeDashoffset={offset}
-                              strokeLinecap="round"
-                              onMouseEnter={() => setHoveredStatus(seg.key)}
-                              onMouseLeave={() => setHoveredStatus(null)}
-                              onClick={() => {
-                                setDocenteDiaFilter(selectedDia);
-                                setDocenteStatusFilter(seg.key);
-                                setActiveSectionTab('attendance');
-                              }}
-                              style={{
-                                transition: 'stroke-dasharray 550ms cubic-bezier(0.22,1,0.36,1), stroke-dashoffset 550ms cubic-bezier(0.22,1,0.36,1), stroke-width 180ms ease'
-                              }}
-                              className="cursor-pointer"
-                            />
-                          );
-                        })}
-                      </svg>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                        <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-none">
-                          {activeHover ? activeHover.val : `${pctAsistencia}%`}
-                        </span>
-                        <span className="text-[8.5px] font-bold uppercase text-slate-400 dark:text-zinc-500 mt-0.5 truncate max-w-[64px]">
-                          {activeHover ? activeHover.label : 'Asistencia'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex-1 flex flex-wrap gap-1.5 text-[10.5px] font-bold">
-                      {segs.map((chip) => (
-                        <button
-                          key={chip.key}
-                          type="button"
-                          onMouseEnter={() => setHoveredStatus(chip.key)}
-                          onMouseLeave={() => setHoveredStatus(null)}
-                          onClick={() => {
-                            setDocenteDiaFilter(selectedDia);
-                            setDocenteStatusFilter(chip.key);
-                            setActiveSectionTab('attendance');
-                          }}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border active:scale-95 transition-all duration-200 cursor-pointer ${
-                            hoveredStatus === chip.key
-                              ? 'bg-amber-500/15 border-amber-400 text-slate-950 dark:text-white scale-[1.03]'
-                              : 'bg-slate-50 dark:bg-zinc-900 border-slate-200/70 dark:border-zinc-800 hover:border-amber-400 text-slate-700 dark:text-zinc-300'
-                          }`}
-                        >
-                          <span className={`w-2 h-2 rounded-full ${chip.dot}`} />
-                          <span>{chip.label} ({chip.val})</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })() : (
-                <p className="text-xs text-slate-400 dark:text-zinc-500">Sin clases para {selectedDia}.</p>
-              )}
-            </div>
+            <AnimatedDonutChart
+              title={`Estados · ${selectedDia}`}
+              total={totalClasses}
+              totalLabel="clases"
+              centerValue={`${pctAsistencia}%`}
+              centerLabel="Asistencia"
+              segments={[
+                { key: 'PUNTUAL', label: 'Puntual', val: puntual, stroke: '#10b981', dot: 'bg-emerald-500' },
+                { key: 'TARDE', label: 'Tarde', val: tarde, stroke: '#f59e0b', dot: 'bg-amber-500' },
+                { key: 'FALTA', label: 'Falta', val: falta, stroke: '#f43f5e', dot: 'bg-rose-500' },
+                { key: 'SUPLENTE', label: 'Suplente', val: reemplazo, stroke: '#a855f7', dot: 'bg-purple-500' },
+                { key: 'PENDIENTE', label: 'Pendientes', val: pendientes, stroke: '#64748b', dot: 'bg-slate-400 dark:bg-zinc-600' }
+              ]}
+              onSelect={(key) => {
+                setDocenteDiaFilter(selectedDia);
+                setDocenteStatusFilter(key);
+                setActiveSectionTab('attendance');
+              }}
+            />
 
             {/* Gráfica 2: Barras Semanales Animadas (LUN–DOM) */}
             <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
@@ -1561,7 +1563,7 @@ export default function DashboardView() {
                 <div
                   key={card.id}
                   onClick={() => setDocenteStatusFilter(docenteStatusFilter === card.id ? 'TODOS' : card.id)}
-                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 ${
+                  className={`p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] ${
                     isActive
                       ? 'ring-2 ring-amber-500 bg-amber-50/80 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700'
                       : card.color === 'emerald'
@@ -1579,7 +1581,7 @@ export default function DashboardView() {
                     {card.label}
                   </span>
                   <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                    {card.count}
+                    <AnimatedNumber value={card.count} />
                   </div>
                   <span className="text-[10px] text-slate-500 dark:text-zinc-400 block mt-0.5 font-medium truncate">
                     {card.sub}
@@ -1588,6 +1590,23 @@ export default function DashboardView() {
               );
             })}
           </div>
+
+          <AnimatedDonutChart
+            title="Distribución de Asistencia"
+            total={attendanceStats.total}
+            totalLabel="sesiones"
+            centerValue={`${attendanceStats.pctAsist}%`}
+            centerLabel="Asistencia"
+            activeKey={docenteStatusFilter === 'TODOS' ? null : docenteStatusFilter}
+            onSelect={(key) => setDocenteStatusFilter((prev) => (prev === key ? 'TODOS' : key))}
+            segments={[
+              { key: 'PUNTUAL', label: 'Puntual', val: attendanceStats.puntual, stroke: '#10b981', dot: 'bg-emerald-500' },
+              { key: 'TARDE', label: 'Tarde', val: attendanceStats.tarde, stroke: '#f59e0b', dot: 'bg-amber-500' },
+              { key: 'FALTA', label: 'Falta', val: attendanceStats.falta, stroke: '#f43f5e', dot: 'bg-rose-500' },
+              { key: 'SUPLENTE', label: 'Suplente', val: attendanceStats.suplente, stroke: '#a855f7', dot: 'bg-purple-500' },
+              { key: 'PENDIENTE', label: 'Pendientes', val: Math.max(0, attendanceStats.total - attendanceStats.puntual - attendanceStats.tarde - attendanceStats.falta - attendanceStats.suplente), stroke: '#64748b', dot: 'bg-slate-400 dark:bg-zinc-600' }
+            ]}
+          />
 
           {/* Ranking Top Carreras */}
           {attendanceStats.topCarreras.length > 0 && (
@@ -1708,7 +1727,7 @@ export default function DashboardView() {
                 <div
                   key={c.id}
                   onClick={() => setTicketStatusFilter(ticketStatusFilter === c.id ? 'TODOS' : c.id)}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 ${
+                  className={`p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] ${
                     isSel
                       ? 'ring-2 ring-amber-500 bg-amber-50/80 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700'
                       : c.color === 'emerald'
@@ -1721,8 +1740,8 @@ export default function DashboardView() {
                   <span className="block text-[10px] font-bold uppercase tracking-tight text-slate-500 dark:text-zinc-400 mb-0.5">
                     {c.label}
                   </span>
-                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                    {c.count}
+                  <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                    <AnimatedNumber value={c.count} />
                   </div>
                   <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5 font-medium">
                     {c.sub}
@@ -1731,6 +1750,20 @@ export default function DashboardView() {
               );
             })}
           </div>
+
+          <AnimatedDonutChart
+            title="Estado de Préstamos"
+            total={ticketsStats.total}
+            totalLabel="préstamos"
+            centerValue={ticketsStats.activos}
+            centerLabel="Activos"
+            activeKey={ticketStatusFilter === 'TODOS' ? null : ticketStatusFilter}
+            onSelect={(key) => setTicketStatusFilter((prev) => (prev === key ? 'TODOS' : key))}
+            segments={[
+              { key: 'ACTIVOS', label: 'Activos', val: ticketsStats.activos, stroke: '#f59e0b', dot: 'bg-amber-500' },
+              { key: 'DEVUELTOS', label: 'Devueltos', val: ticketsStats.devueltos, stroke: '#10b981', dot: 'bg-emerald-500' }
+            ]}
+          />
 
           {/* Filtro por Chips de Materiales */}
           <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs space-y-3">
@@ -1885,7 +1918,7 @@ export default function DashboardView() {
                 <div
                   key={c.id}
                   onClick={() => setManualFirmaFilter(manualFirmaFilter === c.id ? 'TODOS' : c.id)}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 ${
+                  className={`p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] ${
                     isSel
                       ? 'ring-2 ring-amber-500 bg-amber-50/80 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700'
                       : c.color === 'emerald'
@@ -1898,8 +1931,8 @@ export default function DashboardView() {
                   <span className="block text-[10px] font-bold uppercase tracking-tight text-slate-500 dark:text-zinc-400 mb-0.5">
                     {c.label}
                   </span>
-                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                    {c.count}
+                  <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                    <AnimatedNumber value={c.count} />
                   </div>
                   <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5 font-medium">
                     {c.sub}
@@ -1909,25 +1942,52 @@ export default function DashboardView() {
             })}
           </div>
 
-          {/* Desglose por Motivo de Clase Extraordinaria */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200 mb-3">
-              Distribución por Motivo de Emisión
-            </h3>
-            <div className="space-y-2.5">
-              {manualSheetsStats.sortedMotivos.map(([mot, count]) => {
-                const max = manualSheetsStats.sortedMotivos[0]?.[1] || 1;
-                const pct = Math.round((count / max) * 100);
-                return (
-                  <div key={mot} className="flex items-center gap-3 text-xs">
-                    <span className="w-48 font-bold text-slate-800 dark:text-zinc-200 truncate">{mot}</span>
-                    <div className="flex-1 bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
-                      <div className="bg-purple-500 h-full rounded-full" style={{ width: `${pct}%` }} />
-                    </div>
-                    <span className="w-16 text-right font-mono font-bold text-purple-600 dark:text-purple-400">{count} hojas</span>
-                  </div>
-                );
-              })}
+          {/* Gráficas de Hojas Manuales: Donut de Firmas + Motivos Interactivos */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <AnimatedDonutChart
+              title="Estado de Firmas"
+              total={manualSheetsStats.total}
+              totalLabel="hojas"
+              centerValue={manualSheetsStats.firmadas}
+              centerLabel="Firmadas"
+              activeKey={manualFirmaFilter === 'TODOS' ? null : manualFirmaFilter}
+              onSelect={(key) => setManualFirmaFilter((prev) => (prev === key ? 'TODOS' : key))}
+              segments={[
+                { key: 'FIRMADO', label: 'Firmadas', val: manualSheetsStats.firmadas, stroke: '#10b981', dot: 'bg-emerald-500' },
+                { key: 'PENDIENTE', label: 'Pendientes', val: manualSheetsStats.pendientes, stroke: '#f59e0b', dot: 'bg-amber-500' }
+              ]}
+            />
+
+            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2.5">
+                Distribución por Motivo
+              </h3>
+              <div className="space-y-1.5">
+                {manualSheetsStats.sortedMotivos.map(([mot, count]) => {
+                  const max = manualSheetsStats.sortedMotivos[0]?.[1] || 1;
+                  const pct = Math.round((count / max) * 100);
+                  const isActiveMot = manualSearch === mot;
+                  return (
+                    <button
+                      key={mot}
+                      type="button"
+                      onClick={() => setManualSearch(isActiveMot ? '' : mot)}
+                      className={`w-full flex items-center gap-2.5 text-xs rounded-lg p-1.5 -mx-1.5 transition-all duration-200 cursor-pointer ${
+                        isActiveMot ? 'bg-purple-500/15 ring-1 ring-purple-400/50' : 'hover:bg-slate-50 dark:hover:bg-zinc-900/70'
+                      }`}
+                    >
+                      <span className="w-36 sm:w-44 text-left font-bold text-slate-800 dark:text-zinc-200 truncate">{mot}</span>
+                      <div className="flex-1 bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
+                        <div
+                          className="bg-purple-500 h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="w-12 text-right font-mono font-bold text-purple-600 dark:text-purple-400">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -1986,7 +2046,7 @@ export default function DashboardView() {
             ].map(c => (
               <div
                 key={c.id}
-                className={`p-4 rounded-2xl border transition-all shadow-xs ${
+                className={`p-3 sm:p-4 rounded-2xl border transition-all duration-200 shadow-xs hover:-translate-y-0.5 hover:shadow-md ${
                   c.color === 'emerald'
                     ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/60'
                     : c.color === 'amber'
@@ -1997,8 +2057,8 @@ export default function DashboardView() {
                 <span className="block text-[10px] font-bold uppercase tracking-tight text-slate-500 dark:text-zinc-400 mb-0.5">
                   {c.label}
                 </span>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                  {c.count}
+                <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                  <AnimatedNumber value={c.count} />
                 </div>
                 <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5 font-medium">
                   {c.sub}
@@ -2007,59 +2067,81 @@ export default function DashboardView() {
             ))}
           </div>
 
-          {/* Top Aulas Más Demandadas & Pabellón */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200 mb-2.5">
-                Top Aulas y Laboratorios Más Solicitados
+          {/* Gráficas Interactivas de Espacios: Donut + Top Aulas + Pabellones */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <AnimatedDonutChart
+              title="Estado de Reservas"
+              total={reservationsStats.total}
+              totalLabel="reservas"
+              centerValue={reservationsStats.activas}
+              centerLabel="Activas"
+              segments={[
+                { key: 'ACTIVAS', label: 'Activas', val: reservationsStats.activas, stroke: '#10b981', dot: 'bg-emerald-500' },
+                { key: 'FINALIZADAS', label: 'Finalizadas', val: reservationsStats.finalizadas, stroke: '#f59e0b', dot: 'bg-amber-500' }
+              ]}
+            />
+
+            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2.5">
+                Top Aulas Solicitadas
               </h3>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {reservationsStats.sortedRooms.map(([room, count]) => {
                   const max = reservationsStats.sortedRooms[0]?.[1] || 1;
                   const pct = Math.round((count / max) * 100);
+                  const isActiveRoom = reservaSearch === room;
                   return (
-                    <div key={room} className="flex items-center gap-3 text-xs">
-                      <span className="w-20 font-bold text-slate-800 dark:text-zinc-200 truncate">{room}</span>
+                    <button
+                      key={room}
+                      type="button"
+                      onClick={() => setReservaSearch(isActiveRoom ? '' : room)}
+                      className={`w-full flex items-center gap-2.5 text-xs rounded-lg p-1 -mx-1 transition-all duration-200 cursor-pointer ${
+                        isActiveRoom ? 'bg-sky-500/15 ring-1 ring-sky-400/50' : 'hover:bg-slate-50 dark:hover:bg-zinc-900/70'
+                      }`}
+                    >
+                      <span className="w-16 text-left font-bold text-slate-800 dark:text-zinc-200 truncate">{room}</span>
                       <div className="flex-1 bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
-                        <div className="bg-sky-500 h-full rounded-full" style={{ width: `${pct}%` }} />
+                        <div
+                          className="bg-sky-500 h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
-                      <span className="w-16 text-right font-mono font-bold text-sky-600 dark:text-sky-400">{count} res.</span>
-                    </div>
+                      <span className="w-10 text-right font-mono font-bold text-sky-600 dark:text-sky-400">{count}</span>
+                    </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200 mb-2.5">
+            <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2.5">
                 Ocupación por Pabellón
               </h3>
-              <div className="space-y-3 pt-2">
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1">
-                    <span>Pabellón A</span>
-                    <span className="font-mono">{reservationsStats.pabA} reservas</span>
-                  </div>
-                  <div className="h-2.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-amber-500 h-full rounded-full" 
-                      style={{ width: `${reservationsStats.total > 0 ? (reservationsStats.pabA / reservationsStats.total) * 100 : 0}%` }} 
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1">
-                    <span>Pabellón B</span>
-                    <span className="font-mono">{reservationsStats.pabB} reservas</span>
-                  </div>
-                  <div className="h-2.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-blue-500 h-full rounded-full" 
-                      style={{ width: `${reservationsStats.total > 0 ? (reservationsStats.pabB / reservationsStats.total) * 100 : 0}%` }} 
-                    />
-                  </div>
-                </div>
+              <div className="space-y-2 pt-1">
+                {[
+                  { key: 'A', val: reservationsStats.pabA, bar: 'bg-amber-500', ring: 'bg-amber-500/15 ring-1 ring-amber-400/50' },
+                  { key: 'B', val: reservationsStats.pabB, bar: 'bg-blue-500', ring: 'bg-blue-500/15 ring-1 ring-blue-400/50' }
+                ].map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => setReservaPabellonFilter(reservaPabellonFilter === p.key ? 'TODOS' : p.key)}
+                    className={`w-full text-left rounded-lg p-1.5 -mx-1.5 transition-all duration-200 cursor-pointer ${
+                      reservaPabellonFilter === p.key ? p.ring : 'hover:bg-slate-50 dark:hover:bg-zinc-900/70'
+                    }`}
+                  >
+                    <div className="flex justify-between text-xs font-bold mb-1">
+                      <span>Pabellón {p.key}</span>
+                      <span className="font-mono">{p.val} reservas</span>
+                    </div>
+                    <div className="h-2.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                      <div
+                        className={`${p.bar} h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]`}
+                        style={{ width: `${reservationsStats.total > 0 ? (p.val / reservationsStats.total) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </button>
+                ))}
               </div>
             </div>
           </div>
