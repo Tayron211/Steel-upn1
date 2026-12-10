@@ -1001,242 +1001,257 @@ export default function DashboardView() {
     .slice(0, 7);
 
   return (
-    <div className="space-y-4 pb-2">
-      {/* Top Banner con Identidad Institucional */}
-      <div className="bg-white dark:bg-[#0a0a0c] border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="w-2 h-2 rounded-full bg-[#FDBA30]"></span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Analítica & Cumplimiento UPN</span>
-            </div>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">Dashboard de Métricas Interactivas</h1>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-              Supervisión de cada apartado operativo de la sede en tiempo real.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 dark:text-zinc-400 hidden sm:inline">Día actual:</span>
-            <span className="px-3 py-1 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 font-mono font-black text-xs text-amber-950 dark:text-amber-300">
-              {todayDefault}
-            </span>
-          </div>
+    <div className="space-y-2.5 sm:space-y-3 pb-2">
+      {/* Cabecera compacta + Selector de Pestañas */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div className="flex items-center justify-between md:justify-start gap-2">
+          <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
+            Métricas
+          </h1>
+          <span className="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 font-mono font-black text-[10px] sm:text-[11px] text-amber-950 dark:text-amber-300">
+            {todayDefault}
+          </span>
         </div>
-      </div>
 
-      {/* Selector de Pestañas Interactivas por Apartado de la App */}
-      <div
-        ref={sectionTabSlide.containerRef}
-        className="relative flex items-center gap-1.5 overflow-x-auto bg-slate-100/90 dark:bg-zinc-900/90 p-1.5 rounded-2xl border border-slate-200/80 dark:border-zinc-800 scrollbar-none no-scrollbar"
-      >
-        <span
-          aria-hidden="true"
-          style={sectionTabSlide.pillStyle}
-          className="pointer-events-none absolute top-0 left-0 z-0 rounded-xl bg-[#FDBA30] shadow-[0_2px_12px_rgba(253,186,48,0.35)]"
-        />
-        {[
-          { id: 'resumen', label: 'Resumen Global', icon: LayoutDashboard, count: null },
-          { id: 'attendance', label: 'Control Docente', icon: GraduationCap, count: attendanceData.length },
-          { id: 'tickets', label: 'Préstamos de Material', icon: Package, count: ticketsData.length },
-          { id: 'manual-sheets', label: 'Hojas Manuales', icon: FileText, count: manualSheetsData.length },
-          { id: 'reservations', label: 'Reserva de Espacios', icon: Building2, count: reservationsData.length },
-        ].map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeSectionTab === tab.id;
-          const isFallbackBg = isActive && sectionTabSlide.pillStyle.opacity === 0;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              data-slide-active={isActive ? 'true' : undefined}
-              onClick={() => setActiveSectionTab(tab.id)}
-              className={`relative z-10 h-10 px-3.5 rounded-xl flex items-center gap-2 text-xs font-black transition-colors duration-200 active:scale-95 shrink-0 whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? isFallbackBg
-                    ? 'bg-[#FDBA30] text-slate-950 shadow-[0_2px_12px_rgba(253,186,48,0.35)]'
-                    : 'text-slate-950'
-                  : 'text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white'
-              }`}
-            >
-              <Icon className={`w-4 h-4 stroke-[2.4] ${isActive ? 'text-slate-950' : 'text-slate-500 dark:text-zinc-400'}`} />
-              <span>{tab.label}</span>
-              {tab.count !== null && (
-                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+        {/* Selector de Pestañas Interactivas */}
+        <div
+          ref={sectionTabSlide.containerRef}
+          className="relative flex items-center gap-1 overflow-x-auto bg-slate-100/90 dark:bg-zinc-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800 scrollbar-none no-scrollbar"
+        >
+          <span
+            aria-hidden="true"
+            style={sectionTabSlide.pillStyle}
+            className="pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-[#FDBA30] shadow-[0_2px_10px_rgba(253,186,48,0.35)]"
+          />
+          {[
+            { id: 'resumen', label: 'Resumen', icon: LayoutDashboard, count: null },
+            { id: 'attendance', label: 'Docentes', icon: GraduationCap, count: attendanceData.length },
+            { id: 'tickets', label: 'Préstamos', icon: Package, count: ticketsData.length },
+            { id: 'manual-sheets', label: 'Hojas', icon: FileText, count: manualSheetsData.length },
+            { id: 'reservations', label: 'Espacios', icon: Building2, count: reservationsData.length },
+          ].map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeSectionTab === tab.id;
+            const isFallbackBg = isActive && sectionTabSlide.pillStyle.opacity === 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-slide-active={isActive ? 'true' : undefined}
+                onClick={() => setActiveSectionTab(tab.id)}
+                className={`relative z-10 h-8 px-2.5 sm:px-3 rounded-lg flex items-center gap-1.5 text-[11px] font-black transition-colors duration-200 active:scale-95 shrink-0 whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'bg-black/15 text-slate-950'
-                    : 'bg-white/80 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400'
-                }`}>
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                    ? isFallbackBg
+                      ? 'bg-[#FDBA30] text-slate-950 shadow-[0_2px_10px_rgba(253,186,48,0.35)]'
+                      : 'text-slate-950'
+                    : 'text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 stroke-[2.4] ${isActive ? 'text-slate-950' : 'text-slate-500 dark:text-zinc-400'}`} />
+                <span>{tab.label}</span>
+                {tab.count !== null && (
+                  <span className={`text-[9.5px] font-black px-1.5 py-0.5 rounded-full leading-none ${
+                    isActive
+                      ? 'bg-black/15 text-slate-950'
+                      : 'bg-white/80 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400'
+                  }`}>
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* ======================================================== */}
       {/* PESTAÑA 1: RESUMEN GLOBAL                                */}
       {/* ======================================================== */}
       {activeSectionTab === 'resumen' && (
-        <div key="resumen" className={`space-y-4 ${sectionAnimClass}`}>
-          {/* Selector de día para el resumen diario */}
-          <div className="flex items-center justify-between flex-wrap gap-2 bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-3 shadow-xs">
-            <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">
-              Ver estadísticas del día:
-            </span>
-            <div className="grid grid-cols-7 gap-1 bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl w-full sm:w-auto">
-              {['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'].map((d) => {
-                const isSelected = selectedDia === d;
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setSelectedDia(d)}
-                    className={`px-2 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 text-center flex items-center justify-center active:scale-95 ${
-                      isSelected
-                        ? 'bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-xs font-black'
-                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {d === 'MIERCOLES' ? 'MIÉ' : d === 'SABADO' ? 'SÁB' : d === 'DOMINGO' ? 'DOM' : d.slice(0, 3)}
-                  </button>
-                );
-              })}
-            </div>
+        <div key="resumen" className={`space-y-2.5 sm:space-y-3 ${sectionAnimClass}`}>
+          {/* Selector de día compacto en 1 fila */}
+          <div className="grid grid-cols-7 gap-1 bg-slate-100/90 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200/80 dark:border-zinc-800">
+            {['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'].map((d) => {
+              const isSelected = selectedDia === d;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setSelectedDia(d)}
+                  className={`py-1.5 text-[11px] font-bold rounded-lg transition-all duration-200 text-center flex items-center justify-center active:scale-95 cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#FDBA30] text-slate-950 shadow-xs font-black'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {d === 'MIERCOLES' ? 'MIÉ' : d === 'SABADO' ? 'SÁB' : d === 'DOMINGO' ? 'DOM' : d.slice(0, 3)}
+                </button>
+              );
+            })}
           </div>
 
-          {/* KPI Cards Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* KPI Cards Grid (Compacto e Interactivo) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
             {/* % Asistencia */}
-            <div 
-              onClick={() => setActiveSectionTab('attendance')}
-              className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-xs cursor-pointer hover:border-amber-400 transition group"
+            <button
+              type="button"
+              onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('TODOS'); setActiveSectionTab('attendance'); }}
+              className="text-left bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-amber-400 active:scale-[0.98] transition group"
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-tight">
-                  % ASISTENCIA DOCENTE
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-tight">
+                  Asistencia
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-500 transition" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-                {pctAsistencia}%
+              <div className="flex items-baseline justify-between gap-1">
+                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{pctAsistencia}%</span>
+                <span className="text-[10px] text-slate-500 dark:text-zinc-400 font-semibold">{totalAsistieron}/{totalClasses}</span>
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 block font-medium">
-                {totalAsistieron} de {totalClasses} sesiones ({selectedDia})
-              </span>
-            </div>
+            </button>
 
             {/* Puntuales */}
-            <div 
-              onClick={() => { setActiveSectionTab('attendance'); setDocenteStatusFilter('PUNTUAL'); }}
-              className="bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl p-4 shadow-xs cursor-pointer hover:border-emerald-500 transition group"
+            <button
+              type="button"
+              onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('PUNTUAL'); setActiveSectionTab('attendance'); }}
+              className="text-left bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-emerald-500 active:scale-[0.98] transition group"
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="block text-[10px] font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-tight">
-                  PUNTUALES
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-tight">
+                  Puntuales
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-emerald-900 dark:text-emerald-300">
-                {puntual}
+              <div className="flex items-baseline justify-between gap-1">
+                <span className="text-xl sm:text-2xl font-black text-emerald-900 dark:text-emerald-300">{puntual}</span>
+                <span className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80 font-semibold">A tiempo</span>
               </div>
-              <span className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5 block font-medium">
-                A tiempo al inicio de clase
-              </span>
-            </div>
+            </button>
 
-            {/* Incidencias */}
-            <div 
-              onClick={() => { setActiveSectionTab('attendance'); setDocenteStatusFilter('TARDE'); }}
-              className="bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl p-4 shadow-xs cursor-pointer hover:border-amber-500 transition group"
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="block text-[10px] font-bold text-amber-800 dark:text-amber-400 uppercase tracking-tight">
-                  TARDE / FALTA
+            {/* Tarde / Falta */}
+            <div className="bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-[10px] font-bold text-amber-800 dark:text-amber-400 uppercase tracking-tight">
+                  Tarde / Falta
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-amber-600 group-hover:scale-110 transition" />
+                <span className="text-[10px] text-amber-700/80 dark:text-amber-400/80 font-semibold">{reemplazo} supl.</span>
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white flex items-baseline gap-1.5">
-                <span className="text-amber-700 dark:text-amber-400">{tarde}</span>
-                <span className="text-slate-300 dark:text-zinc-600 font-normal">/</span>
-                <span className="text-rose-600 dark:text-rose-400">{falta}</span>
+              <div className="flex items-baseline gap-1.5 text-xl sm:text-2xl font-black">
+                <button
+                  type="button"
+                  onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('TARDE'); setActiveSectionTab('attendance'); }}
+                  className="text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                  title="Ver docentes tarde"
+                >
+                  {tarde}
+                </button>
+                <span className="text-slate-300 dark:text-zinc-600 font-normal text-base">/</span>
+                <button
+                  type="button"
+                  onClick={() => { setDocenteDiaFilter(selectedDia); setDocenteStatusFilter('FALTA'); setActiveSectionTab('attendance'); }}
+                  className="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                  title="Ver faltas"
+                >
+                  {falta}
+                </button>
               </div>
-              <span className="text-[11px] text-amber-800/80 dark:text-amber-400/80 mt-0.5 block font-medium">
-                {reemplazo} con docente suplente
-              </span>
             </div>
 
-            {/* Préstamos de Material */}
-            <div 
+            {/* Préstamos */}
+            <button
+              type="button"
               onClick={() => setActiveSectionTab('tickets')}
-              className="bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl p-4 shadow-xs cursor-pointer hover:border-amber-500 transition group"
+              className="text-left bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 sm:p-3.5 shadow-xs cursor-pointer hover:border-amber-500 active:scale-[0.98] transition group"
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="block text-[10px] font-bold text-amber-900 dark:text-amber-400 uppercase tracking-tight">
-                  PRÉSTAMOS DE MATERIAL
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-[10px] font-bold text-amber-900 dark:text-amber-400 uppercase tracking-tight">
+                  Préstamos
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-amber-600 group-hover:scale-110 transition" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-amber-950 dark:text-amber-300">
-                {ticketsPendientes + ticketsEnProceso} <span className="text-xs font-semibold text-amber-800/80 dark:text-amber-400/80">activos</span>
+              <div className="flex items-baseline justify-between gap-1">
+                <span className="text-xl sm:text-2xl font-black text-amber-950 dark:text-amber-300">
+                  {ticketsPendientes + ticketsEnProceso}
+                </span>
+                <span className="text-[10px] text-amber-800/80 dark:text-amber-400/80 font-semibold">
+                  {ticketsAtendidos} arch.
+                </span>
               </div>
-              <span className="text-[11px] text-amber-800/80 dark:text-amber-400/80 mt-0.5 block font-medium">
-                {ticketsAtendidos} devueltos y archivados
-              </span>
-            </div>
+            </button>
           </div>
 
-          {/* Progress Breakdown Bar */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-0.5">
-              Distribución de Estados del Día ({selectedDia})
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mb-3.5">
-              Composición de los {totalClasses} bloques de clase programados en la sede.
-            </p>
+          {/* Progress Breakdown Bar Interactivo */}
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                Estados · {selectedDia}
+              </h3>
+              <span className="text-[10.5px] font-mono font-bold text-slate-400 dark:text-zinc-500">
+                {totalClasses} clases
+              </span>
+            </div>
 
             {totalClasses > 0 ? (
               <div>
-                <div className="h-3 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-800">
-                  <div style={{ width: `${(puntual / totalClasses) * 100}%` }} className="bg-emerald-500" title={`Puntual: ${puntual}`} />
-                  <div style={{ width: `${(tarde / totalClasses) * 100}%` }} className="bg-amber-500" title={`Tarde: ${tarde}`} />
-                  <div style={{ width: `${(reemplazo / totalClasses) * 100}%` }} className="bg-purple-500" title={`Suplente: ${reemplazo}`} />
-                  <div style={{ width: `${(falta / totalClasses) * 100}%` }} className="bg-rose-500" title={`Falta: ${falta}`} />
-                  <div style={{ width: `${(pendientes / totalClasses) * 100}%` }} className="bg-slate-300 dark:bg-zinc-700" title={`Pendientes: ${pendientes}`} />
+                <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-800">
+                  {[
+                    { key: 'PUNTUAL', val: puntual, cls: 'bg-emerald-500', title: `Puntual: ${puntual}` },
+                    { key: 'TARDE', val: tarde, cls: 'bg-amber-500', title: `Tarde: ${tarde}` },
+                    { key: 'SUPLENTE', val: reemplazo, cls: 'bg-purple-500', title: `Suplente: ${reemplazo}` },
+                    { key: 'FALTA', val: falta, cls: 'bg-rose-500', title: `Falta: ${falta}` },
+                    { key: 'PENDIENTE', val: pendientes, cls: 'bg-slate-300 dark:bg-zinc-700', title: `Pendientes: ${pendientes}` }
+                  ].map((seg) =>
+                    seg.val > 0 ? (
+                      <button
+                        key={seg.key}
+                        type="button"
+                        onClick={() => {
+                          setDocenteDiaFilter(selectedDia);
+                          setDocenteStatusFilter(seg.key);
+                          setActiveSectionTab('attendance');
+                        }}
+                        style={{ width: `${(seg.val / totalClasses) * 100}%` }}
+                        className={`${seg.cls} h-full hover:opacity-85 transition cursor-pointer`}
+                        title={seg.title}
+                      />
+                    ) : null
+                  )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold mt-3.5">
-                  <span className="flex items-center gap-1.5 text-slate-700 dark:text-zinc-300">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Puntual ({puntual})
-                  </span>
-                  <span className="flex items-center gap-1.5 text-slate-700 dark:text-zinc-300">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Tarde ({tarde})
-                  </span>
-                  <span className="flex items-center gap-1.5 text-slate-700 dark:text-zinc-300">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Falta ({falta})
-                  </span>
-                  <span className="flex items-center gap-1.5 text-slate-700 dark:text-zinc-300">
-                    <span className="w-2.5 h-2.5 rounded-full bg-purple-500"></span> Suplente ({reemplazo})
-                  </span>
-                  <span className="flex items-center gap-1.5 text-slate-500 dark:text-zinc-400">
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700"></span> Pendientes ({pendientes})
-                  </span>
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] font-bold mt-2.5">
+                  {[
+                    { key: 'PUNTUAL', label: 'Puntual', val: puntual, dot: 'bg-emerald-500' },
+                    { key: 'TARDE', label: 'Tarde', val: tarde, dot: 'bg-amber-500' },
+                    { key: 'FALTA', label: 'Falta', val: falta, dot: 'bg-rose-500' },
+                    { key: 'SUPLENTE', label: 'Suplente', val: reemplazo, dot: 'bg-purple-500' },
+                    { key: 'PENDIENTE', label: 'Pendientes', val: pendientes, dot: 'bg-slate-300 dark:bg-zinc-700' }
+                  ].map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      onClick={() => {
+                        setDocenteDiaFilter(selectedDia);
+                        setDocenteStatusFilter(chip.key);
+                        setActiveSectionTab('attendance');
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 hover:border-amber-400 text-slate-700 dark:text-zinc-300 active:scale-95 transition cursor-pointer"
+                    >
+                      <span className={`w-2 h-2 rounded-full ${chip.dot}`} />
+                      <span>{chip.label} ({chip.val})</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-slate-400 dark:text-zinc-500">No hay clases registradas para este día.</p>
+              <p className="text-xs text-slate-400 dark:text-zinc-500">Sin clases para {selectedDia}.</p>
             )}
           </div>
 
           {/* Top Requerimientos y Materiales */}
-          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-0.5">
-              Top Requerimientos y Préstamos en Aula
+          <div className="bg-white dark:bg-[#0c0c0f] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-xs">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-2.5">
+              Top Requerimientos
             </h3>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mb-4">
-              Frecuencia de materiales (plumones, motas), cables HDMI, periféricos y asistencia en Sede Comas.
-            </p>
 
             <div className="space-y-3">
               {sortedCategories.map(([catName, count], idx) => {
