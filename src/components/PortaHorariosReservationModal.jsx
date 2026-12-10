@@ -934,12 +934,16 @@ export default function PortaHorariosReservationModal({
   };
 
   const modalFade = useFadeModal(isOpen, onClose, 220, { isModal: true });
+  const subModalFade = useFadeModal(subModalOpen, () => setSubModalOpen(false), 220, { isModal: true });
+  const datePopoverFade = useFadeModal(datePopoverOpen, () => setDatePopoverOpen(false), 160);
+  const roomDropdownFade = useFadeModal(roomDropdownOpen, () => setRoomDropdownOpen(false), 160);
+  const ctxMenuFade = useFadeModal(ctxMenu, () => setCtxMenu(null), 160);
 
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        if (subModalOpen) setSubModalOpen(false);
+        if (subModalOpen) subModalFade.requestClose();
         else if (ctxMenu) setCtxMenu(null);
         else if (!embedded) modalFade.requestClose();
       }
@@ -1036,7 +1040,7 @@ export default function PortaHorariosReservationModal({
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
 
-                {datePopoverOpen && (() => {
+                {datePopoverFade.shouldRender && (() => {
                   const firstDay = new Date(calMonth.year, calMonth.month, 1);
                   const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
                   const daysInMonth = new Date(calMonth.year, calMonth.month + 1, 0).getDate();
@@ -1048,7 +1052,7 @@ export default function PortaHorariosReservationModal({
                     cells.push({ day: d, iso });
                   }
                   return (
-                    <div className="absolute left-0 top-full mt-1.5 z-50 bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl p-2.5 w-64 space-y-2">
+                    <div className={`absolute left-0 top-full mt-1.5 z-50 bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl p-2.5 w-64 space-y-2 ${datePopoverFade.dropdownClass}`}>
                       <div className="flex items-center justify-between">
                         <button
                           type="button"
@@ -1175,8 +1179,8 @@ export default function PortaHorariosReservationModal({
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               </button>
 
-              {roomDropdownOpen && (
-                <div className="absolute left-0 top-full mt-1.5 w-[340px] max-w-[90vw] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 overflow-hidden max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-zinc-800/70 p-1 space-y-0.5">
+              {roomDropdownFade.shouldRender && (
+                <div className={`absolute left-0 top-full mt-1.5 w-[340px] max-w-[90vw] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 overflow-hidden max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-zinc-800/70 p-1 space-y-0.5 ${roomDropdownFade.dropdownClass}`}>
                   {filteredRooms.map((rm) => {
                     const active = rm.abrv === currentRoom.abrv;
                     return (
@@ -1753,22 +1757,25 @@ export default function PortaHorariosReservationModal({
 
   const overlays = (
     <>
-      {ctxMenu && (
+      {ctxMenuFade.shouldRender && (() => {
+        const activeCtx = ctxMenuFade.cachedData || ctxMenu;
+        if (!activeCtx) return null;
+        return (
         <div
-          style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          style={{ left: activeCtx.x, top: activeCtx.y }}
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          className="fixed z-[10001] w-56 bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl overflow-hidden text-xs"
+          className={`fixed z-[10001] w-56 bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl overflow-hidden text-xs ${ctxMenuFade.dropdownClass}`}
         >
           <div className="px-3 py-2 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between bg-slate-50 dark:bg-zinc-900">
             <span className="font-black text-slate-800 dark:text-white">
-              {ctxMenu.roomCode} · {ctxMenu.res.hora_inicio}–{ctxMenu.res.hora_fin}
+              {activeCtx.roomCode} · {activeCtx.res.hora_inicio}–{activeCtx.res.hora_fin}
             </span>
-            {ctxMenu.res.id && (
+            {activeCtx.res.id && (
               <button
                 type="button"
-                disabled={deletingId === ctxMenu.res.id}
-                onClick={() => handleDeleteReserva(ctxMenu.res)}
+                disabled={deletingId === activeCtx.res.id}
+                onClick={() => handleDeleteReserva(activeCtx.res)}
                 className="p-1 rounded text-rose-600 hover:bg-rose-500/10 cursor-pointer"
                 title="Eliminar reserva"
               >
@@ -1779,7 +1786,7 @@ export default function PortaHorariosReservationModal({
           <button
             type="button"
             onClick={() => {
-              copyEntriesAsTable([{ res: ctxMenu.res, roomCode: ctxMenu.roomCode, dayLabel: ctxMenu.dayCol.header }]);
+              copyEntriesAsTable([{ res: activeCtx.res, roomCode: activeCtx.roomCode, dayLabel: activeCtx.dayCol.header }]);
               setCtxMenu(null);
             }}
             className="w-full px-3 py-2.5 text-left font-bold text-slate-700 dark:text-zinc-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 flex items-center gap-2 cursor-pointer"
@@ -1788,18 +1795,19 @@ export default function PortaHorariosReservationModal({
             <span>Copiar para enviar por Correo</span>
           </button>
         </div>
-      )}
+        );
+      })()}
 
       {/* Sub-Modal: Confirmar / Llenar Datos de la Reserva desde la Celda del Portahorarios */}
-      {subModalOpen && (
+      {subModalFade.shouldRender && (
         <div
-          className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4"
-          onClick={() => !submitting && setSubModalOpen(false)}
+          className={`fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4 ${subModalFade.backdropClass}`}
+          onClick={() => !submitting && subModalFade.requestClose()}
         >
           <form
             onSubmit={handleSaveSubReservation}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#14161c] rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-zinc-700 overflow-hidden flex flex-col max-h-[90vh]"
+            className={`bg-white dark:bg-[#14161c] rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-zinc-700 overflow-hidden flex flex-col max-h-[90vh] ${subModalFade.modalClass}`}
           >
             <div className="px-4 py-3 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1810,7 +1818,7 @@ export default function PortaHorariosReservationModal({
               </div>
               <button
                 type="button"
-                onClick={() => !submitting && setSubModalOpen(false)}
+                onClick={() => !submitting && subModalFade.requestClose()}
                 className="w-7 h-7 rounded-lg border border-slate-200 dark:border-zinc-700 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -1986,10 +1994,10 @@ export default function PortaHorariosReservationModal({
             </div>
 
             <div className="px-4 py-3 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-end gap-2 bg-slate-50/70 dark:bg-zinc-900/50">
-              <button
+                <button
                 type="button"
                 disabled={submitting}
-                onClick={() => setSubModalOpen(false)}
+                onClick={() => subModalFade.requestClose()}
                 className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
               >
                 Cancelar
