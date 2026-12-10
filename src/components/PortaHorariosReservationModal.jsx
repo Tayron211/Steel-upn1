@@ -1880,6 +1880,7 @@ export default function PortaHorariosReservationModal({
                     value={subForm.inicio}
                     onChange={(val) => setSubForm((p) => ({ ...p, inicio: val }))}
                     options={TIME_OPTIONS}
+                    placeholder="Hora Inicio"
                   />
                 </div>
                 <div>
@@ -1888,6 +1889,7 @@ export default function PortaHorariosReservationModal({
                     value={subForm.final}
                     onChange={(val) => setSubForm((p) => ({ ...p, final: val }))}
                     options={TIME_OPTIONS}
+                    placeholder="Hora Fin"
                   />
                 </div>
               </div>
@@ -1965,7 +1967,11 @@ export default function PortaHorariosReservationModal({
                     <CustomSelect
                       value={subForm.usuario}
                       onChange={(val) => setSubForm((p) => ({ ...p, usuario: val }))}
-                      options={asistentes.map((a) => a.toUpperCase())}
+                      placeholder="Responsable / Asistente"
+                      options={Array.from(new Set([
+                        ...(subForm.usuario ? [subForm.usuario.toUpperCase()] : []),
+                        ...asistentes.map((a) => a.toUpperCase())
+                      ]))}
                     />
                   ) : (
                     <div className="h-10 px-3 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex items-center text-xs font-bold text-slate-700 dark:text-zinc-300">
@@ -1978,6 +1984,7 @@ export default function PortaHorariosReservationModal({
                   <CustomSelect
                     value={subForm.prioridad}
                     onChange={(val) => setSubForm((p) => ({ ...p, prioridad: val }))}
+                    placeholder="Prioridad"
                     options={[
                       { value: 'NORMAL', label: 'Normal' },
                       { value: 'IMPORTANTE', label: 'Importante / Evento' }
