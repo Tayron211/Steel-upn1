@@ -985,6 +985,22 @@ export default function DashboardView() {
     return { total, activas, finalizadas, sortedRooms, pabA, pabB };
   }, [reservationsData]);
 
+  const weeklySummary = useMemo(() => {
+    const days = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
+    const map = Object.fromEntries(days.map((d) => [d, { dia: d, total: 0, attended: 0 }]));
+    attendanceData.forEach((c) => {
+      const d = (c.dia || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      if (!map[d]) return;
+      map[d].total++;
+      const asis = (c.asistencia || '').toUpperCase();
+      if (asis === 'SI' || asis.includes('REEMPLAZO')) map[d].attended++;
+    });
+    return days.map((d) => ({
+      ...map[d],
+      short: d === 'MIERCOLES' ? 'MIÉ' : d === 'SABADO' ? 'SÁB' : d === 'DOMINGO' ? 'DOM' : d.slice(0, 3)
+    }));
+  }, [attendanceData]);
+
   if (loading && !stats) {
     return (
       <div className="text-center py-20 bg-white dark:bg-[#0c0c0f] rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-xs animate-fade-in">
@@ -1024,22 +1040,6 @@ export default function DashboardView() {
   } = currentStats;
 
   const totalAsistieron = puntual + tarde + reemplazo;
-
-  const weeklySummary = useMemo(() => {
-    const days = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
-    const map = Object.fromEntries(days.map((d) => [d, { dia: d, total: 0, attended: 0 }]));
-    attendanceData.forEach((c) => {
-      const d = (c.dia || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-      if (!map[d]) return;
-      map[d].total++;
-      const asis = (c.asistencia || '').toUpperCase();
-      if (asis === 'SI' || asis.includes('REEMPLAZO')) map[d].attended++;
-    });
-    return days.map((d) => ({
-      ...map[d],
-      short: d === 'MIERCOLES' ? 'MIÉ' : d === 'SABADO' ? 'SÁB' : d === 'DOMINGO' ? 'DOM' : d.slice(0, 3)
-    }));
-  }, [attendanceData]);
 
   const sortedCategories = Object.entries(categoryCounts || {})
     .sort((a, b) => b[1] - a[1])
