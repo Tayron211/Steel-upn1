@@ -3782,6 +3782,9 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
         onReservationDeleted={async () => {
           await loadReservations();
         }}
+        onReservationsSynced={async () => {
+          await loadReservations();
+        }}
       />
 
       {/* VENTANA MODAL PARA CAMBIAR HORA MANUALMENTE AL MANTENER PRESIONADO 'TARDE' (100% VENTANA CENTRADA) */}

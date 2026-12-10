@@ -223,7 +223,8 @@ export default function PortaHorariosReservationModal({
   initialRoom = null,
   initialDate = null,
   onReservationCreated = null,
-  onReservationDeleted = null
+  onReservationDeleted = null,
+  onReservationsSynced = null
 }) {
   const todayIso = useMemo(() => getTodayLimaIso(), []);
   const [selectedDate, setSelectedDate] = useState(() => initialDate || todayIso);
@@ -257,10 +258,19 @@ export default function PortaHorariosReservationModal({
     setTimeout(() => setPortaToast(''), 3200);
   };
 
-  // Fallback local schedule classes if parent didn't pass full week schedule
+  // Fallback local schedule classes + auto-pull reservations from shared OneDrive Excel (CONTROL DOCENTE - TEST.xlsx)
   const [fetchedClasses, setFetchedClasses] = useState([]);
   useEffect(() => {
     if (!isOpen) return;
+    fetch('/api/reservations/pull', { method: 'POST' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json && json.success && onReservationsSynced) {
+          onReservationsSynced();
+        }
+      })
+      .catch(() => {});
+
     if (allScheduleClasses && allScheduleClasses.length > 0) return;
     fetch('/api/attendance')
       .then((r) => r.json())
