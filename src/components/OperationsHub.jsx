@@ -195,7 +195,7 @@ export default function OperationsHub({
                   : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
-              <Layers className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <Layers className={`w-3.5 h-3.5 shrink-0 ${resViewMode === 'RESERVAS' ? 'text-slate-950' : 'text-amber-500'}`} />
               <span>Lista ({resCounts.lista})</span>
             </button>
             <button
