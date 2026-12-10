@@ -41,7 +41,7 @@ export default function OperationsHub({
   const subTabSlide = useSlidingIndicator(subTab);
   const [resViewMode, setResViewMode] = useState('PORTA');
   const [resCounts, setResCounts] = useState({ lista: 0, libres: 0 });
-  const resViewModeSlide = useSlidingIndicator(resViewMode, subTab === 'reservations');
+  const resViewModeSlide = useSlidingIndicator(resViewMode, [subTab, resCounts.lista, resCounts.libres]);
   const handleCountsChange = useCallback((counts) => {
     setResCounts(counts);
   }, []);
