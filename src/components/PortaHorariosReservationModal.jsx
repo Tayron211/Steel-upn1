@@ -332,7 +332,10 @@ export default function PortaHorariosReservationModal({
     schedulePool.forEach((c) => {
       const k = normalizeAula(c.aula);
       if (!k) return;
-      const { startStr, endStr, startMins, endMins } = extractTimeRange(c.inicio || c.hora_inicio, c.final || c.hora_fin);
+      const { startStr, endStr, startMins, endMins } = extractTimeRange(
+        c.horaInicioProg || c.inicio || c.hora_inicio,
+        c.horaFinalProg || c.final || c.hora_fin
+      );
       if (startMins === null || endMins === null) return;
       if (!classByRoom.has(k)) classByRoom.set(k, []);
       classByRoom.get(k).push({
@@ -382,6 +385,7 @@ export default function PortaHorariosReservationModal({
       const resList = resByRoom.get(norm) || [];
 
       let conflictosSemana = 0;
+      const classConflictDates = clsList.map(() => ({}));
       const annotatedRes = resList.map((res, idx) => {
         const dt = new Date(res.fecha_norm + 'T12:00:00');
         const resDiaNorm = normalizeDay(DAYS_OF_WEEK[dt.getDay()]);
@@ -390,31 +394,45 @@ export default function PortaHorariosReservationModal({
         );
         const overlappingPresencial = overlappingClasses.filter((c) => !c.isRemota);
         const overlappingRemota = overlappingClasses.filter((c) => c.isRemota);
-        const overlappingOtherRes = resList.some(
+        const overlappingOtherRes = resList.filter(
           (other, oIdx) => oIdx !== idx && other.fecha_norm === res.fecha_norm && other.startMins < res.endMins && other.endMins > res.startMins
         );
 
         let overlap_status = '';
-        if (overlappingOtherRes) {
+        let overlap_note = '';
+        if (overlappingOtherRes.length > 0) {
           overlap_status = 'doble_reserva';
+          overlap_note = `Doble reserva con ${overlappingOtherRes[0].titulo} (${overlappingOtherRes[0].hora_inicio}-${overlappingOtherRes[0].hora_fin})`;
           conflictosSemana++;
         } else if (overlappingPresencial.length > 0) {
           overlap_status = 'conflicto';
+          overlap_note = `Cruce con clase ${overlappingPresencial[0].curso || ''} (${overlappingPresencial[0].hora_inicio}-${overlappingPresencial[0].hora_fin})`;
           conflictosSemana++;
+          clsList.forEach((c, cIdx) => {
+            if (c.dia_norm === resDiaNorm && !c.isRemota && c.startMins < res.endMins && c.endMins > res.startMins) {
+              classConflictDates[cIdx][res.fecha_norm] = true;
+            }
+          });
         } else if (overlappingRemota.length > 0) {
           overlap_status = 'remota_ok';
+          overlap_note = `Coincide con clase remota (${overlappingRemota[0].curso || 'REMOTA'})`;
         }
-        return { ...res, overlap_status };
+        return { ...res, overlap_status, overlap_note };
       });
 
-      const clasesTarget = clsList.filter((c) => c.dia_norm === targetDayNorm).length;
+      const annotatedClasses = clsList.map((c, cIdx) => ({
+        ...c,
+        conflict_dates: classConflictDates[cIdx]
+      }));
+
+      const clasesTarget = annotatedClasses.filter((c) => c.dia_norm === targetDayNorm).length;
       const reservasTarget = annotatedRes.filter((r) => r.fecha_norm === targetDateIso).length;
 
       return {
         ...rm,
         abrv: code,
         floorKey: getRoomFloorKey(rm),
-        classes: clsList,
+        classes: annotatedClasses,
         reservations: annotatedRes,
         clasesTarget,
         reservasTarget,
@@ -1396,11 +1414,15 @@ export default function PortaHorariosReservationModal({
                                 {items.map((entry, idx) => {
                                   if (entry.kind === 'CLASE') {
                                     const cls = entry.data;
+                                    const hasConflict = Boolean(cls.conflict_dates && cls.conflict_dates[dayCol.date]);
                                     return (
                                       <div
                                         key={`cls-${idx}`}
+                                        title={hasConflict ? '⚠ Cruce con reserva en este bloque' : undefined}
                                         className={`text-[8px] leading-[1.2] text-[#0F172A] text-center break-words ${
-                                          cls.isRemota
+                                          hasConflict
+                                            ? 'bg-[#FEF2F2] border border-[#DC2626] rounded px-1 py-0.5'
+                                            : cls.isRemota
                                             ? 'bg-[#F1F5F9] border border-dashed border-[#64748B] rounded px-1 py-0.5'
                                             : ''
                                         }`}
@@ -1426,7 +1448,7 @@ export default function PortaHorariosReservationModal({
                                     <div
                                       key={`res-${res.id || idx}`}
                                       onClick={(ev) => handleReservaClick(ev, res, dayCol)}
-                                      title={selectionMode ? 'Clic para seleccionar' : 'Clic para copiar o eliminar'}
+                                      title={res.overlap_note || (selectionMode ? 'Clic para seleccionar' : 'Clic para copiar o eliminar')}
                                       className={`rounded px-1 py-0.5 border border-l-[2.5px] text-[7.5px] leading-[1.18] text-[#111827] text-left cursor-pointer transition ${st.box} ${
                                         isSelected ? 'ring-2 ring-amber-500 shadow-sm' : ''
                                       }`}
