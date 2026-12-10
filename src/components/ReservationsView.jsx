@@ -40,7 +40,7 @@ import PortaHorariosReservationModal from './PortaHorariosReservationModal';
 import { useFadeModal } from '../utils/useFadeModal';
 import { useSlidingIndicator } from '../utils/useSlidingIndicator';
 import { useAssistants } from '../utils/assistants';
-import { getLoggedAssistantName, isAdmin } from '../utils/auth';
+import { getLoggedAssistantName, isAdmin, getAuthUser, getUserAssignments } from '../utils/auth';
 
 import { CAMPUS_ROOMS } from '../utils/campusRooms';
 const CAMPUS_ROOMS_CATALOG = CAMPUS_ROOMS;
@@ -305,10 +305,31 @@ export default function ReservationsView({ initialOpenTrigger = null, onConsumeT
   // Vista: 'PORTA' (Porta Horarios 2.0 principal) | 'RESERVAS' (Lista general) | 'FREE_ROOMS' (Aulas libres)
   const [viewMode, setViewMode] = useState('PORTA');
 
-  // Filtros
+  // Filtros - Prioriza los pisos y pabellón asignados al asistente
   const [search, setSearch] = useState('');
-  const [selectedPabellon, setSelectedPabellon] = useState(''); // '' | 'A' | 'B'
-  const [selectedPisos, setSelectedPisos] = useState([]); // Array selección múltiple
+  const [selectedPabellon, setSelectedPabellon] = useState(() => {
+    const u = getAuthUser();
+    const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
+    return ass?.pabellon !== undefined ? ass.pabellon : (u?.assignedPabellon || '');
+  });
+  const [selectedPisos, setSelectedPisos] = useState(() => {
+    const u = getAuthUser();
+    const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
+    return (ass?.pisos && ass.pisos.length > 0) ? ass.pisos : (u?.assignedPisos || []);
+  });
+
+  useEffect(() => {
+    const handleAssignmentUpdate = () => {
+      const u = getAuthUser();
+      const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
+      const pab = ass?.pabellon !== undefined ? ass.pabellon : (u?.assignedPabellon || '');
+      const pis = (ass?.pisos && ass.pisos.length > 0) ? ass.pisos : (u?.assignedPisos || []);
+      setSelectedPabellon(pab);
+      setSelectedPisos(pis);
+    };
+    window.addEventListener('steel:assignments-updated', handleAssignmentUpdate);
+    return () => window.removeEventListener('steel:assignments-updated', handleAssignmentUpdate);
+  }, []);
   const [selectedDayOffset, setSelectedDayOffset] = useState(null); // null = Todas las fechas, 0 = Hoy, 1 = Mañana, 2..13 = Próximos días
   const [selectedHoraBlock, setSelectedHoraBlock] = useState(() => getCurrentHourBlock()); // '' = Todo el día, o '07:30', etc.
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
