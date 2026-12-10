@@ -1,32 +1,20 @@
 {
-  "version": "1.0.147",
-  "versionCode": 148,
+  "version": "1.0.148",
+  "versionCode": 149,
   "releaseDate": "2026-12-10",
-  "notes": "Dashboard interactivo y animado en móvil/escritorio y optimización global 120FPS.",
+  "notes": "Rediseño compacto del dashboard y gráficos interactivos en los 5 apartados.",
   "features": [
     {
       "title": "Nueva Funcionalidad",
-      "desc": "Mostrar observaciones en faltas y tardanzas del Dashboard y contar faltas especiales."
-    },
-    {
-      "title": "Optimización",
-      "desc": "Blindaje 24/7 con retry Graph, cola dirty_sheets y pull cada 15s con minimo consumo D1."
-    },
-    {
-      "title": "Actualización y Mejora",
-      "desc": "Release: publicar v1.0.142 (Build 143)."
+      "desc": "Resumen, Docentes, Préstamos, Hojas y Espacios con gráficos interactivos y filtros cruzados."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Corregir botones y contenido cortado en moviles en Reservas y Hojas Manuales."
+      "desc": "Tarjetas más compactas, sin espacios vacíos, con modo claro/oscuro y diseño móvil."
     },
     {
-      "title": "Actualización y Mejora",
-      "desc": "Release: publicar v1.0.141 (Build 142)."
-    },
-    {
-      "title": "Mejora de Interfaz",
-      "desc": "Corregir texto a NO CORRESPONDE A LA SEMANA."
+      "title": "Corrección",
+      "desc": "Se corrigió el cálculo de asistencia (ya no supera el 100%) y se usan los campos reales de reservas."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
