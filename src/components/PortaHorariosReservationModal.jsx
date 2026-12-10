@@ -459,6 +459,53 @@ function PortaInlineSelect({ value, onChange, options, placeholder = 'Selecciona
   );
 }
 
+function AtencionServicioCard({ large = false, onClick }) {
+  const Wrapper = onClick ? 'button' : 'div';
+  return (
+    <Wrapper
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      aria-label={onClick ? 'Ampliar cartel de Atención y Servicio UPN' : undefined}
+      className={`group block w-full border-0 bg-transparent p-0 font-[inherit] text-left ${
+        onClick ? 'cursor-zoom-in transition-transform duration-200 active:scale-[0.98]' : ''
+      }`}
+    >
+      <span
+        className={`block mx-auto overflow-hidden bg-[#FDB913] text-[#0B0D12] border-[#0B0D12] shadow-sm transition-shadow duration-200 ${
+          onClick ? 'group-hover:shadow-md' : ''
+        } ${
+          large
+            ? 'max-w-[340px] rounded-2xl border-[3px] p-4'
+            : 'max-w-[134px] rounded-[5px] border-2 p-1.5'
+        }`}
+      >
+        <span className={`block text-center font-black leading-[1.05] tracking-tight ${large ? 'text-[22px]' : 'text-[8.5px]'}`}>
+          ATENCIÓN Y SERVICIO
+        </span>
+        <span className={`block text-center font-extrabold leading-tight ${large ? 'text-[19px] mt-2' : 'text-[9px] mt-1'}`}>
+          ¿Necesitas ayuda?
+        </span>
+        <span className={`block mx-auto bg-white ${large ? 'mt-3 p-3 rounded-xl' : 'mt-1.5 p-1 rounded-[3px]'}`}>
+          <img
+            src="/portahorarios-qr.png"
+            alt="Código QR de Atención y Servicio UPN"
+            className="block w-full aspect-square object-contain"
+            draggable={false}
+          />
+        </span>
+        <span className={`block text-center font-extrabold leading-tight ${large ? 'text-[14px] mt-3' : 'text-[7.5px] mt-1'}`}>
+          Escanea para contactarnos
+        </span>
+        {large && (
+          <span className="block text-center text-[10px] font-semibold mt-1 opacity-75">
+            Linktree oficial de Atención y Servicio
+          </span>
+        )}
+      </span>
+    </Wrapper>
+  );
+}
+
 export default function PortaHorariosReservationModal({
   isOpen = true,
   onClose = () => {},
@@ -1196,6 +1243,7 @@ export default function PortaHorariosReservationModal({
 
   // --- Sub-modal de Nueva Reserva al hacer clic en una celda libre ---
   const [subModalOpen, setSubModalOpen] = useState(false);
+  const [showAtencion, setShowAtencion] = useState(false);
   const [subForm, setSubForm] = useState({
     fecha: todayIso,
     isDateRange: false,
@@ -1380,17 +1428,21 @@ export default function PortaHorariosReservationModal({
   const ctxMenuFade = useFadeModal(ctxMenu, () => setCtxMenu(null), 160);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setShowAtencion(false);
+      return;
+    }
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        if (subModalOpen) subModalFade.requestClose();
+        if (showAtencion) setShowAtencion(false);
+        else if (subModalOpen) subModalFade.requestClose();
         else if (ctxMenu) setCtxMenu(null);
         else if (!embedded) modalFade.requestClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, subModalOpen, ctxMenu, embedded]);
+  }, [isOpen, showAtencion, subModalOpen, ctxMenu, embedded]);
 
   if (!embedded && (!modalFade.shouldRender || typeof document === 'undefined')) return null;
 
@@ -2056,11 +2108,7 @@ export default function PortaHorariosReservationModal({
                                 rowSpan={5}
                                 className="border border-[#1E293B] bg-[#0B0D12] text-white text-center align-middle p-2"
                               >
-                                <img
-                                  src="/portahorarios-atencion.png"
-                                  alt="Atención y Servicio UPN - Escanea para contactarnos"
-                                  className="w-full max-w-[138px] h-auto mx-auto block rounded-[3px]"
-                                />
+                                <AtencionServicioCard onClick={() => setShowAtencion(true)} />
                               </td>
                             );
                           }
@@ -2430,6 +2478,32 @@ export default function PortaHorariosReservationModal({
         </div>
         );
       })()}
+
+      {/* Modal: Cartel de Atención y Servicio ampliado */}
+      {showAtencion && (
+        <div
+          className="fixed inset-0 z-[10000] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Atención y Servicio UPN"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowAtencion(false);
+          }}
+        >
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setShowAtencion(false)}
+              className="absolute -top-3 -right-3 z-10 w-9 h-9 rounded-full bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+              aria-label="Cerrar cartel"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <AtencionServicioCard large />
+          </div>
+        </div>
+      )}
 
       {/* Sub-Modal: Confirmar / Llenar Datos de la Reserva desde la Celda del Portahorarios */}
       {subModalFade.shouldRender && (
