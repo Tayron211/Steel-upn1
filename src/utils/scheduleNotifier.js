@@ -138,11 +138,6 @@ export function getActiveAssistantAssignment() {
 export function isClassAssignedToAssistant(item, assignment) {
   if (!assignment || !assignment.user || !item) return false;
 
-  // ESTRICTO PARA TODOS (Admin y Asistente): Si NO tiene pisos asignados, NO recibe notificaciones de ningún aula
-  if (!assignment.pisos || assignment.pisos.length === 0) {
-    return false;
-  }
-
   const itemUbi = String(item.pisoPabellon || '').toUpperCase().trim();
   const itemAula = String(item.aula || '').toUpperCase().trim();
 
@@ -270,11 +265,8 @@ export async function scheduleNativeAlarms() {
     return;
   }
 
-  // 2. ESTRICTO PARA TODOS: Si el usuario no tiene pisos asignados, cancelar alarmas y salir
-  if (!assignment.pisos || assignment.pisos.length === 0) {
-    await clearAllScheduledNotifications();
-    return;
-  }
+  // 2. Sin pisos específicos = "Todos los pisos" (se mantiene el filtro de pabellón si existe).
+  //    No se cancela la programación: los administradores también reciben avisos.
 
   try {
     // 3. Limpiar alarmas pendientes anteriores para sincronizar exactamente las del asistente
@@ -781,10 +773,7 @@ async function checkScheduleTick() {
   // 1. Si la sesión no está iniciada, no emitir ninguna notificación
   if (!assignment) return;
 
-  // 2. ESTRICTO PARA TODOS: Si el usuario no tiene pisos asignados, no emitir notificaciones
-  if (!assignment.pisos || assignment.pisos.length === 0) {
-    return;
-  }
+  // 2. Sin pisos específicos = "Todos los pisos": el pabellón, si existe, se filtra en isClassAssignedToAssistant.
 
   const now = new Date();
   const currentMins = now.getHours() * 60 + now.getMinutes();
@@ -905,10 +894,7 @@ async function checkMidpointPendingAttendance() {
   // 1. Si no hay sesión iniciada, salir inmediatamente
   if (!assignment) return;
 
-  // 2. ESTRICTO PARA TODOS: Si el usuario sin pisos asignados, salir inmediatamente
-  if (!assignment.pisos || assignment.pisos.length === 0) {
-    return;
-  }
+  // 2. Sin pisos específicos = "Todos los pisos": el pabellón, si existe, se filtra en isClassAssignedToAssistant.
 
   const now = new Date();
   const currentMins = now.getHours() * 60 + now.getMinutes();
@@ -1073,8 +1059,11 @@ export function initScheduleNotifier() {
       // Sesión cerrada: cancelar de inmediato todas las alarmas
       clearAllScheduledNotifications();
     } else if (isCapacitorNative()) {
-      // Sesión iniciada en APK: reprogramar alarmas filtradas exclusivamente para este usuario
-      scheduleNativeAlarms();
+      // Sesión iniciada en APK: pedir permiso de notificaciones/alarmas exactas
+      // (Android 13+ no muestra avisos si no se concede) y programar las alarmas.
+      requestNotificationPermission().then((granted) => {
+        if (granted && getAuthUser()) scheduleNativeAlarms();
+      });
       checkScheduleTick();
       checkMidpointPendingAttendance();
     } else {
