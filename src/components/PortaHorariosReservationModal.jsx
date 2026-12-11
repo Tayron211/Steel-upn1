@@ -546,6 +546,7 @@ export default function PortaHorariosReservationModal({
     const { floorKeys } = getUserAssignedFloorKeys();
     return new Set(floorKeys);
   });
+  const floorFilterTouchedRef = useRef(false);
   const [assignedPabellon, setAssignedPabellon] = useState(() => getUserAssignedFloorKeys().pabellon);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -558,6 +559,12 @@ export default function PortaHorariosReservationModal({
     window.addEventListener('steel:assignments-updated', syncAssignment);
     return () => window.removeEventListener('steel:assignments-updated', syncAssignment);
   }, []);
+
+  // Al abrir el portahorarios se respeta el aula inicial; en cuanto el usuario
+  // toca un piso, el aula visible debe seguir al filtro (aunque initialRoom exista).
+  useEffect(() => {
+    if (isOpen) floorFilterTouchedRef.current = false;
+  }, [isOpen, initialRoom]);
 
   // Selection Mode ("Seleccionar" button to copy table of reservations)
   const [selectionMode, setSelectionMode] = useState(false);
@@ -925,7 +932,8 @@ export default function PortaHorariosReservationModal({
 
   // Si el aula seleccionada no pertenece a los pisos asignados (y no se forzó initialRoom), priorizar la primera aula del piso asignado
   useEffect(() => {
-    if (!isOpen || initialRoom || filteredRooms.length === 0) return;
+    if (!isOpen || filteredRooms.length === 0) return;
+    if (initialRoom && !floorFilterTouchedRef.current) return;
     if (!filteredRooms.some((r) => r.abrv === selectedRoomCode)) {
       setSelectedRoomCode(filteredRooms[0].abrv);
     }
@@ -1907,6 +1915,7 @@ export default function PortaHorariosReservationModal({
                   <button
                     type="button"
                     onClick={() => {
+                      floorFilterTouchedRef.current = true;
                       setActiveFloors(new Set());
                       setFloorDropdownOpen(false);
                     }}
@@ -1926,12 +1935,14 @@ export default function PortaHorariosReservationModal({
                         key={fd.key}
                         type="button"
                         onClick={() => {
+                          floorFilterTouchedRef.current = true;
                           setActiveFloors((prev) => {
                             const next = new Set(prev);
                             if (next.has(fd.key)) next.delete(fd.key);
                             else next.add(fd.key);
                             return next;
                           });
+                          setFloorDropdownOpen(false);
                         }}
                         className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between transition cursor-pointer ${
                           active
@@ -1983,7 +1994,10 @@ export default function PortaHorariosReservationModal({
               <span className="font-bold text-slate-500 dark:text-zinc-400 mr-0.5 shrink-0">Piso:</span>
               <button
                 type="button"
-                onClick={() => setActiveFloors(new Set())}
+                onClick={() => {
+                  floorFilterTouchedRef.current = true;
+                  setActiveFloors(new Set());
+                }}
                 className={`px-2 py-0.5 rounded-full font-bold border transition whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFloors.size === 0
                     ? 'bg-[#FDBA30] text-slate-950 border-amber-500 font-black'
@@ -1999,6 +2013,7 @@ export default function PortaHorariosReservationModal({
                     key={fd.key}
                     type="button"
                     onClick={() => {
+                      floorFilterTouchedRef.current = true;
                       setActiveFloors((prev) => {
                         const next = new Set(prev);
                         if (next.has(fd.key)) next.delete(fd.key);
