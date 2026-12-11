@@ -1,20 +1,20 @@
 {
-  "version": "1.0.150",
-  "versionCode": 151,
+  "version": "1.0.151",
+  "versionCode": 152,
   "releaseDate": "2026-12-10",
-  "notes": "Cartel de Atención y Servicio nítido, QR ampliado y modal de lectura en el portahorarios.",
+  "notes": "Logo UPN restaurado al centro del QR de Atención y Servicio, manteniendo la lectura del código.",
   "features": [
     {
       "title": "Nueva Funcionalidad",
-      "desc": "Cartel de Atención y Servicio reconstruido en HTML con tipografía nítida y QR de alta resolución."
+      "desc": "Logo UPN oficial restaurado al centro del QR de Atención y Servicio."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Al tocar el cartel se abre ampliado para leerlo y escanear el QR cómodamente."
+      "desc": "Cartel nítido con tipografía legible, QR ampliado y modal de lectura."
     },
     {
       "title": "Corrección",
-      "desc": "Se reemplazó la imagen rasterizada ilegible por un QR nuevo y texto legible."
+      "desc": "QR verificado: sigue decodificando al mismo enlace de Linktree con el logo al centro."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
