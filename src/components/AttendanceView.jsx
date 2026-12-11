@@ -2515,6 +2515,36 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
           </button>
         </div>
 
+        {/* Pisos en móvil: siempre visibles, sin necesidad de abrir "Filtros" */}
+        <div className="sm:hidden flex flex-wrap items-center gap-1 pt-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mr-0.5 shrink-0">
+            Piso:
+          </span>
+          {pisosDisponibles.map((p) => {
+            const isTodos = p.val === '';
+            const isSelected = isTodos
+              ? selectedPisos.length === 0
+              : selectedPisos.includes(p.val);
+            return (
+              <button
+                key={`mobile-piso-${p.label}`}
+                type="button"
+                onClick={() => handleTogglePiso(p.val)}
+                aria-pressed={isSelected}
+                title={isTodos ? 'Mostrar todos los pisos' : `Filtrar ${p.label}`}
+                className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition active:scale-95 inline-flex items-center justify-center gap-1 ${
+                  isSelected
+                    ? 'bg-[#FDBA30] text-slate-950 border-amber-400 font-black shadow-2xs'
+                    : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 hover:border-amber-400'
+                }`}
+              >
+                <span>{p.short}</span>
+                {!isTodos && isSelected && <span className="w-1.5 h-1.5 rounded-full bg-slate-950" />}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Fila Pisos (Horizontal con scroll suave y selección múltiple) + Pabellón/Carrera en móvil */}
         <div
           className={`grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] sm:grid-rows-[1fr] sm:opacity-100 ${mobileFiltersOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none sm:pointer-events-auto'
@@ -2570,7 +2600,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
               )}
 
               {/* Pisos Pills (Con selección múltiple táctil y pill deslizante en selección única) */}
-              <div className="flex items-center gap-1.5 w-full overflow-x-auto scrollbar-none py-0.5">
+              <div className="hidden sm:flex items-center gap-1.5 w-full overflow-x-auto scrollbar-none py-0.5">
                 <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 shrink-0 hidden sm:inline">Pisos:</span>
                 <div
                   ref={pisoSlide.containerRef}
