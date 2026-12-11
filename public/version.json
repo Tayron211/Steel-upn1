@@ -1,20 +1,20 @@
 {
-  "version": "1.0.154",
-  "versionCode": 155,
+  "version": "1.0.155",
+  "versionCode": 156,
   "releaseDate": "2026-12-11",
-  "notes": "Notificaciones del APK restauradas para administradores y usuarios con Todos los pisos; permiso al iniciar sesión.",
+  "notes": "Reservas con pisos libres: la asignación de pisos queda solo en Control Docente.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "Los administradores y asistentes con \"Todos los pisos\" ya reciben las alarmas de clase y ronda."
+      "desc": "Reservas y Porta Horarios inician en \"Todos los pisos\", sin heredar la asignación del asistente."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Al iniciar sesión, la APK solicita permiso de notificaciones y alarmas exactas en Android 13 o superior."
+      "desc": "La asignación de pisos y pabellón solo se aplica como prioridad en Control Docente."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el filtro por pabellón cuando el usuario lo tiene asignado."
+      "desc": "Los filtros manuales de piso y pabellón siguen disponibles en Reservas."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
