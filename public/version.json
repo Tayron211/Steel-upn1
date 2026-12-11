@@ -1,20 +1,20 @@
 {
-  "version": "1.0.152",
-  "versionCode": 153,
+  "version": "1.0.153",
+  "versionCode": 154,
   "releaseDate": "2026-12-11",
-  "notes": "Filtro de pisos corregido en Porta Horarios: ahora cambia el aula visible y cierra el menú en móvil.",
+  "notes": "Control Docente móvil: filtro de pisos siempre visible y funcional.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "El filtro por pisos del Porta Horarios actualiza el aula y el cronograma visibles."
+      "desc": "El filtro de pisos de Control Docente ya está siempre visible en móvil, sin abrir Filtros."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "En móvil, el selector de piso se cierra al elegir para ver la tabla al instante."
+      "desc": "Pills de piso accesibles con un toque; la lista de clases y aulas libres se actualiza al instante."
     },
     {
       "title": "Nueva Funcionalidad",
-      "desc": "Se respeta el aula inicial al abrir, pero el filtro de pisos tiene prioridad al seleccionar."
+      "desc": "Se mantienen los filtros de pabellón, carrera y estado funcionando en conjunto."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
