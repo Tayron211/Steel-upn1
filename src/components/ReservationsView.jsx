@@ -40,7 +40,7 @@ import PortaHorariosReservationModal from './PortaHorariosReservationModal';
 import { useFadeModal } from '../utils/useFadeModal';
 import { useSlidingIndicator } from '../utils/useSlidingIndicator';
 import { useAssistants } from '../utils/assistants';
-import { getLoggedAssistantName, isAdmin, getAuthUser, getUserAssignments } from '../utils/auth';
+import { getLoggedAssistantName, isAdmin } from '../utils/auth';
 
 import { CAMPUS_ROOMS } from '../utils/campusRooms';
 const CAMPUS_ROOMS_CATALOG = CAMPUS_ROOMS;
@@ -317,31 +317,12 @@ export default function ReservationsView({
     else setInternalViewMode(mode);
   };
 
-  // Filtros - Prioriza los pisos y pabellón asignados al asistente
+  // Filtros de reservas: libres para todos. La asignación de pisos/pabellón
+  // solo aplica a Control Docente, no a Reservas.
   const [search, setSearch] = useState('');
-  const [selectedPabellon, setSelectedPabellon] = useState(() => {
-    const u = getAuthUser();
-    const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
-    return ass?.pabellon !== undefined ? ass.pabellon : (u?.assignedPabellon || '');
-  });
-  const [selectedPisos, setSelectedPisos] = useState(() => {
-    const u = getAuthUser();
-    const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
-    return Array.isArray(ass?.pisos) ? ass.pisos : (u?.assignedPisos || []);
-  });
+  const [selectedPabellon, setSelectedPabellon] = useState('');
+  const [selectedPisos, setSelectedPisos] = useState([]);
 
-  useEffect(() => {
-    const handleAssignmentUpdate = () => {
-      const u = getAuthUser();
-      const ass = getUserAssignments()[u?.username?.toLowerCase() || ''];
-      const pab = ass?.pabellon !== undefined ? ass.pabellon : (u?.assignedPabellon || '');
-      const pis = Array.isArray(ass?.pisos) ? ass.pisos : (u?.assignedPisos || []);
-      setSelectedPabellon(pab);
-      setSelectedPisos(pis);
-    };
-    window.addEventListener('steel:assignments-updated', handleAssignmentUpdate);
-    return () => window.removeEventListener('steel:assignments-updated', handleAssignmentUpdate);
-  }, []);
   const [selectedDayOffset, setSelectedDayOffset] = useState(null); // null = Todas las fechas, 0 = Hoy, 1 = Mañana, 2..13 = Próximos días
   const [selectedHoraBlock, setSelectedHoraBlock] = useState(() => getCurrentHourBlock()); // '' = Todo el día, o '07:30', etc.
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);

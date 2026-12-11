@@ -18,7 +18,7 @@ import {
 import CustomDatePicker from './CustomDatePicker';
 import CustomSelect from './CustomSelect';
 import { useFadeModal } from '../utils/useFadeModal';
-import { getLoggedAssistantName, isAdmin, getAuthUser, getUserAssignments } from '../utils/auth';
+import { getLoggedAssistantName, isAdmin } from '../utils/auth';
 import { isCapacitorNative } from '../utils/statusBarHelper';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -67,27 +67,6 @@ const FLOOR_DEFS = [
   { key: 'P5', label: 'P5' },
   { key: 'SOTANO', label: 'SÓTANO' }
 ];
-
-const mapAssignedPisoToFloorKey = (pisoVal) => {
-  const s = String(pisoVal || '').toUpperCase();
-  if (s.includes('SOT') || s.includes('SÓT')) return 'SOTANO';
-  if (s.includes('1ER') || s === 'P1') return 'P1';
-  if (s.includes('2DO') || s === 'P2') return 'P2';
-  if (s.includes('3ER') || s === 'P3') return 'P3';
-  if (s.includes('4TO') || s === 'P4') return 'P4';
-  if (s.includes('5TO') || s === 'P5') return 'P5';
-  return '';
-};
-
-const getUserAssignedFloorKeys = () => {
-  const u = getAuthUser();
-  if (!u) return { floorKeys: [], pabellon: '' };
-  const ass = getUserAssignments()[u.username?.toLowerCase() || ''];
-  const rawPisos = (ass?.pisos && ass.pisos.length > 0) ? ass.pisos : (u.assignedPisos || []);
-  const pab = ass?.pabellon !== undefined ? ass.pabellon : (u.assignedPabellon || '');
-  const keys = rawPisos.map(mapAssignedPisoToFloorKey).filter(Boolean);
-  return { floorKeys: Array.from(new Set(keys)), pabellon: String(pab || '').toUpperCase().trim() };
-};
 
 const getRoomFloorKey = (room) => {
   const p = String(room?.piso || '').toUpperCase();
@@ -540,25 +519,12 @@ export default function PortaHorariosReservationModal({
     return allRooms[0]?.abrv?.toUpperCase().trim() || 'A201';
   });
 
-  // Toolbar filters matching Portahorarios 2.0 (respetando pisos asignados como prioridad)
+  // Reservas: los pisos son libres y NO dependen de la asignación del asistente.
+  // La asignación de pisos solo se aplica en Control Docente.
   const [activeFilter, setActiveFilter] = useState('todos');
-  const [activeFloors, setActiveFloors] = useState(() => {
-    const { floorKeys } = getUserAssignedFloorKeys();
-    return new Set(floorKeys);
-  });
+  const [activeFloors, setActiveFloors] = useState(() => new Set());
   const floorFilterTouchedRef = useRef(false);
-  const [assignedPabellon, setAssignedPabellon] = useState(() => getUserAssignedFloorKeys().pabellon);
   const [searchTerm, setSearchTerm] = useState('');
-
-  useEffect(() => {
-    const syncAssignment = () => {
-      const { floorKeys, pabellon } = getUserAssignedFloorKeys();
-      setActiveFloors(new Set(floorKeys));
-      setAssignedPabellon(pabellon);
-    };
-    window.addEventListener('steel:assignments-updated', syncAssignment);
-    return () => window.removeEventListener('steel:assignments-updated', syncAssignment);
-  }, []);
 
   // Al abrir el portahorarios se respeta el aula inicial; en cuanto el usuario
   // toca un piso, el aula visible debe seguir al filtro (aunque initialRoom exista).
@@ -920,17 +886,10 @@ export default function PortaHorariosReservationModal({
         return hay.includes(q);
       });
     }
-    if (assignedPabellon) {
-      list.sort((a, b) => {
-        const aMatch = String(a.pabellon || '').toUpperCase().includes(assignedPabellon) ? 0 : 1;
-        const bMatch = String(b.pabellon || '').toUpperCase().includes(assignedPabellon) ? 0 : 1;
-        return aMatch - bMatch;
-      });
-    }
     return list;
-  }, [enrichedRooms, activeFloors, activeFilter, searchTerm, assignedPabellon]);
+  }, [enrichedRooms, activeFloors, activeFilter, searchTerm]);
 
-  // Si el aula seleccionada no pertenece a los pisos asignados (y no se forzó initialRoom), priorizar la primera aula del piso asignado
+  // Si el aula seleccionada no pertenece a los pisos filtrados (y no se forzó initialRoom), priorizar la primera aula del filtro
   useEffect(() => {
     if (!isOpen || filteredRooms.length === 0) return;
     if (initialRoom && !floorFilterTouchedRef.current) return;
