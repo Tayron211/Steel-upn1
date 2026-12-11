@@ -1,20 +1,20 @@
 {
-  "version": "1.0.153",
-  "versionCode": 154,
+  "version": "1.0.154",
+  "versionCode": 155,
   "releaseDate": "2026-12-11",
-  "notes": "Control Docente móvil: filtro de pisos siempre visible y funcional.",
+  "notes": "Notificaciones del APK restauradas para administradores y usuarios con Todos los pisos; permiso al iniciar sesión.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "El filtro de pisos de Control Docente ya está siempre visible en móvil, sin abrir Filtros."
+      "desc": "Los administradores y asistentes con \"Todos los pisos\" ya reciben las alarmas de clase y ronda."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Pills de piso accesibles con un toque; la lista de clases y aulas libres se actualiza al instante."
+      "desc": "Al iniciar sesión, la APK solicita permiso de notificaciones y alarmas exactas en Android 13 o superior."
     },
     {
-      "title": "Nueva Funcionalidad",
-      "desc": "Se mantienen los filtros de pabellón, carrera y estado funcionando en conjunto."
+      "title": "Nota",
+      "desc": "Se mantiene el filtro por pabellón cuando el usuario lo tiene asignado."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
