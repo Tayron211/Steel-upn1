@@ -3491,28 +3491,6 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                       const item = activeOptions;
                       classOptionsFade.requestClose(() => {
                         setSelectedClassOptions(null);
-                        setActiveModalItem(item);
-                        setObservationText(item.observacion || '');
-                        setReplaceTeacherName('');
-                      });
-                    }}
-                    className="w-full p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200/90 dark:border-zinc-800 text-left flex items-center gap-3 transition active:scale-98"
-                  >
-                    <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
-                      <AlertTriangle className="w-4 h-4 stroke-[2.2]" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">Añadir Observación o Suplente</div>
-                      <div className="text-[10px] text-slate-500 dark:text-zinc-400 break-words leading-tight mt-0.5">Registrar motivo, licencia o docente de reemplazo</div>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const item = activeOptions;
-                      classOptionsFade.requestClose(() => {
-                        setSelectedClassOptions(null);
                         if (onEmitManualSheet) {
                           onEmitManualSheet(item);
                         }
