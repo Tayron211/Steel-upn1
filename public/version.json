@@ -1,20 +1,20 @@
 {
-  "version": "1.0.172",
-  "versionCode": 173,
+  "version": "1.0.173",
+  "versionCode": 174,
   "releaseDate": "2026-12-12",
-  "notes": "Docente de reemplazo ahora llena HORA INICIO REAL y HORA FINAL REAL.",
+  "notes": "Se quitó la opción Añadir Observación o Suplente del menú.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "Al marcar DOCENTE DE REEMPLAZO se guardan las horas reales de inicio y fin de la clase."
-    },
-    {
-      "title": "Mejora de Interfaz",
-      "desc": "Esas horas se envían al Excel en las columnas HORA INICIO REAL y HORA FINAL REAL."
+      "desc": "El menú de tres puntos ya no muestra Añadir Observación o Suplente."
     },
     {
       "title": "Nota",
-      "desc": "Se usan las horas programadas de la clase y se mantiene la observación DOCENTE DE REEMPLAZO."
+      "desc": "El docente de reemplazo se sigue registrando al mantener presionado Puntual."
+    },
+    {
+      "title": "Nota",
+      "desc": "Las observaciones existentes se pueden seguir editando desde el chip de observación."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
