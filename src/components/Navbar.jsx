@@ -316,7 +316,7 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
           WebkitBackdropFilter: 'blur(32px) saturate(200%)'
         }}
       >
-        <div className="max-w-[1880px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 h-16 flex items-center justify-between gap-2">
+        <div className="max-w-[1880px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 h-14 sm:h-16 flex items-center justify-between gap-2">
           {/* Official UPN Identity Brand */}
           <div
             ref={brandRef}
