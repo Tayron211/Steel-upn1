@@ -1731,7 +1731,7 @@ export default function PortaHorariosReservationModal({
               <button
                 type="button"
                 onClick={() => setRoomDropdownOpen((v) => !v)}
-                className="w-full sm:w-auto h-8 px-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-amber-400/70 dark:border-amber-500/50 text-xs font-extrabold text-slate-900 dark:text-white inline-flex items-center justify-between sm:justify-start gap-1.5 transition cursor-pointer"
+                className="w-full sm:w-[214px] h-8 px-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-amber-400/70 dark:border-amber-500/50 text-[11px] font-extrabold text-slate-900 dark:text-white inline-flex items-center justify-between gap-1.5 transition-all duration-200 cursor-pointer"
               >
                 <span className="inline-flex items-center gap-1.5 min-w-0">
                   <span className="px-1.5 py-0.5 rounded bg-[#FDBA30] text-slate-950 font-mono text-[11px] font-black shrink-0">
@@ -1798,21 +1798,21 @@ export default function PortaHorariosReservationModal({
             </div>
 
             {/* Filtro por tipo de ambiente (reemplaza el stepper 1/N) */}
-            <div className="relative shrink-0" ref={typeDropdownRef}>
+            <div className="relative shrink-0 w-[172px] sm:w-[218px]" ref={typeDropdownRef}>
               <button
                 type="button"
                 onClick={() => setTypeDropdownOpen((v) => !v)}
-                className={`h-8 px-2.5 rounded-lg border font-bold flex items-center justify-between gap-1.5 transition cursor-pointer ${
+                className={`w-full h-8 px-2.5 rounded-lg border text-[11px] flex items-center justify-between gap-1.5 transition-all duration-200 cursor-pointer ${
                   activeType !== 'TODOS'
-                    ? 'bg-sky-500/15 border-sky-400/70 text-sky-900 dark:text-sky-200'
-                    : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200'
+                    ? 'bg-[#FDBA30] border-amber-400 text-slate-950 font-black shadow-2xs'
+                    : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 font-bold hover:border-amber-400'
                 }`}
                 title="Filtrar por tipo de ambiente"
               >
-                <span className="truncate max-w-[150px]">
+                <span className="truncate min-w-0">
                   Tipo: <strong className="font-black">{typeSummaryLabel}</strong>
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                <ChevronDown className={`w-3.5 h-3.5 shrink-0 ${activeType !== 'TODOS' ? 'text-slate-900' : 'text-slate-400'}`} />
               </button>
 
               {typeDropdownFade.shouldRender && (
