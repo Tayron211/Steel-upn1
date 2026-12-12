@@ -1,20 +1,20 @@
 {
-  "version": "1.0.166",
-  "versionCode": 167,
+  "version": "1.0.167",
+  "versionCode": 168,
   "releaseDate": "2026-12-12",
-  "notes": "Flechas de escritorio con fade suave en lugar de cover flow.",
+  "notes": "Mantén presionado Puntual para registrar docente de reemplazo.",
   "features": [
     {
-      "title": "Mejora de Interfaz",
-      "desc": "Al cambiar de ambiente, la tabla se desvanece suavemente y el nuevo contenido aparece con un fade limpio."
+      "title": "Nueva Funcionalidad",
+      "desc": "Al mantener presionado Puntual se abre el campo de Docente de Reemplazo y queda listo para escribir."
     },
     {
-      "title": "Corrección",
-      "desc": "Se eliminó el giro 3D para que el cambio sea más sobrio y rápido."
+      "title": "Mejora de Interfaz",
+      "desc": "Al guardar, la clase queda como asistida y puntual, y en la columna Observación del Excel aparece \"DOCENTE DE REEMPLAZO: nombre\"."
     },
     {
       "title": "Nota",
-      "desc": "En móvil se mantiene el swipe con su animación y los días estáticos."
+      "desc": "También se sincroniza en Hojas Manuales con el nombre del docente reemplazante."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
