@@ -46,9 +46,6 @@ export default function UpnLogo({ variant = 'horizontal', className = '', size =
         <span className="text-[9px] sm:text-[11px] font-extrabold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border border-amber-200/80 dark:border-amber-800/80 px-1.5 sm:px-2 py-0.5 rounded-md tracking-wide font-mono whitespace-nowrap shrink-0">
           SEDE COMAS
         </span>
-        <span className={`text-xs sm:text-[13px] font-bold hidden md:inline whitespace-nowrap transition-colors duration-200 ${lightBg ? 'text-slate-950' : 'text-slate-600 dark:text-zinc-300'}`}>
-          Operaciones
-        </span>
       </div>
     </div>
   );
