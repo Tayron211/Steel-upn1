@@ -699,6 +699,9 @@ async function deleteReserva(id) {
 async function getAmbientes() {
   return await query(`
     SELECT * FROM ambientes 
+    WHERE UPPER(COALESCE(tipo, '')) <> 'OFICINA'
+      AND UPPER(COALESCE(nombre, '')) NOT LIKE '%OFICINA%'
+      AND UPPER(TRIM(COALESCE(abrv, ''))) <> 'OFICINA'
     ORDER BY pabellon ASC, 
              CASE 
                WHEN piso LIKE '%SÓT%' OR piso LIKE '%SOT%' THEN 0

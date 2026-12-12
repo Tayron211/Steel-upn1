@@ -755,18 +755,6 @@ export const CAMPUS_ROOMS = [
     "tipoAmbiente": "TALLER DE ARQUITECTURA Y DIBUJO",
     "categoria": "TALLER_ARQ",
     "tag": "Taller Arq."
-  },
-  {
-    "abrv": "OFICINA",
-    "nombre": "OFICINA DE OPERACIONES",
-    "aforo": 5,
-    "pabellon": "A",
-    "piso": "4TO PISO",
-    "pisoOrder": 4,
-    "ubicacion": "CUARTO PISO PABELLÓN A",
-    "tipoAmbiente": "OFICINA",
-    "categoria": "OFICINA",
-    "tag": "Oficina"
   }
 ];
 

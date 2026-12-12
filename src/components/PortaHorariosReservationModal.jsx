@@ -79,6 +79,19 @@ const getRoomFloorKey = (room) => {
   return 'OTHER';
 };
 
+const ROOM_TYPE_LABELS = {
+  AULA: 'Aulas',
+  'TALLER ESPECIALIZADO': 'Talleres especializados',
+  'TALLER DE ARQUITECTURA Y DIBUJO': 'Talleres de arquitectura y dibujo',
+  'LABORATORIO ESPECIALIZADO': 'Laboratorios especializados',
+  'LABORATORIO DE CÓMPUTO': 'Laboratorios de cómputo'
+};
+
+const getRoomType = (room) =>
+  String(room?.tipoAmbiente || room?.tipo || room?.categoria || '').toUpperCase().trim();
+
+const formatRoomType = (type) => ROOM_TYPE_LABELS[type] || type || 'Sin tipo';
+
 const normalizeDay = (d) =>
   String(d || '')
     .toUpperCase()
@@ -523,13 +536,16 @@ export default function PortaHorariosReservationModal({
   // La asignación de pisos solo se aplica en Control Docente.
   const [activeFilter, setActiveFilter] = useState('todos');
   const [activeFloors, setActiveFloors] = useState(() => new Set());
-  const floorFilterTouchedRef = useRef(false);
+  const [activeType, setActiveType] = useState('TODOS');
+  const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
+  const typeDropdownRef = useRef(null);
+  const roomFilterTouchedRef = useRef(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Al abrir el portahorarios se respeta el aula inicial; en cuanto el usuario
   // toca un piso, el aula visible debe seguir al filtro (aunque initialRoom exista).
   useEffect(() => {
-    if (isOpen) floorFilterTouchedRef.current = false;
+    if (isOpen) roomFilterTouchedRef.current = false;
   }, [isOpen, initialRoom]);
 
   // Selection Mode ("Seleccionar" button to copy table of reservations)
@@ -705,7 +721,9 @@ export default function PortaHorariosReservationModal({
       });
     });
 
-    return allRooms.map((rm) => {
+    return allRooms
+      .filter((rm) => getRoomType(rm) !== 'OFICINA' && !String(rm.nombre || '').toUpperCase().includes('OFICINA'))
+      .map((rm) => {
       const code = (rm.abrv || '').toUpperCase().trim();
       const norm = normalizeAula(code);
       const clsList = classByRoom.get(norm) || [];
@@ -758,6 +776,7 @@ export default function PortaHorariosReservationModal({
       return {
         ...rm,
         abrv: code,
+        tipo: getRoomType(rm) || rm.tipo || 'AULA',
         floorKey: getRoomFloorKey(rm),
         classes: annotatedClasses,
         reservations: annotatedRes,
@@ -848,20 +867,40 @@ export default function PortaHorariosReservationModal({
     return counts;
   }, [enrichedRooms]);
 
+  const typeOptions = useMemo(() => {
+    const counts = {};
+    enrichedRooms.forEach((r) => {
+      const type = getRoomType(r);
+      if (!type || type === 'OFICINA') return;
+      counts[type] = (counts[type] || 0) + 1;
+    });
+    return Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([value, count]) => ({ value, label: formatRoomType(value), count }));
+  }, [enrichedRooms]);
+
+  const activeTypeObj = typeOptions.find((t) => t.value === activeType);
+  const typeSummaryLabel = activeType === 'TODOS' ? 'Todos' : (activeTypeObj?.label || activeType);
+
   const filterStats = useMemo(() => {
-    const base = activeFloors.size > 0 ? enrichedRooms.filter((r) => activeFloors.has(r.floorKey)) : enrichedRooms;
+    let base = activeFloors.size > 0 ? enrichedRooms.filter((r) => activeFloors.has(r.floorKey)) : enrichedRooms;
+    if (activeType !== 'TODOS') base = base.filter((r) => getRoomType(r) === activeType);
     return {
       activos: base.filter((r) => r.clasesTarget + r.reservasTarget > 0).length,
       reservas: base.filter((r) => r.reservasTarget > 0).length,
       conflictos: base.filter((r) => r.conflictosSemana > 0).length,
       todos: base.length
     };
-  }, [enrichedRooms, activeFloors]);
+  }, [enrichedRooms, activeFloors, activeType]);
 
   const filteredRooms = useMemo(() => {
     let list = activeFloors.size > 0
       ? enrichedRooms.filter((r) => activeFloors.has(r.floorKey))
       : enrichedRooms.slice();
+
+    if (activeType !== 'TODOS') {
+      list = list.filter((r) => getRoomType(r) === activeType);
+    }
 
     if (activeFilter === 'activos_fecha') {
       list = list.filter((r) => r.clasesTarget + r.reservasTarget > 0);
@@ -878,6 +917,7 @@ export default function PortaHorariosReservationModal({
           r.abrv,
           r.nombre,
           r.tipo,
+          r.tipoAmbiente,
           r.piso,
           r.pabellon,
           ...r.classes.map((c) => `${c.curso || ''} ${c.nrc || ''} ${c.docente || ''}`),
@@ -887,12 +927,12 @@ export default function PortaHorariosReservationModal({
       });
     }
     return list;
-  }, [enrichedRooms, activeFloors, activeFilter, searchTerm]);
+  }, [enrichedRooms, activeFloors, activeType, activeFilter, searchTerm]);
 
   // Si el aula seleccionada no pertenece a los pisos filtrados (y no se forzó initialRoom), priorizar la primera aula del filtro
   useEffect(() => {
     if (!isOpen || filteredRooms.length === 0) return;
-    if (initialRoom && !floorFilterTouchedRef.current) return;
+    if (initialRoom && !roomFilterTouchedRef.current) return;
     if (!filteredRooms.some((r) => r.abrv === selectedRoomCode)) {
       setSelectedRoomCode(filteredRooms[0].abrv);
     }
@@ -927,7 +967,7 @@ export default function PortaHorariosReservationModal({
   const floorDropdownRef = useRef(null);
 
   useEffect(() => {
-    if (!roomDropdownOpen && !filterDropdownOpen && !floorDropdownOpen) return;
+    if (!roomDropdownOpen && !filterDropdownOpen && !floorDropdownOpen && !typeDropdownOpen) return;
     const handleOutside = (e) => {
       if (roomDropdownRef.current && !roomDropdownRef.current.contains(e.target)) {
         setRoomDropdownOpen(false);
@@ -938,10 +978,13 @@ export default function PortaHorariosReservationModal({
       if (floorDropdownRef.current && !floorDropdownRef.current.contains(e.target)) {
         setFloorDropdownOpen(false);
       }
+      if (typeDropdownRef.current && !typeDropdownRef.current.contains(e.target)) {
+        setTypeDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [roomDropdownOpen, filterDropdownOpen, floorDropdownOpen]);
+  }, [roomDropdownOpen, filterDropdownOpen, floorDropdownOpen, typeDropdownOpen]);
 
   // Mobile day selector
   const [mobileDayIdx, setMobileDayIdx] = useState(0);
@@ -1402,6 +1445,7 @@ export default function PortaHorariosReservationModal({
   const roomDropdownFade = useFadeModal(roomDropdownOpen, () => setRoomDropdownOpen(false), 160);
   const filterDropdownFade = useFadeModal(filterDropdownOpen, () => setFilterDropdownOpen(false), 160);
   const floorDropdownFade = useFadeModal(floorDropdownOpen, () => setFloorDropdownOpen(false), 160);
+  const typeDropdownFade = useFadeModal(typeDropdownOpen, () => setTypeDropdownOpen(false), 160);
   const ctxMenuFade = useFadeModal(ctxMenu, () => setCtxMenu(null), 160);
 
   useEffect(() => {
@@ -1753,33 +1797,70 @@ export default function PortaHorariosReservationModal({
               )}
             </div>
 
-            {/* Stepper < 1 / N > */}
-            <div className="inline-flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg p-0.5">
+            {/* Filtro por tipo de ambiente (reemplaza el stepper 1/N) */}
+            <div className="relative shrink-0" ref={typeDropdownRef}>
               <button
                 type="button"
-                disabled={currentRoomIdx <= 0}
-                onClick={() => {
-                  if (currentRoomIdx > 0) setSelectedRoomCode(filteredRooms[currentRoomIdx - 1].abrv);
-                }}
-                className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-35 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
-                title="Ambiente anterior"
+                onClick={() => setTypeDropdownOpen((v) => !v)}
+                className={`h-8 px-2.5 rounded-lg border font-bold flex items-center justify-between gap-1.5 transition cursor-pointer ${
+                  activeType !== 'TODOS'
+                    ? 'bg-sky-500/15 border-sky-400/70 text-sky-900 dark:text-sky-200'
+                    : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200'
+                }`}
+                title="Filtrar por tipo de ambiente"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <span className="truncate max-w-[150px]">
+                  Tipo: <strong className="font-black">{typeSummaryLabel}</strong>
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
               </button>
-              <span className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-zinc-300 tabular-nums">
-                {filteredRooms.length > 0 ? `${currentRoomIdx + 1}/${filteredRooms.length}` : '0/0'}
-              </span>
-              <button
-                type="button"
-                disabled={currentRoomIdx >= filteredRooms.length - 1}
-                onClick={() => {
-                  if (currentRoomIdx < filteredRooms.length - 1) setSelectedRoomCode(filteredRooms[currentRoomIdx + 1].abrv);
-                }}
-                className="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-35 flex items-center justify-center text-slate-600 dark:text-zinc-300 cursor-pointer"
-                title="Siguiente ambiente"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+
+              {typeDropdownFade.shouldRender && (
+                <div className={`absolute left-0 top-full mt-1.5 w-[260px] max-w-[85vw] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 p-1 space-y-0.5 ${typeDropdownFade.dropdownClass}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      roomFilterTouchedRef.current = true;
+                      setActiveType('TODOS');
+                      setTypeDropdownOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+                      activeType === 'TODOS'
+                        ? 'bg-[#FDBA30] text-slate-950 font-black'
+                        : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                    }`}
+                  >
+                    <span>Todos los tipos</span>
+                    <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-black bg-black/10 dark:bg-white/10">
+                      {enrichedRooms.length}
+                    </span>
+                  </button>
+                  {typeOptions.map((type) => {
+                    const active = activeType === type.value;
+                    return (
+                      <button
+                        key={type.value}
+                        type="button"
+                        onClick={() => {
+                          roomFilterTouchedRef.current = true;
+                          setActiveType(type.value);
+                          setTypeDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+                          active
+                            ? 'bg-[#FDBA30] text-slate-950 font-black'
+                            : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        <span className="truncate">{type.label}</span>
+                        <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-black bg-black/10 dark:bg-white/10 shrink-0">
+                          {type.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Buscador aula / docente / reserva */}
@@ -1874,7 +1955,7 @@ export default function PortaHorariosReservationModal({
                   <button
                     type="button"
                     onClick={() => {
-                      floorFilterTouchedRef.current = true;
+                      roomFilterTouchedRef.current = true;
                       setActiveFloors(new Set());
                       setFloorDropdownOpen(false);
                     }}
@@ -1894,7 +1975,7 @@ export default function PortaHorariosReservationModal({
                         key={fd.key}
                         type="button"
                         onClick={() => {
-                          floorFilterTouchedRef.current = true;
+                          roomFilterTouchedRef.current = true;
                           setActiveFloors((prev) => {
                             const next = new Set(prev);
                             if (next.has(fd.key)) next.delete(fd.key);
@@ -1954,7 +2035,7 @@ export default function PortaHorariosReservationModal({
               <button
                 type="button"
                 onClick={() => {
-                  floorFilterTouchedRef.current = true;
+                  roomFilterTouchedRef.current = true;
                   setActiveFloors(new Set());
                 }}
                 className={`px-2 py-0.5 rounded-full font-bold border transition whitespace-nowrap shrink-0 cursor-pointer ${
@@ -1972,7 +2053,7 @@ export default function PortaHorariosReservationModal({
                     key={fd.key}
                     type="button"
                     onClick={() => {
-                      floorFilterTouchedRef.current = true;
+                      roomFilterTouchedRef.current = true;
                       setActiveFloors((prev) => {
                         const next = new Set(prev);
                         if (next.has(fd.key)) next.delete(fd.key);
