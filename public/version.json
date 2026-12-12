@@ -1,20 +1,20 @@
 {
-  "version": "1.0.155",
-  "versionCode": 156,
-  "releaseDate": "2026-12-11",
-  "notes": "Reservas con pisos libres: la asignación de pisos queda solo en Control Docente.",
+  "version": "1.0.156",
+  "versionCode": 157,
+  "releaseDate": "2026-12-12",
+  "notes": "Porta Horarios: filtro por tipo de ambiente y oficinas excluidas.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "Reservas y Porta Horarios inician en \"Todos los pisos\", sin heredar la asignación del asistente."
+      "desc": "Se excluyó OFICINA de los ambientes en todo el proyecto: API, catálogo y vistas."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "La asignación de pisos y pabellón solo se aplica como prioridad en Control Docente."
+      "desc": "El contador 1/64 se reemplazó por un filtro de tipos: aulas, talleres especializados, talleres de arquitectura y dibujo, laboratorios especializados y de cómputo."
     },
     {
       "title": "Nota",
-      "desc": "Los filtros manuales de piso y pabellón siguen disponibles en Reservas."
+      "desc": "El filtro de tipo se combina con piso, búsqueda y estado, y actualiza el aula visible al instante."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
