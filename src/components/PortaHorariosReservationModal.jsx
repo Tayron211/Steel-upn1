@@ -2167,7 +2167,7 @@ export default function PortaHorariosReservationModal({
             >
               <div
                 ref={stickyHeaderRef}
-                className="sticky z-30 bg-white rounded-t-[6px] overflow-hidden"
+                className="sticky z-30 bg-[#0B0D12] rounded-t-[6px] overflow-hidden shadow-[0_1px_0_0_#0B0D12]"
                 style={{ top: `${stickyHeaderTop}px` }}
               >
               {/* 1. Franja Amarilla Institucional UPN */}
@@ -2211,7 +2211,7 @@ export default function PortaHorariosReservationModal({
               <table
                 className="w-full border-collapse table-fixed bg-white text-[#090D16] m-0"
               >
-                <thead>
+                <thead className="bg-[#D4D4D8]">
                   <tr>
                     <th className="w-[94px] sticky z-20 border border-[#1E293B] bg-[#D4D4D8] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center" style={{ top: `${stickyTableHeaderTop}px` }}>
                       HORA
