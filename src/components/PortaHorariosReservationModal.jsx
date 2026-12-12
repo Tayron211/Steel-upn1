@@ -540,6 +540,8 @@ export default function PortaHorariosReservationModal({
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
   const typeDropdownRef = useRef(null);
   const roomFilterTouchedRef = useRef(false);
+  const roomSwipeStartRef = useRef(null);
+  const roomSwipeDidSwipeRef = useRef(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Al abrir el portahorarios se respeta el aula inicial; en cuanto el usuario
@@ -957,6 +959,37 @@ export default function PortaHorariosReservationModal({
       reservations: []
     };
   }, [filteredRooms, currentRoomIdx, enrichedRooms, selectedRoomCode]);
+
+  // Navegar al ambiente anterior/siguiente (flechas en escritorio y swipe en móvil).
+  const handleRoomStep = (direction) => {
+    if (filteredRooms.length < 2) return;
+    const idx = filteredRooms.findIndex((r) => r.abrv === selectedRoomCode);
+    const base = idx >= 0 ? idx : 0;
+    const next = Math.min(Math.max(base + (direction > 0 ? 1 : -1), 0), filteredRooms.length - 1);
+    if (next === base) return;
+    roomFilterTouchedRef.current = true;
+    setSelectedRoomCode(filteredRooms[next].abrv);
+  };
+
+  const handleScheduleTouchStart = (e) => {
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    roomSwipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleScheduleTouchEnd = (e) => {
+    const start = roomSwipeStartRef.current;
+    roomSwipeStartRef.current = null;
+    if (!start) return;
+    const touch = e.changedTouches?.[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+    roomSwipeDidSwipeRef.current = true;
+    window.setTimeout(() => { roomSwipeDidSwipeRef.current = false; }, 350);
+    handleRoomStep(dx < 0 ? 1 : -1);
+  };
 
   // Room picker dropdown state
   const [roomDropdownOpen, setRoomDropdownOpen] = useState(false);
@@ -2085,9 +2118,10 @@ export default function PortaHorariosReservationModal({
         {/* Cuerpo: Modelo Exacto del PDF Porta Horarios */}
         <div className={`${embedded ? 'md:overflow-x-auto p-2 sm:p-3 rounded-b-2xl' : 'flex-1 overflow-auto p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
           <div className="hidden md:block">
+            <div className={`relative w-full ${embedded ? 'max-w-[1240px]' : 'max-w-[1040px]'} mx-auto px-10`}>
             <div
               ref={sheetRef}
-              className={`w-full ${embedded ? 'max-w-[1240px]' : 'max-w-[1040px]'} mx-auto bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] overflow-hidden shadow-md`}
+              className="w-full bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] overflow-hidden shadow-md"
             >
               {/* 1. Franja Amarilla Institucional UPN */}
               <div className="grid grid-cols-[150px_1fr_230px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-4 py-2 border-b-[1.5px] border-[#0F172A]">
@@ -2287,6 +2321,32 @@ export default function PortaHorariosReservationModal({
                 </tbody>
               </table>
             </div>
+
+            {filteredRooms.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleRoomStep(-1)}
+                  disabled={currentRoomIdx <= 0}
+                  aria-label="Ambiente anterior"
+                  title="Ambiente anterior"
+                  className="porta-print-hidden absolute left-0 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#FDBA30] border border-amber-400 text-slate-950 shadow-lg flex items-center justify-center hover:bg-[#ffc642] transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5 stroke-[2.6]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRoomStep(1)}
+                  disabled={currentRoomIdx >= filteredRooms.length - 1}
+                  aria-label="Ambiente siguiente"
+                  title="Ambiente siguiente"
+                  className="porta-print-hidden absolute right-0 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#FDBA30] border border-amber-400 text-slate-950 shadow-lg flex items-center justify-center hover:bg-[#ffc642] transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5 stroke-[2.6]" />
+                </button>
+              </>
+            )}
+            </div>
           </div>
 
           {/* Vista Móvil (< md): Agenda Compacta por Día */}
@@ -2327,7 +2387,19 @@ export default function PortaHorariosReservationModal({
               ))}
             </div>
 
-            <div className="space-y-1.5">
+            <div
+              className="space-y-1.5"
+              style={{ touchAction: 'pan-y' }}
+              onTouchStart={handleScheduleTouchStart}
+              onTouchEnd={handleScheduleTouchEnd}
+              onTouchCancel={() => { roomSwipeStartRef.current = null; }}
+              onClickCapture={(e) => {
+                if (roomSwipeDidSwipeRef.current) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+              }}
+            >
               {weekDays[mobileDayIdx] &&
                 slots.map((slot) => {
                   const dayCol = weekDays[mobileDayIdx];
