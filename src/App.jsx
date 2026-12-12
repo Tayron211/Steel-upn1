@@ -621,7 +621,7 @@ export default function App() {
       />
 
       {/* Main Fluid App Container - Amplio en escritorio para máxima visibilidad */}
-      <main className="flex-1 max-w-[1880px] w-full mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 py-3 sm:py-5 pb-32 md:pb-24 overflow-x-hidden">
+      <main className="flex-1 max-w-[1880px] w-full mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 py-3 sm:py-5 pb-32 md:pb-24 overflow-x-clip">
         {activeTab === 'attendance' && (
           <div key="attendance" className={tabAnimClass}>
             <ErrorBoundary>

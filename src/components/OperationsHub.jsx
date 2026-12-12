@@ -214,7 +214,7 @@ export default function OperationsHub({
       </div>
 
       {/* Render Active Sub-View con transicion direccional deslizable */}
-      <div className="overflow-x-hidden">
+      <div className="overflow-x-clip">
         <div key={subTab} className={subAnimClass}>
           {subTab === 'manual' && (
             <ManualSheetsView

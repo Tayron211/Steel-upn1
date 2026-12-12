@@ -1215,6 +1215,19 @@ export default function PortaHorariosReservationModal({
 
   // Print / Export PDF A4 Landscape (con soporte nativo para APK Android vía Capacitor)
   const sheetRef = useRef(null);
+  const stickyHeaderRef = useRef(null);
+  const [stickyHeaderHeight, setStickyHeaderHeight] = useState(0);
+
+  useEffect(() => {
+    const el = stickyHeaderRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const update = () => setStickyHeaderHeight(el.getBoundingClientRect().height);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isOpen, embedded, currentRoom?.abrv]);
+
   const handlePrintPdf = async () => {
     if (!sheetRef.current) return;
     if (isCapacitorNative()) {
@@ -2116,13 +2129,17 @@ export default function PortaHorariosReservationModal({
         )}
 
         {/* Cuerpo: Modelo Exacto del PDF Porta Horarios */}
-        <div className={`${embedded ? 'md:overflow-x-auto p-2 sm:p-3 rounded-b-2xl' : 'flex-1 overflow-auto p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
+        <div className={`${embedded ? 'p-2 sm:p-3 rounded-b-2xl' : 'flex-1 overflow-auto p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
           <div className="hidden md:block">
             <div className={`relative w-full ${embedded ? 'max-w-[1240px]' : 'max-w-[1040px]'} mx-auto px-10`}>
             <div
               ref={sheetRef}
-              className="w-full bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] overflow-hidden shadow-md"
+              className="w-full bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] shadow-md"
             >
+              <div
+                ref={stickyHeaderRef}
+                className="sticky top-[65px] z-30 bg-white rounded-t-[6px] overflow-hidden"
+              >
               {/* 1. Franja Amarilla Institucional UPN */}
               <div className="grid grid-cols-[150px_1fr_230px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-4 py-2 border-b-[1.5px] border-[#0F172A]">
                 <div className="flex items-center gap-2">
@@ -2158,18 +2175,22 @@ export default function PortaHorariosReservationModal({
                     .join(' · ')}
                 </div>
               </div>
+              </div>
 
               {/* 3. Grilla Horaria Lunes a Domingo */}
-              <table className="w-full border-collapse table-fixed bg-white text-[#090D16] m-0">
+              <table
+                className="w-full border-collapse table-fixed bg-white text-[#090D16] m-0"
+                style={{ '--porta-header-h': `${stickyHeaderHeight || 80}px` }}
+              >
                 <thead>
                   <tr>
-                    <th className="w-[94px] border border-[#1E293B] bg-[#D4D4D8] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center">
+                    <th className="w-[94px] sticky top-[calc(65px+var(--porta-header-h,80px))] z-20 border border-[#1E293B] bg-[#D4D4D8] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center">
                       HORA
                     </th>
                     {weekDays.map((d) => (
                       <th
                         key={d.date}
-                        className={`border border-[#1E293B] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center leading-tight ${
+                        className={`sticky top-[calc(65px+var(--porta-header-h,80px))] z-20 border border-[#1E293B] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center leading-tight ${
                           d.is_today
                             ? 'bg-[#FDE68A] shadow-[inset_0_-3px_0_#D97706]'
                             : 'bg-[#D4D4D8]'
