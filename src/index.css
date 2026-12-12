@@ -1530,3 +1530,43 @@ main {
     animation: none;
   }
 }
+
+/* Porta Horarios móvil · transición al deslizar entre ambientes */
+@keyframes portaRoomSwipeNext {
+  from {
+    opacity: 0.35;
+    transform: translateX(38px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes portaRoomSwipePrev {
+  from {
+    opacity: 0.35;
+    transform: translateX(-38px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.porta-room-swipe-next {
+  animation: portaRoomSwipeNext 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.porta-room-swipe-prev {
+  animation: portaRoomSwipePrev 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .porta-room-swipe-next,
+  .porta-room-swipe-prev {
+    animation: none;
+  }
+}

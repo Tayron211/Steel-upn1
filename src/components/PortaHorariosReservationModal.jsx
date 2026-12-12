@@ -542,6 +542,7 @@ export default function PortaHorariosReservationModal({
   const roomFilterTouchedRef = useRef(false);
   const roomSwipeStartRef = useRef(null);
   const roomSwipeDidSwipeRef = useRef(false);
+  const [roomSwipeAnim, setRoomSwipeAnim] = useState({ direction: null, seq: 0 });
   const [searchTerm, setSearchTerm] = useState('');
 
   // Al abrir el portahorarios se respeta el aula inicial; en cuanto el usuario
@@ -961,7 +962,7 @@ export default function PortaHorariosReservationModal({
   }, [filteredRooms, currentRoomIdx, enrichedRooms, selectedRoomCode]);
 
   // Navegar al ambiente anterior/siguiente (flechas en escritorio y swipe en móvil).
-  const handleRoomStep = (direction) => {
+  const handleRoomStep = (direction, animate = false) => {
     if (filteredRooms.length < 2) return;
     const idx = filteredRooms.findIndex((r) => r.abrv === selectedRoomCode);
     const base = idx >= 0 ? idx : 0;
@@ -969,6 +970,9 @@ export default function PortaHorariosReservationModal({
     if (next === base) return;
     roomFilterTouchedRef.current = true;
     setSelectedRoomCode(filteredRooms[next].abrv);
+    if (animate) {
+      setRoomSwipeAnim((prev) => ({ direction: direction > 0 ? 'next' : 'prev', seq: prev.seq + 1 }));
+    }
   };
 
   const handleScheduleTouchStart = (e) => {
@@ -988,7 +992,7 @@ export default function PortaHorariosReservationModal({
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
     roomSwipeDidSwipeRef.current = true;
     window.setTimeout(() => { roomSwipeDidSwipeRef.current = false; }, 350);
-    handleRoomStep(dx < 0 ? 1 : -1);
+    handleRoomStep(dx < 0 ? 1 : -1, true);
   };
 
   // Room picker dropdown state
@@ -2390,7 +2394,16 @@ export default function PortaHorariosReservationModal({
           </div>
 
           {/* Vista Móvil (< md): Agenda Compacta por Día */}
-          <div className="md:hidden space-y-2.5">
+          <div
+            key={`porta-mobile-${roomSwipeAnim.seq}`}
+            className={`md:hidden space-y-2.5 ${
+              roomSwipeAnim.direction === 'next'
+                ? 'porta-room-swipe-next'
+                : roomSwipeAnim.direction === 'prev'
+                  ? 'porta-room-swipe-prev'
+                  : ''
+            }`}
+          >
             <div className="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 border-t-[3px] border-t-[#FDBA30] p-3">
               <div className="text-sm font-black text-slate-900 dark:text-white uppercase">
                 {(currentRoom.tipo || 'AMBIENTE').toUpperCase()} {currentRoom.abrv}
