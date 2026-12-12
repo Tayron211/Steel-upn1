@@ -1,20 +1,20 @@
 {
-  "version": "1.0.170",
-  "versionCode": 171,
+  "version": "1.0.171",
+  "versionCode": 172,
   "releaseDate": "2026-12-12",
-  "notes": "Sincronización bilateral OneDrive cada 5 segundos.",
+  "notes": "Sincronización adaptativa: 5 s activo, 10 s semi-activo y 30 s en reposo.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "Los cambios de la app se empujan a OneDrive en primer plano a los pocos segundos."
+      "title": "Mejora de Interfaz",
+      "desc": "Tras un cambio, la app consulta OneDrive cada 5 segundos durante 2 minutos."
     },
     {
-      "title": "Mejora de Interfaz",
-      "desc": "La app revisa cambios hechos en Excel cada 5 segundos y refresca las vistas automáticamente."
+      "title": "Corrección",
+      "desc": "Si no hay actividad baja a 10 segundos y luego a 30 segundos, reduciendo las peticiones a Cloudflare."
     },
     {
       "title": "Nota",
-      "desc": "El empuje y la lectura ya no dependen solo de procesos en segundo plano."
+      "desc": "Solo consulta si OneDrive está conectado y la app está visible."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
