@@ -1,12 +1,12 @@
 {
-  "version": "1.0.175",
-  "versionCode": 176,
+  "version": "1.0.176",
+  "versionCode": 177,
   "releaseDate": "2026-12-12",
-  "notes": "DOCENTE JP ahora se escribe en la columna OBSERVACIÓN y la puntualidad queda en -.",
+  "notes": "DOCENTE JP conserva la puntualidad - en el Excel.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "La opción DOCENTE JEFE DE PRÁCTICAS guarda DOCENTE JP en Observación, no en Asistencia."
+      "desc": "Se corrigió el exportador del servidor para no borrar el - cuando la asistencia está vacía y la observación es DOCENTE JP."
     },
     {
       "title": "Mejora de Interfaz",
@@ -14,7 +14,7 @@
     },
     {
       "title": "Nota",
-      "desc": "La tarjeta del docente sigue mostrando el estado DOCENTE JP."
+      "desc": "También se mantiene en la exportación local y en la sincronización con OneDrive."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
