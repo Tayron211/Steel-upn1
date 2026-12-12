@@ -1,16 +1,16 @@
 {
-  "version": "1.0.160",
-  "versionCode": 161,
+  "version": "1.0.161",
+  "versionCode": 162,
   "releaseDate": "2026-12-12",
-  "notes": "Porta Horarios escritorio: encabezado y días fijos al hacer scroll.",
+  "notes": "Porta Horarios: encabezado fijo corregido, ya no se corta bajo el menú.",
   "features": [
     {
-      "title": "Mejora de Interfaz",
-      "desc": "El encabezado amarillo y la barra del ambiente quedan fijos debajo del menú superior mientras recorres el cronograma."
+      "title": "Corrección",
+      "desc": "El encabezado fijo ahora se coloca debajo de la altura real del menú superior y se ve completo."
     },
     {
-      "title": "Nueva Funcionalidad",
-      "desc": "La fila de días y horas permanece visible para no perder la referencia de la semana."
+      "title": "Mejora de Interfaz",
+      "desc": "La franja UPN, la barra del ambiente y la fila de días permanecen visibles al hacer scroll en escritorio."
     },
     {
       "title": "Nota",
