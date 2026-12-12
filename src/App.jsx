@@ -500,8 +500,8 @@ export default function App() {
     const handleVisibility = () => {
       if (!document.hidden) pullExcel();
     };
-    const first = setTimeout(pullExcel, 2500);
-    const interval = setInterval(pullExcel, 15000);
+    const first = setTimeout(pullExcel, 1200);
+    const interval = setInterval(pullExcel, 5000);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       stopped = true;
@@ -517,6 +517,7 @@ export default function App() {
     if (typeof window === 'undefined' || window.__upnFetchIntercepted) return;
     window.__upnFetchIntercepted = true;
     const origFetch = window.fetch.bind(window);
+    let oneDrivePullTimer = null;
     window.fetch = async (...args) => {
       recordUserActivity();
       const res = await origFetch(...args);
@@ -531,10 +532,24 @@ export default function App() {
         ) {
           triggerAutoSyncLinkedExcel();
           if (urlStr.includes('/api/tickets')) updatePendingCount(true);
+
+          // Empuja los cambios a OneDrive en primer plano (no solo waitUntil) y
+          // aprovecha para detectar ediciones hechas directamente en Excel.
+          clearTimeout(oneDrivePullTimer);
+          oneDrivePullTimer = setTimeout(async () => {
+            try {
+              const pullRes = await origFetch('/api/onedrive/pull', { method: 'POST' });
+              const pullJson = await pullRes.json();
+              if (pullJson?.pulled) {
+                window.dispatchEvent(new Event('upn:excel-pulled'));
+              }
+            } catch (_) {}
+          }, 2200);
         }
       } catch (e) { }
       return res;
     };
+    return () => clearTimeout(oneDrivePullTimer);
   }, []);
 
   const handleOpenTicketFromClass = (ticketData) => {

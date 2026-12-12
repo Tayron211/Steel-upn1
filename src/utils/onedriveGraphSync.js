@@ -1051,13 +1051,13 @@ export async function pullIfExcelChanged(db) {
   if (dirty === '1') {
     const sinceLastPush = Date.now() - lastPushTs;
     const sinceLastWrite = Date.now() - lastWriteTs;
-    if (sinceLastPush >= 10000 || sinceLastWrite >= 10000) {
+    if (sinceLastPush >= 3000 || sinceLastWrite >= 3000) {
       const pushed = await pushToExcel(db);
       return { success: true, pulled: false, flushedPendingPush: true, pushed };
     }
     return { success: true, pulled: false, skipped: 'dirty_pending' };
   }
-  if (lastWriteTs && Date.now() - lastWriteTs < 15000) {
+  if (lastWriteTs && Date.now() - lastWriteTs < 5000) {
     return { success: true, pulled: false, skipped: 'cooldown_recent_write' };
   }
 
