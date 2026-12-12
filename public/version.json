@@ -1,20 +1,20 @@
 {
-  "version": "1.0.171",
-  "versionCode": 172,
+  "version": "1.0.172",
+  "versionCode": 173,
   "releaseDate": "2026-12-12",
-  "notes": "Sincronización adaptativa: 5 s activo, 10 s semi-activo y 30 s en reposo.",
+  "notes": "Docente de reemplazo ahora llena HORA INICIO REAL y HORA FINAL REAL.",
   "features": [
     {
-      "title": "Mejora de Interfaz",
-      "desc": "Tras un cambio, la app consulta OneDrive cada 5 segundos durante 2 minutos."
+      "title": "Corrección",
+      "desc": "Al marcar DOCENTE DE REEMPLAZO se guardan las horas reales de inicio y fin de la clase."
     },
     {
-      "title": "Corrección",
-      "desc": "Si no hay actividad baja a 10 segundos y luego a 30 segundos, reduciendo las peticiones a Cloudflare."
+      "title": "Mejora de Interfaz",
+      "desc": "Esas horas se envían al Excel en las columnas HORA INICIO REAL y HORA FINAL REAL."
     },
     {
       "title": "Nota",
-      "desc": "Solo consulta si OneDrive está conectado y la app está visible."
+      "desc": "Se usan las horas programadas de la clase y se mantiene la observación DOCENTE DE REEMPLAZO."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
