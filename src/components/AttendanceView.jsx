@@ -3444,14 +3444,17 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                         onMouseLeave={handlePressEnd}
                         onTouchMove={handlePressMove}
                         onContextMenu={(e) => e.preventDefault()}
-                        onClick={(e) => handlePressClick(e, item, () => handleQuickStatus(item, 'FALTA'))}
-                        className={`min-h-[44px] h-11 py-1 px-1 sm:px-1.5 min-w-0 rounded-2xl font-bold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1 sm:gap-1.5 active:scale-95 select-none ${isFalta
+                        onClick={(e) => handlePressClick(e, item, () => {
+                          if (isDocenteJP) return;
+                          handleQuickStatus(item, 'FALTA');
+                        })}
+                        className={`min-h-[44px] h-11 py-1 px-1 sm:px-1.5 min-w-0 rounded-2xl font-bold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1 sm:gap-1.5 active:scale-95 select-none ${(isFalta || isDocenteJP)
                           ? 'bg-rose-600 text-white border border-rose-600 font-black shadow-md'
                           : 'bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100 dark:bg-[#1e0810] dark:text-[#fda4af] dark:border-[#9f1239] dark:hover:bg-[#9f1239]/20'
                           }`}
-                        title={isFalta ? 'Toca para desmarcar · Mantén presionado para Clase Remota/Adelantada' : 'Marcar falta · Mantén presionado para Clase Remota/Adelantada'}
+                        title={isDocenteJP ? 'DOCENTE JP · Mantén presionado para opciones especiales' : isFalta ? 'Toca para desmarcar · Mantén presionado para Clase Remota/Adelantada' : 'Marcar falta · Mantén presionado para Clase Remota/Adelantada'}
                       >
-                        {isFalta ? (
+                        {(isFalta || isDocenteJP) ? (
                           <span className="text-white font-mono font-black text-base leading-none">-</span>
                         ) : (
                           <>

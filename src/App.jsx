@@ -552,13 +552,13 @@ export default function App() {
       inFlight = false;
 
       const idleMs = Date.now() - lastOneDriveActivityRef.current;
-      const delay = idleMs < 120000 ? 5000 : idleMs < 600000 ? 10000 : 30000;
+      const delay = idleMs < 120000 ? 4000 : idleMs < 600000 ? 8000 : 20000;
       schedule(delay);
     };
 
     const onActivity = () => {
       lastOneDriveActivityRef.current = Date.now();
-      schedule(5000);
+      schedule(1200);
     };
     const onVisibility = () => {
       if (!document.hidden) {
