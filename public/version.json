@@ -1,20 +1,20 @@
 {
-  "version": "1.0.161",
-  "versionCode": 162,
+  "version": "1.0.162",
+  "versionCode": 163,
   "releaseDate": "2026-12-12",
-  "notes": "Porta Horarios: encabezado fijo corregido, ya no se corta bajo el menú.",
+  "notes": "Swipe móvil con animación al cambiar de ambiente.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "El encabezado fijo ahora se coloca debajo de la altura real del menú superior y se ve completo."
+      "title": "Nueva Funcionalidad",
+      "desc": "Al deslizar a los costados, el nuevo ambiente entra con una animación de deslizamiento suave según la dirección del swipe."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "La franja UPN, la barra del ambiente y la fila de días permanecen visibles al hacer scroll en escritorio."
+      "desc": "La transición dura 260 ms y se respeta la preferencia de reducir movimiento del teléfono."
     },
     {
       "title": "Nota",
-      "desc": "En móvil se mantiene la vista compacta con swipe entre ambientes."
+      "desc": "En escritorio las flechas laterales siguen cambiando de ambiente sin animación."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
