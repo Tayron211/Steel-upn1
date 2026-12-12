@@ -992,8 +992,8 @@ export default function PortaHorariosReservationModal({
       window.setTimeout(() => {
         setDesktopCoverAnim({ phase: null, direction: null });
         desktopCoverBusyRef.current = false;
-      }, 360);
-    }, 200);
+      }, 280);
+    }, 160);
   };
 
   const handleScheduleTouchStart = (e) => {
@@ -1025,9 +1025,9 @@ export default function PortaHorariosReservationModal({
 
   const desktopCoverClass =
     desktopCoverAnim.phase === 'exit'
-      ? `porta-cover-exit-${desktopCoverAnim.direction}`
+      ? `porta-fade-exit-${desktopCoverAnim.direction}`
       : desktopCoverAnim.phase === 'enter'
-        ? `porta-cover-enter-${desktopCoverAnim.direction}`
+        ? `porta-fade-enter-${desktopCoverAnim.direction}`
         : '';
 
   // Room picker dropdown state
@@ -2236,7 +2236,7 @@ export default function PortaHorariosReservationModal({
               </div>
 
               {/* 3. Grilla Horaria Lunes a Domingo */}
-              <div className={`porta-cover-stage ${desktopCoverClass}`}>
+              <div className={desktopCoverClass}>
               <table
                 className="w-full border-collapse table-fixed bg-white text-[#090D16] m-0"
               >
