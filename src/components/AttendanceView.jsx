@@ -1091,15 +1091,6 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
   const [activeModalItem, setActiveModalItem] = useState(null);
   const [observationText, setObservationText] = useState('');
   const [replaceTeacherName, setReplaceTeacherName] = useState('');
-  const replaceTeacherInputRef = useRef(null);
-  const pendingReemplazoFocusRef = useRef(false);
-
-  useEffect(() => {
-    if (!activeModalItem || !pendingReemplazoFocusRef.current) return;
-    pendingReemplazoFocusRef.current = false;
-    const timer = setTimeout(() => replaceTeacherInputRef.current?.focus(), 240);
-    return () => clearTimeout(timer);
-  }, [activeModalItem]);
 
   // Secondary Classroom Action Sheet (Discreet 3-dots menu)
   const [selectedClassOptions, setSelectedClassOptions] = useState(null);
@@ -1298,6 +1289,9 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
   const [faltaOptionsItem, setFaltaOptionsItem] = useState(null);
   const faltaOptionsFade = useFadeModal(faltaOptionsItem, () => setFaltaOptionsItem(null), 220, { isModal: true });
 
+  const [reemplazoOptionItem, setReemplazoOptionItem] = useState(null);
+  const reemplazoOptionFade = useFadeModal(reemplazoOptionItem, () => setReemplazoOptionItem(null), 220, { isModal: true });
+
   // Manejador Central de Pulsación Larga (Long Press) para Tarde y Falta
   const longPressRef = useRef({
     timer: null,
@@ -1400,12 +1394,30 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
   };
 
   const handleOpenReemplazo = (item) => {
-    pendingReemplazoFocusRef.current = true;
-    setActiveModalItem(item);
-    const existingObs = String(item.observacion || '');
-    const match = existingObs.match(/(?:Reemplazo|DOCENTE DE REEMPLAZO)\s*:\s*([^|.]+)/i);
-    setReplaceTeacherName(match ? match[1].trim() : '');
-    setObservationText('');
+    setReemplazoOptionItem(item);
+  };
+
+  const handleSelectReemplazo = async () => {
+    const item = reemplazoOptionFade.cachedData || reemplazoOptionItem;
+    if (!item) return;
+    const updates = {
+      asistencia: 'SI (DOCENTE REEMPLAZO)',
+      puntualidad: 'PUNTUAL',
+      observacion: 'DOCENTE DE REEMPLAZO'
+    };
+    setData(prev => prev.map(c => (c.id === item.id ? { ...c, ...updates } : c)));
+    reemplazoOptionFade.requestClose(() => setReemplazoOptionItem(null));
+    try {
+      await fetch(`/api/attendance/${item.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      setToastMessage('✅ Clase marcada como puntual · DOCENTE DE REEMPLAZO');
+      setTimeout(() => setToastMessage(''), 3500);
+    } catch (err) {
+      console.error('Error saving replacement:', err);
+    }
   };
 
   const handleSaveManualTarde = async (e) => {
@@ -3774,7 +3786,6 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                       Docente de Reemplazo (Opcional)
                     </label>
                     <input
-                      ref={replaceTeacherInputRef}
                       type="text"
                       value={replaceTeacherName}
                       onChange={(e) => setReplaceTeacherName(e.target.value)}
@@ -4017,6 +4028,76 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                     </button>
                   </div>
                 </form>
+              </div>
+            </div>,
+            document.body
+          );
+        })()
+      }
+
+      {/* VENTANA MODAL DE OPCIONES AL MANTENER PRESIONADO 'PUNTUAL' (DOCENTE DE REEMPLAZO) */}
+      {
+        reemplazoOptionFade.shouldRender && typeof document !== 'undefined' && (() => {
+          const item = reemplazoOptionFade.cachedData || reemplazoOptionItem;
+          if (!item) return null;
+
+          return createPortal(
+            <div
+              className={`fixed inset-0 bg-slate-900/50 dark:bg-black/75 backdrop-blur-md flex items-center justify-center z-[9999] p-4 ${reemplazoOptionFade.backdropClass}`}
+              onClick={() => reemplazoOptionFade.requestClose()}
+            >
+              <div
+                className={`apple-liquid-modal rounded-2xl sm:rounded-3xl max-w-sm w-full p-4 sm:p-5 shadow-2xl overflow-hidden ${reemplazoOptionFade.modalClass}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-zinc-800 mb-3.5">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shadow-xs">
+                      <UserCheck className="w-4 h-4 stroke-[2.2]" />
+                    </div>
+                    <div>
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                        Docente de Reemplazo
+                      </h3>
+                      <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
+                        Aula {item.aula} · {item.docente}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => reemplazoOptionFade.requestClose()}
+                    className="w-7 h-7 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center active:scale-95 transition"
+                  >
+                    <X className="w-3.5 h-3.5 stroke-[2.2]" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSelectReemplazo}
+                  className="w-full p-3 rounded-xl bg-emerald-50/80 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800 text-left flex items-center gap-3 transition active:scale-98 group"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-4 h-4 stroke-[2.3]" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-black text-emerald-950 dark:text-emerald-200 uppercase tracking-wide">
+                      DOCENTE DE REEMPLAZO
+                    </div>
+                    <div className="text-[11px] text-emerald-700/80 dark:text-emerald-300/70 mt-0.5">
+                      Marcar asistencia y puntualidad con esta observación
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => reemplazoOptionFade.requestClose()}
+                  className="w-full h-9 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition active:scale-95 flex items-center justify-center text-center mt-2"
+                >
+                  Cancelar
+                </button>
               </div>
             </div>,
             document.body
