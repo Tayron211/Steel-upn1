@@ -1467,16 +1467,25 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
     if (!item) return;
 
     const upperObs = obsType.toUpperCase().trim();
-    const updates = {
-      asistencia: '',
-      puntualidad: '-',
-      horaInicioReal: '',
-      horaFinalReal: '',
-      observacion: upperObs
-    };
+    const isDocenteJP = upperObs === 'DOCENTE JEFE DE PRACTICAS' || upperObs === 'DOCENTE JEFE DE PRÁCTICAS';
+    const updates = isDocenteJP
+      ? {
+        asistencia: 'DOCENTE JP',
+        puntualidad: '-',
+        horaInicioReal: '',
+        horaFinalReal: '',
+        observacion: ''
+      }
+      : {
+        asistencia: '',
+        puntualidad: '-',
+        horaInicioReal: '',
+        horaFinalReal: '',
+        observacion: upperObs
+      };
 
     setData(prev => prev.map(c => (c.id === item.id ? { ...c, ...updates } : c)));
-    setToastMessage(`✓ Falta registrada: "${upperObs}" (${item.aula})`);
+    setToastMessage(isDocenteJP ? `✓ DOCENTE JP registrado (${item.aula})` : `✓ Falta registrada: "${upperObs}" (${item.aula})`);
     setTimeout(() => setToastMessage(''), 3000);
 
     faltaOptionsFade.requestClose(() => setFaltaOptionsItem(null));
@@ -3174,7 +3183,8 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                 const isTarde = item.puntualidad === 'TARDE';
                 const isFalta = item.asistencia === 'NO' || isSpecialFaltaItem(item);
                 const isReemplazo = item.asistencia && item.asistencia.includes('REEMPLAZO');
-                const isPendiente = !isPuntual && !isTarde && !isFalta && !isReemplazo;
+                const isDocenteJP = String(item.asistencia || '').trim().toUpperCase() === 'DOCENTE JP';
+                const isPendiente = !isPuntual && !isTarde && !isFalta && !isReemplazo && !isDocenteJP;
 
                 return (
                   <div
@@ -3237,7 +3247,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           {/* Botón Copiar Fila para Excel (solo las que ya están llenas: puntual, tarde, falta) */}
-                          {(isPuntual || isTarde || isFalta || isReemplazo) && (
+                          {(isPuntual || isTarde || isFalta || isReemplazo || isDocenteJP) && (
                             <button
                               type="button"
                               data-wa-hide="true"
@@ -3266,6 +3276,12 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-full border border-purple-200 dark:border-purple-800/70">
                               <UserCheck className="w-3 h-3 text-purple-600 dark:text-purple-400 stroke-[2.4] shrink-0" />
                               <span>REEMPLAZO</span>
+                            </span>
+                          )}
+                          {isDocenteJP && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 px-2 py-0.5 rounded-full border border-sky-200 dark:border-sky-800/70">
+                              <UserCheck className="w-3 h-3 text-sky-600 dark:text-sky-400 stroke-[2.4] shrink-0" />
+                              <span>DOCENTE JP</span>
                             </span>
                           )}
                           {isPendiente && (
@@ -4179,6 +4195,24 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                       </div>
                       <div className="text-[11px] text-indigo-700/80 dark:text-indigo-300/70 mt-0.5">
                         Sesión no programada para esta semana
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectFaltaOption('DOCENTE JEFE DE PRACTICAS')}
+                    className="w-full p-3 rounded-xl bg-sky-50/80 hover:bg-sky-100/90 dark:bg-sky-950/40 dark:hover:bg-sky-900/50 border border-sky-200 dark:border-sky-800 text-left flex items-center gap-3 transition active:scale-98 group"
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-sky-100 dark:bg-sky-900/70 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+                      <UserCheck className="w-4 h-4 stroke-[2.2]" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-black text-sky-950 dark:text-sky-200 uppercase tracking-wide">
+                        DOCENTE JEFE DE PRÁCTICAS
+                      </div>
+                      <div className="text-[11px] text-sky-700/80 dark:text-sky-300/70 mt-0.5">
+                        Clase cubierta por el jefe de prácticas
                       </div>
                     </div>
                   </button>
