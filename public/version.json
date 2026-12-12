@@ -1,20 +1,20 @@
 {
-  "version": "1.0.163",
-  "versionCode": 164,
+  "version": "1.0.164",
+  "versionCode": 165,
   "releaseDate": "2026-12-12",
-  "notes": "Días de la semana fijos: ya no se mueven con la animación de swipe.",
+  "notes": "Se eliminó la línea clara en la unión del encabezado fijo.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "La fila de días queda estática; solo el encabezado del ambiente y el cronograma entran con la animación."
+      "desc": "La unión entre la barra negra del ambiente y la fila de días ya no muestra una línea o brillo claro."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Puedes cambiar de día durante el swipe sin que la fila se desplace o se desvanezca."
+      "desc": "El fondo del encabezado fijo ahora es negro en los bordes para que cualquier separación se fusione."
     },
     {
       "title": "Nota",
-      "desc": "La animación se mantiene únicamente en móvil; en escritorio no cambia."
+      "desc": "Se mantiene el encabezado fijo y la fila de días estática en escritorio."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
