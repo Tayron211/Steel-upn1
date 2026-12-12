@@ -1,20 +1,20 @@
 {
-  "version": "1.0.165",
-  "versionCode": 166,
+  "version": "1.0.166",
+  "versionCode": 167,
   "releaseDate": "2026-12-12",
-  "notes": "Flechas de escritorio con animación cover flow 3D.",
+  "notes": "Flechas de escritorio con fade suave en lugar de cover flow.",
   "features": [
     {
-      "title": "Nueva Funcionalidad",
-      "desc": "Al cambiar de ambiente con las flechas, la tabla sale y entra con un giro 3D tipo cover flow."
+      "title": "Mejora de Interfaz",
+      "desc": "Al cambiar de ambiente, la tabla se desvanece suavemente y el nuevo contenido aparece con un fade limpio."
     },
     {
-      "title": "Mejora de Interfaz",
-      "desc": "El ambiente anterior gira hacia un lado y el siguiente entra desde el lado opuesto, con perspectiva y escala."
+      "title": "Corrección",
+      "desc": "Se eliminó el giro 3D para que el cambio sea más sobrio y rápido."
     },
     {
       "title": "Nota",
-      "desc": "La animación es solo para escritorio; en móvil se mantiene el swipe con su transición."
+      "desc": "En móvil se mantiene el swipe con su animación y los días estáticos."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
