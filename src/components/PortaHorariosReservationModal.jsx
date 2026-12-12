@@ -543,6 +543,8 @@ export default function PortaHorariosReservationModal({
   const roomSwipeStartRef = useRef(null);
   const roomSwipeDidSwipeRef = useRef(false);
   const [roomSwipeAnim, setRoomSwipeAnim] = useState({ direction: null, seq: 0 });
+  const [desktopCoverAnim, setDesktopCoverAnim] = useState({ phase: null, direction: null });
+  const desktopCoverBusyRef = useRef(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Al abrir el portahorarios se respeta el aula inicial; en cuanto el usuario
@@ -975,6 +977,25 @@ export default function PortaHorariosReservationModal({
     }
   };
 
+  const handleDesktopRoomStep = (direction) => {
+    if (desktopCoverBusyRef.current || filteredRooms.length < 2) return;
+    const idx = filteredRooms.findIndex((r) => r.abrv === selectedRoomCode);
+    const base = idx >= 0 ? idx : 0;
+    const target = base + direction;
+    if (target < 0 || target >= filteredRooms.length) return;
+    const dir = direction > 0 ? 'next' : 'prev';
+    desktopCoverBusyRef.current = true;
+    setDesktopCoverAnim({ phase: 'exit', direction: dir });
+    window.setTimeout(() => {
+      handleRoomStep(direction, false);
+      setDesktopCoverAnim({ phase: 'enter', direction: dir });
+      window.setTimeout(() => {
+        setDesktopCoverAnim({ phase: null, direction: null });
+        desktopCoverBusyRef.current = false;
+      }, 360);
+    }, 200);
+  };
+
   const handleScheduleTouchStart = (e) => {
     const touch = e.touches?.[0];
     if (!touch) return;
@@ -1000,6 +1021,13 @@ export default function PortaHorariosReservationModal({
       ? 'porta-room-swipe-next'
       : roomSwipeAnim.direction === 'prev'
         ? 'porta-room-swipe-prev'
+        : '';
+
+  const desktopCoverClass =
+    desktopCoverAnim.phase === 'exit'
+      ? `porta-cover-exit-${desktopCoverAnim.direction}`
+      : desktopCoverAnim.phase === 'enter'
+        ? `porta-cover-enter-${desktopCoverAnim.direction}`
         : '';
 
   // Room picker dropdown state
@@ -2208,6 +2236,7 @@ export default function PortaHorariosReservationModal({
               </div>
 
               {/* 3. Grilla Horaria Lunes a Domingo */}
+              <div className={`porta-cover-stage ${desktopCoverClass}`}>
               <table
                 className="w-full border-collapse table-fixed bg-white text-[#090D16] m-0"
               >
@@ -2371,13 +2400,14 @@ export default function PortaHorariosReservationModal({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {filteredRooms.length > 1 && (
               <>
                 <button
                   type="button"
-                  onClick={() => handleRoomStep(-1)}
+                  onClick={() => handleDesktopRoomStep(-1)}
                   disabled={currentRoomIdx <= 0}
                   aria-label="Ambiente anterior"
                   title="Ambiente anterior"
@@ -2387,7 +2417,7 @@ export default function PortaHorariosReservationModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleRoomStep(1)}
+                  onClick={() => handleDesktopRoomStep(1)}
                   disabled={currentRoomIdx >= filteredRooms.length - 1}
                   aria-label="Ambiente siguiente"
                   title="Ambiente siguiente"
