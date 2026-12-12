@@ -1,20 +1,20 @@
 {
-  "version": "1.0.156",
-  "versionCode": 157,
+  "version": "1.0.157",
+  "versionCode": 158,
   "releaseDate": "2026-12-12",
-  "notes": "Porta Horarios: filtro por tipo de ambiente y oficinas excluidas.",
+  "notes": "Porta Horarios: filtro de tipo con color UPN y campos de ancho fijo.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "Se excluyó OFICINA de los ambientes en todo el proyecto: API, catálogo y vistas."
+      "title": "Mejora de Interfaz",
+      "desc": "El filtro Tipo usa el ámbar de la app, con la misma altura y tipografía que el selector de aula."
     },
     {
-      "title": "Mejora de Interfaz",
-      "desc": "El contador 1/64 se reemplazó por un filtro de tipos: aulas, talleres especializados, talleres de arquitectura y dibujo, laboratorios especializados y de cómputo."
+      "title": "Corrección",
+      "desc": "Los campos de Aula y Tipo tienen ancho fijo; al cambiar de aula ya no saltan de tamaño."
     },
     {
       "title": "Nota",
-      "desc": "El filtro de tipo se combina con piso, búsqueda y estado, y actualiza el aula visible al instante."
+      "desc": "Transiciones suaves de color y estado; el filtro de tipo sigue combinándose con piso y búsqueda."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
