@@ -1,20 +1,20 @@
 {
-  "version": "1.0.177",
-  "versionCode": 178,
+  "version": "1.0.178",
+  "versionCode": 179,
   "releaseDate": "2026-12-12",
-  "notes": "DOCENTE JP muestra el botón rojo con - y la sincronización va un poco más rápida.",
+  "notes": "DOCENTE JP se quita al volver a tocar el botón rojo.",
   "features": [
     {
-      "title": "Mejora de Interfaz",
-      "desc": "Al marcar DOCENTE JP, el botón de Falta se pinta rojo con el símbolo - como en la referencia."
+      "title": "Corrección",
+      "desc": "Al tocar nuevamente el botón rojo de DOCENTE JP, la clase vuelve a PENDIENTE y se limpia la observación."
     },
     {
-      "title": "Corrección",
-      "desc": "La sincronización adaptativa ahora consulta a 4 s activo, 8 s semi-activo y 20 s en reposo."
+      "title": "Mejora de Interfaz",
+      "desc": "El botón rojo con - desaparece y vuelve al estado normal de Falta."
     },
     {
       "title": "Nota",
-      "desc": "Solo consulta si OneDrive está conectado y la app está visible."
+      "desc": "El cambio se guarda y se sincroniza con el Excel."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
