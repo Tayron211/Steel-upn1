@@ -349,8 +349,9 @@ const generateAttendanceTableData = (items, selectedDia, explicitDateStr) => {
 
     const asisRaw = String(item.asistencia || '').trim().toUpperCase();
     const puntRaw = String(item.puntualidad || '').trim().toUpperCase();
+    const isDocenteJP = String(item.observacion || '').toUpperCase().includes('DOCENTE JP');
 
-    const isFalta = asisRaw === 'NO' || puntRaw === 'FALTA' || puntRaw === '-';
+    const isFalta = !isDocenteJP && (asisRaw === 'NO' || puntRaw === 'FALTA' || puntRaw === '-');
     const isTarde = puntRaw === 'TARDE';
     const isPuntual = puntRaw === 'PUNTUAL';
     const isReemplazo = asisRaw.includes('REEMPLAZO');
@@ -362,7 +363,14 @@ const generateAttendanceTableData = (items, selectedDia, explicitDateStr) => {
     let puntColorBg = '#FFFFFF';
     let puntColorFg = '#000000';
 
-    if (isFalta) {
+    if (isDocenteJP) {
+      hIniReal = '';
+      hFinReal = '';
+      asistencia = '';
+      puntualidad = '-';
+      puntColorBg = '#FFFFFF';
+      puntColorFg = '#000000';
+    } else if (isFalta) {
       hIniReal = '-';
       hFinReal = '-';
       asistencia = 'NO';
@@ -1470,11 +1478,11 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
     const isDocenteJP = upperObs === 'DOCENTE JEFE DE PRACTICAS' || upperObs === 'DOCENTE JEFE DE PRÁCTICAS';
     const updates = isDocenteJP
       ? {
-        asistencia: 'DOCENTE JP',
+        asistencia: '',
         puntualidad: '-',
         horaInicioReal: '',
         horaFinalReal: '',
-        observacion: ''
+        observacion: 'DOCENTE JP'
       }
       : {
         asistencia: '',
@@ -1923,7 +1931,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
 
   // 1-Tap Toggle Status Handler (If already active, resets to PENDIENTE for instant undo!)
   const handleQuickStatus = async (item, targetStatus) => {
-    const SPECIAL_FALTA_OBS = ['CLASE REMOTA', 'CLASE ADELANTADA', 'NO CORRESPONDE A LA SEMANA', 'NO LE CORRESPONDE EN LA SEMANA'];
+    const SPECIAL_FALTA_OBS = ['CLASE REMOTA', 'CLASE ADELANTADA', 'NO CORRESPONDE A LA SEMANA', 'NO LE CORRESPONDE EN LA SEMANA', 'DOCENTE JP'];
     const isSpecialObs = SPECIAL_FALTA_OBS.includes(String(item.observacion || '').trim().toUpperCase());
     const isCurrentlyActive =
       (targetStatus === 'PUNTUAL' && item.puntualidad === 'PUNTUAL') ||
@@ -3183,7 +3191,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                 const isTarde = item.puntualidad === 'TARDE';
                 const isFalta = item.asistencia === 'NO' || isSpecialFaltaItem(item);
                 const isReemplazo = item.asistencia && item.asistencia.includes('REEMPLAZO');
-                const isDocenteJP = String(item.asistencia || '').trim().toUpperCase() === 'DOCENTE JP';
+                const isDocenteJP = String(item.observacion || '').trim().toUpperCase() === 'DOCENTE JP';
                 const isPendiente = !isPuntual && !isTarde && !isFalta && !isReemplazo && !isDocenteJP;
 
                 return (
