@@ -139,7 +139,7 @@ function exportToExcelBuffer(data) {
         else if (asistVal.includes('REEMPLAZO')) asistVal = 'SI (DOCENTE REEMPLAZO)';
 
         let puntVal = (item.puntualidad || '').toUpperCase().trim();
-        if (!asistVal && puntVal === '-') puntVal = '';
+        if (!asistVal && puntVal === '-' && !String(item.observacion || '').toUpperCase().includes('DOCENTE JP')) puntVal = '';
 
         const realCount = item.real !== undefined && item.real !== null && item.real !== '' ? Number(item.real) : null;
         const periodoRaw = item.periodo || '226434';
