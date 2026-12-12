@@ -1091,6 +1091,15 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
   const [activeModalItem, setActiveModalItem] = useState(null);
   const [observationText, setObservationText] = useState('');
   const [replaceTeacherName, setReplaceTeacherName] = useState('');
+  const replaceTeacherInputRef = useRef(null);
+  const pendingReemplazoFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (!activeModalItem || !pendingReemplazoFocusRef.current) return;
+    pendingReemplazoFocusRef.current = false;
+    const timer = setTimeout(() => replaceTeacherInputRef.current?.focus(), 240);
+    return () => clearTimeout(timer);
+  }, [activeModalItem]);
 
   // Secondary Classroom Action Sheet (Discreet 3-dots menu)
   const [selectedClassOptions, setSelectedClassOptions] = useState(null);
@@ -1388,6 +1397,15 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
 
   const handleOpenFaltaOptions = (item) => {
     setFaltaOptionsItem(item);
+  };
+
+  const handleOpenReemplazo = (item) => {
+    pendingReemplazoFocusRef.current = true;
+    setActiveModalItem(item);
+    const existingObs = String(item.observacion || '');
+    const match = existingObs.match(/(?:Reemplazo|DOCENTE DE REEMPLAZO)\s*:\s*([^|.]+)/i);
+    setReplaceTeacherName(match ? match[1].trim() : '');
+    setObservationText('');
   };
 
   const handleSaveManualTarde = async (e) => {
@@ -2046,8 +2064,8 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
       updates.asistencia = 'SI (DOCENTE REEMPLAZO)';
       updates.puntualidad = 'PUNTUAL';
       updates.observacion = observationText.trim()
-        ? `Reemplazo: ${suplente} | Obs: ${observationText.trim()}`
-        : `Reemplazo: ${suplente}`;
+        ? `DOCENTE DE REEMPLAZO: ${suplente} | ${observationText.trim()}`
+        : `DOCENTE DE REEMPLAZO: ${suplente}`;
     } else {
       updates.observacion = observationText.trim();
     }
@@ -3329,12 +3347,20 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                     {/* Fila Única y Simétrica de Toma de Asistencia (100% Adaptada a Modo Claro y Oscuro AMOLED) */}
                     <div data-wa-hide="true" className="grid grid-cols-3 gap-1 sm:gap-1.5 pt-2 border-t border-slate-100 dark:border-zinc-800">
                       <button
-                        onClick={() => handleQuickStatus(item, 'PUNTUAL')}
-                        className={`min-h-[44px] h-11 py-1 px-1 sm:px-1.5 min-w-0 rounded-2xl font-bold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1 sm:gap-1.5 active:scale-95 ${isPuntual
+                        type="button"
+                        onMouseDown={(e) => handlePressStart(e, item, handleOpenReemplazo)}
+                        onTouchStart={(e) => handlePressStart(e, item, handleOpenReemplazo)}
+                        onMouseUp={handlePressEnd}
+                        onTouchEnd={handlePressEnd}
+                        onMouseLeave={handlePressEnd}
+                        onTouchMove={handlePressMove}
+                        onContextMenu={(e) => e.preventDefault()}
+                        onClick={(e) => handlePressClick(e, item, () => handleQuickStatus(item, 'PUNTUAL'))}
+                        className={`min-h-[44px] h-11 py-1 px-1 sm:px-1.5 min-w-0 rounded-2xl font-bold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1 sm:gap-1.5 active:scale-95 select-none ${isPuntual
                           ? 'bg-[#00875A] text-white border border-[#00875A] shadow-md font-black'
                           : 'bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 dark:bg-[#061d15] dark:text-[#10b981] dark:border-[#059669]/60 dark:hover:bg-[#059669]/20'
                           }`}
-                        title={isPuntual ? 'Toca para desmarcar' : 'Marcar puntual'}
+                        title={isPuntual ? 'Toca para desmarcar · Mantén presionado para docente de reemplazo' : 'Marcar puntual · Mantén presionado para docente de reemplazo'}
                       >
                         <CheckCircle2 className={`w-3.5 h-3.5 stroke-[2.4] shrink-0 ${isPuntual ? 'text-white' : 'text-emerald-700 dark:text-[#10b981]'}`} />
                         <span className="truncate">Puntual</span>
@@ -3748,6 +3774,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                       Docente de Reemplazo (Opcional)
                     </label>
                     <input
+                      ref={replaceTeacherInputRef}
                       type="text"
                       value={replaceTeacherName}
                       onChange={(e) => setReplaceTeacherName(e.target.value)}

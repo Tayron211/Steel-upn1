@@ -743,7 +743,7 @@ export function buildMasterExcelFromTemplate(templateUint8, { asistencia, ticket
     if (!nrcKey) return;
     let repFromObs = '';
     const obsStr = String(a.observacion || '').trim();
-    const obsRepMatch = obsStr.match(/Reemplazo:\s*([^|.\n]+)/i);
+    const obsRepMatch = obsStr.match(/(?:Reemplazo|DOCENTE DE REEMPLAZO)\s*:\s*([^|.\n]+)/i);
     if (obsRepMatch) {
       repFromObs = obsRepMatch[1].trim();
     } else if (String(a.asistencia || '').toUpperCase().includes('REEMPLAZO') && obsStr) {
