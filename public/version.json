@@ -1,20 +1,20 @@
 {
-  "version": "1.0.178",
-  "versionCode": 179,
+  "version": "1.0.179",
+  "versionCode": 180,
   "releaseDate": "2026-12-12",
-  "notes": "DOCENTE JP se quita al volver a tocar el botón rojo.",
+  "notes": "Encabezado más horizontal y compacto en móvil.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "Al tocar nuevamente el botón rojo de DOCENTE JP, la clase vuelve a PENDIENTE y se limpia la observación."
+      "title": "Mejora de Interfaz",
+      "desc": "Control Docente y SEDE COMAS ahora van en una sola línea junto al logo."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "El botón rojo con - desaparece y vuelve al estado normal de Falta."
+      "desc": "En móvil el encabezado baja de 64 a 56 px, dejando más espacio arriba."
     },
     {
       "title": "Nota",
-      "desc": "El cambio se guarda y se sincroniza con el Excel."
+      "desc": "Operaciones se muestra en pantallas medianas y grandes para evitar que se corte."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
