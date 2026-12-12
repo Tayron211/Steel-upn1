@@ -1575,6 +1575,12 @@ async function handleApiRequest(context) {
         })
       });
       const dcJson = await dcRes.json();
+      if (!dcRes.ok || !dcJson.user_code) {
+        return json({
+          success: false,
+          error: dcJson.error_description || dcJson.error || 'Microsoft no devolvió un código de acceso'
+        }, 400);
+      }
       return json({ success: true, data: dcJson });
     }
 

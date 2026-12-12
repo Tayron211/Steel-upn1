@@ -5,13 +5,14 @@ import { getLiveExcelState } from '../utils/liveExcelSync';
 import { useFadeModal } from '../utils/useFadeModal';
 
 export const USER_ONEDRIVE_EXCEL_URL =
-  'https://educorpperu-my.sharepoint.com/:x:/r/personal/tayron_salinas_upn_edu_pe/_layouts/15/Doc.aspx?sourcedoc=%7BE370C384-BFEA-4AF7-8F02-72A47CCE091C%7D&file=CONTROL%20DOCENTE%20-%20TEST.xlsx&action=default&mobileredirect=true&share=cQqEw3Dj6r_3So8CcqR8zgkcEgUB3JwbON3jodNyrSFRvTJ8Og';
+  'https://educorpperu-my.sharepoint.com/:x:/r/personal/tayron_salinas_upn_edu_pe/_layouts/15/Doc.aspx?sourcedoc=%7B8FD7F476-DEAD-47A5-AF14-A2DDE3A1F5A9%7D&file=CONTROL%20DOCENTE%20-%20TEST.xlsx&action=default&mobileredirect=true&share=cQp29NePrd6lR68Uot3jofWpEgUBIFDVlvhd3xoHnkbuBEjyAA&wdslf=myfiles-c';
 
 export default function OneDriveSyncModal({ isOpen, onClose, liveExcel, onStatusMessage }) {
   const fadeModal = useFadeModal(isOpen, onClose, 200, { isModal: true });
   const [cloudStatus, setCloudStatus] = useState({ loading: true, connected: false, fileName: 'CONTROL DOCENTE - TEST.xlsx', updatedAt: null });
   const [deviceAuth, setDeviceAuth] = useState(null);
   const [authPolling, setAuthPolling] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [syncingNow, setSyncingNow] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedAutoScript, setCopiedAutoScript] = useState(false);
@@ -21,8 +22,12 @@ export default function OneDriveSyncModal({ isOpen, onClose, liveExcel, onStatus
   useEffect(() => {
     if (!isOpen) {
       if (pollRef.current) clearInterval(pollRef.current);
+      setAuthPolling(false);
+      setDeviceAuth(null);
+      setAuthError('');
       return;
     }
+    setAuthError('');
     fetch('/api/onedrive/status')
       .then((r) => r.json())
       .then((j) => {
@@ -51,58 +56,87 @@ export default function OneDriveSyncModal({ isOpen, onClose, liveExcel, onStatus
     : window.location.origin;
 
   const handleStartCloudAuth = async () => {
+    if (authPolling) return;
+    setAuthError('');
     try {
       setAuthPolling(true);
       const res = await fetch('/api/onedrive/device-code', { method: 'POST' });
       const json = await res.json();
-      if (json.success && json.data?.user_code) {
-        setDeviceAuth(json.data);
-        navigator.clipboard.writeText(json.data.user_code);
+      if (!json.success || !json.data?.user_code) {
+        setAuthError(json.error || 'Microsoft no devolvió un código de acceso. Intenta nuevamente.');
+        setAuthPolling(false);
+        return;
+      }
+
+      setDeviceAuth(json.data);
+      try {
+        await navigator.clipboard.writeText(json.data.user_code);
         setCopiedCode(true);
         setTimeout(() => setCopiedCode(false), 4000);
-        window.open(json.data.verification_uri || 'https://login.microsoft.com/device', '_blank');
+      } catch (_) {}
+      window.open(json.data.verification_uri || 'https://login.microsoft.com/device', '_blank');
 
-        if (pollRef.current) clearInterval(pollRef.current);
-        pollRef.current = setInterval(async () => {
-          try {
-            const pRes = await fetch('/api/onedrive/poll-token', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ device_code: json.data.device_code })
+      if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = setInterval(async () => {
+        try {
+          const pRes = await fetch('/api/onedrive/poll-token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ device_code: json.data.device_code })
+          });
+          const pJson = await pRes.json();
+          if (pJson.success && pJson.connected) {
+            clearInterval(pollRef.current);
+            setAuthPolling(false);
+            setDeviceAuth(null);
+            setCloudStatus({
+              loading: false,
+              connected: true,
+              fileName: pJson.fileName || 'CONTROL DOCENTE - TEST.xlsx',
+              updatedAt: new Date().toLocaleTimeString('es-PE')
             });
-            const pJson = await pRes.json();
-            if (pJson.success && pJson.connected) {
-              clearInterval(pollRef.current);
-              setAuthPolling(false);
-              setDeviceAuth(null);
-              setCloudStatus({
-                loading: false,
-                connected: true,
-                fileName: pJson.fileName || 'CONTROL DOCENTE - Copia.xlsx',
-                updatedAt: new Date().toLocaleTimeString('es-PE')
-              });
-              await fetch('/api/onedrive/sync', { method: 'POST' });
-              onStatusMessage?.('✅ OneDrive UPN conectado automáticamente en tiempo real.');
+
+            const syncRes = await fetch('/api/onedrive/sync', { method: 'POST' });
+            const syncJson = await syncRes.json().catch(() => ({}));
+            if (syncJson.success === false) {
+              setAuthError(syncJson.message || 'OneDrive se conectó, pero la sincronización falló. Revisa que el archivo exista en tu OneDrive.');
+              onStatusMessage?.('⚠️ OneDrive conectado, pero la sincronización falló.');
+            } else {
+              setAuthError('');
+              onStatusMessage?.('✅ OneDrive UPN conectado y sincronizado en tiempo real.');
             }
-          } catch (_) {}
-        }, 3500);
-      }
+          } else if (!pJson.pending && pJson.error && /expired|declined|denied|invalid|not found/i.test(pJson.error)) {
+            clearInterval(pollRef.current);
+            setAuthPolling(false);
+            setDeviceAuth(null);
+            setAuthError(pJson.error);
+          }
+        } catch (_) {}
+      }, 3500);
     } catch (_) {
       setAuthPolling(false);
+      setAuthError('No se pudo conectar con Microsoft. Revisa tu conexión e intenta otra vez.');
     }
   };
 
   const handleSyncCloudNow = async () => {
     setSyncingNow(true);
+    setAuthError('');
     try {
       const res = await fetch('/api/onedrive/sync', { method: 'POST' });
       const json = await res.json();
-      if (json.success) {
+      if (json.success === false) {
+        setAuthError(json.message || 'No se pudo sincronizar con OneDrive.');
+        onStatusMessage?.('⚠️ No se pudo sincronizar con OneDrive.');
+      } else {
         setCloudStatus((prev) => ({ ...prev, updatedAt: new Date().toLocaleTimeString('es-PE') }));
-        onStatusMessage?.('✅ CONTROL DOCENTE - Copia.xlsx sincronizado en OneDrive.');
+        onStatusMessage?.('✅ CONTROL DOCENTE - TEST.xlsx sincronizado en OneDrive.');
       }
-    } catch (_) {}
-    setSyncingNow(false);
+    } catch (_) {
+      setAuthError('No se pudo sincronizar. Revisa tu conexión a internet.');
+    } finally {
+      setSyncingNow(false);
+    }
   };
 
   // Script 100% compatible con TypeScript estricto de Excel Online (Sin 'any', sin 'setTimeout', sin funciones internas)
@@ -459,6 +493,12 @@ interface AllDataResponse {
             </span>
           </div>
 
+          {authError && (
+            <div className="text-[11px] font-bold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-2.5 py-2 leading-snug">
+              {authError}
+            </div>
+          )}
+
           {cloudStatus.connected ? (
             <div className="space-y-2.5">
               <p className="text-xs text-emerald-800 dark:text-emerald-300 font-semibold">
@@ -522,10 +562,11 @@ interface AllDataResponse {
                   <button
                     type="button"
                     onClick={handleStartCloudAuth}
-                    className="h-9 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black inline-flex items-center gap-2 transition active:scale-95 shadow-xs"
+                    disabled={authPolling}
+                    className="h-9 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black inline-flex items-center gap-2 transition active:scale-95 shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <Cloud className="w-4 h-4 stroke-[2.4]" />
-                    <span>Conectar mi OneDrive UPN en 1 Clic (Sin Scripts)</span>
+                    <span>{authPolling ? 'Conectando con Microsoft...' : 'Conectar mi OneDrive UPN en 1 Clic (Sin Scripts)'}</span>
                   </button>
                   <a
                     href={USER_ONEDRIVE_EXCEL_URL}
