@@ -1217,6 +1217,7 @@ export default function PortaHorariosReservationModal({
   const sheetRef = useRef(null);
   const stickyHeaderRef = useRef(null);
   const [stickyHeaderHeight, setStickyHeaderHeight] = useState(0);
+  const [navbarHeight, setNavbarHeight] = useState(65);
 
   useEffect(() => {
     const el = stickyHeaderRef.current;
@@ -1227,6 +1228,23 @@ export default function PortaHorariosReservationModal({
     observer.observe(el);
     return () => observer.disconnect();
   }, [isOpen, embedded, currentRoom?.abrv]);
+
+  useEffect(() => {
+    const nav = document.querySelector('header');
+    if (!nav) return;
+    const update = () => setNavbarHeight(nav.getBoundingClientRect().height || 65);
+    update();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    observer?.observe(nav);
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [isOpen]);
+
+  const stickyHeaderTop = navbarHeight;
+  const stickyTableHeaderTop = navbarHeight + stickyHeaderHeight;
 
   const handlePrintPdf = async () => {
     if (!sheetRef.current) return;
@@ -2138,7 +2156,8 @@ export default function PortaHorariosReservationModal({
             >
               <div
                 ref={stickyHeaderRef}
-                className="sticky top-[65px] z-30 bg-white rounded-t-[6px] overflow-hidden"
+                className="sticky z-30 bg-white rounded-t-[6px] overflow-hidden"
+                style={{ top: `${stickyHeaderTop}px` }}
               >
               {/* 1. Franja Amarilla Institucional UPN */}
               <div className="grid grid-cols-[150px_1fr_230px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-4 py-2 border-b-[1.5px] border-[#0F172A]">
@@ -2180,21 +2199,21 @@ export default function PortaHorariosReservationModal({
               {/* 3. Grilla Horaria Lunes a Domingo */}
               <table
                 className="w-full border-collapse table-fixed bg-white text-[#090D16] m-0"
-                style={{ '--porta-header-h': `${stickyHeaderHeight || 80}px` }}
               >
                 <thead>
                   <tr>
-                    <th className="w-[94px] sticky top-[calc(65px+var(--porta-header-h,80px))] z-20 border border-[#1E293B] bg-[#D4D4D8] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center">
+                    <th className="w-[94px] sticky z-20 border border-[#1E293B] bg-[#D4D4D8] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center" style={{ top: `${stickyTableHeaderTop}px` }}>
                       HORA
                     </th>
                     {weekDays.map((d) => (
                       <th
                         key={d.date}
-                        className={`sticky top-[calc(65px+var(--porta-header-h,80px))] z-20 border border-[#1E293B] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center leading-tight ${
+                        className={`sticky z-20 border border-[#1E293B] text-[#090D16] text-[11px] font-black py-1.5 px-1 text-center leading-tight ${
                           d.is_today
                             ? 'bg-[#FDE68A] shadow-[inset_0_-3px_0_#D97706]'
                             : 'bg-[#D4D4D8]'
                         }`}
+                        style={{ top: `${stickyTableHeaderTop}px` }}
                       >
                         <span>{d.header}</span>
                         {d.is_today && (
