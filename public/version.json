@@ -1,20 +1,16 @@
 {
-  "version": "1.0.179",
-  "versionCode": 180,
+  "version": "1.0.180",
+  "versionCode": 181,
   "releaseDate": "2026-12-12",
-  "notes": "Encabezado más horizontal y compacto en móvil.",
+  "notes": "Se quitó el texto Operaciones del encabezado.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "Control Docente y SEDE COMAS ahora van en una sola línea junto al logo."
-    },
-    {
-      "title": "Mejora de Interfaz",
-      "desc": "En móvil el encabezado baja de 64 a 56 px, dejando más espacio arriba."
+      "desc": "El encabezado ahora muestra solo logo, Control Docente y SEDE COMAS."
     },
     {
       "title": "Nota",
-      "desc": "Operaciones se muestra en pantallas medianas y grandes para evitar que se corte."
+      "desc": "Se mantiene el diseño horizontal compacto en móvil."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
