@@ -1,20 +1,20 @@
 {
-  "version": "1.0.169",
-  "versionCode": 170,
+  "version": "1.0.170",
+  "versionCode": 171,
   "releaseDate": "2026-12-12",
-  "notes": "OneDrive 365: conexión directa reparada y con errores visibles.",
+  "notes": "Sincronización bilateral OneDrive cada 5 segundos.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "El enlace \"Ver mi Excel\" apunta al archivo actual CONTROL DOCENTE - TEST.xlsx."
+      "desc": "Los cambios de la app se empujan a OneDrive en primer plano a los pocos segundos."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "La conexión muestra el código, el estado de espera y cualquier error de Microsoft o de sincronización."
+      "desc": "La app revisa cambios hechos en Excel cada 5 segundos y refresca las vistas automáticamente."
     },
     {
       "title": "Nota",
-      "desc": "Al conectar, el sistema verifica la sincronización y avisa si el archivo no existe o falla la subida."
+      "desc": "El empuje y la lectura ya no dependen solo de procesos en segundo plano."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
