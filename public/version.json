@@ -1,20 +1,20 @@
 {
-  "version": "1.0.167",
-  "versionCode": 168,
+  "version": "1.0.168",
+  "versionCode": 169,
   "releaseDate": "2026-12-12",
-  "notes": "Mantén presionado Puntual para registrar docente de reemplazo.",
+  "notes": "Docente de reemplazo sin nombre: mantén presionado Puntual y elige la opción.",
   "features": [
     {
       "title": "Nueva Funcionalidad",
-      "desc": "Al mantener presionado Puntual se abre el campo de Docente de Reemplazo y queda listo para escribir."
+      "desc": "Al mantener presionado Puntual aparece la opción DOCENTE DE REEMPLAZO; al tocarla se marca asistido y puntual."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Al guardar, la clase queda como asistida y puntual, y en la columna Observación del Excel aparece \"DOCENTE DE REEMPLAZO: nombre\"."
+      "desc": "Ya no hay que escribir el nombre del docente; la observación queda exactamente como DOCENTE DE REEMPLAZO."
     },
     {
       "title": "Nota",
-      "desc": "También se sincroniza en Hojas Manuales con el nombre del docente reemplazante."
+      "desc": "En el Excel la asistencia figura como SI (DOCENTE REEMPLAZO), puntualidad PUNTUAL y esa observación."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
