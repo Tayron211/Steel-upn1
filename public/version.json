@@ -1,20 +1,20 @@
 {
-  "version": "1.0.158",
-  "versionCode": 159,
+  "version": "1.0.159",
+  "versionCode": 160,
   "releaseDate": "2026-12-12",
-  "notes": "Swipe en móvil y flechas laterales en escritorio para cambiar de ambiente.",
+  "notes": "Filtro Tipo en móvil: menú alineado a la derecha y completo.",
   "features": [
     {
-      "title": "Nueva Funcionalidad",
-      "desc": "En móvil, desliza a los costados sobre el cronograma para ir al ambiente anterior o siguiente, sin botones."
+      "title": "Corrección",
+      "desc": "El desplegable de tipos ya no se sale de la pantalla en móvil; se alinea a la derecha del botón y se ve completo."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "En escritorio, flechas ámbar a los lados de la tabla para navegar entre ambientes."
+      "desc": "Los nombres y contadores de cada tipo de ambiente se leen sin cortes en pantallas pequeñas."
     },
     {
       "title": "Nota",
-      "desc": "La navegación respeta el filtro de piso y tipo, y se detiene en el primer o último ambiente."
+      "desc": "En escritorio el desplegable mantiene su alineación a la izquierda."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
