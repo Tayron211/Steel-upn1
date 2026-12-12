@@ -1430,6 +1430,30 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
     }
   };
 
+  const handleRemoveDocenteJP = async (item) => {
+    if (!item) return;
+    const updates = {
+      asistencia: 'PENDIENTE',
+      puntualidad: '',
+      horaInicioReal: '',
+      horaFinalReal: '',
+      observacion: ''
+    };
+    setData(prev => prev.map(c => (c.id === item.id ? { ...c, ...updates } : c)));
+    setToastMessage(`✓ DOCENTE JP quitado (${item.aula})`);
+    setTimeout(() => setToastMessage(''), 3000);
+    try {
+      await fetch(`/api/attendance/${item.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      triggerAutoSyncLinkedExcel();
+    } catch (err) {
+      console.error('Error removing Docente JP:', err);
+    }
+  };
+
   const handleSaveManualTarde = async (e) => {
     if (e) e.preventDefault();
     const item = manualTardeFade.cachedData || manualTardeItem;
@@ -3445,7 +3469,10 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                         onTouchMove={handlePressMove}
                         onContextMenu={(e) => e.preventDefault()}
                         onClick={(e) => handlePressClick(e, item, () => {
-                          if (isDocenteJP) return;
+                          if (isDocenteJP) {
+                            handleRemoveDocenteJP(item);
+                            return;
+                          }
                           handleQuickStatus(item, 'FALTA');
                         })}
                         className={`min-h-[44px] h-11 py-1 px-1 sm:px-1.5 min-w-0 rounded-2xl font-bold text-[11px] sm:text-xs transition inline-flex items-center justify-center gap-1 sm:gap-1.5 active:scale-95 select-none ${(isFalta || isDocenteJP)
