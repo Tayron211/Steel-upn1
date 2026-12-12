@@ -1,20 +1,20 @@
 {
-  "version": "1.0.174",
-  "versionCode": 175,
+  "version": "1.0.175",
+  "versionCode": 176,
   "releaseDate": "2026-12-12",
-  "notes": "Nueva opción DOCENTE JEFE DE PRÁCTICAS: en Excel figura DOCENTE JP y puntualidad -.",
+  "notes": "DOCENTE JP ahora se escribe en la columna OBSERVACIÓN y la puntualidad queda en -.",
   "features": [
     {
-      "title": "Nueva Funcionalidad",
-      "desc": "En las opciones especiales de Falta se agregó DOCENTE JEFE DE PRÁCTICAS."
+      "title": "Corrección",
+      "desc": "La opción DOCENTE JEFE DE PRÁCTICAS guarda DOCENTE JP en Observación, no en Asistencia."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "En el Excel la asistencia aparece como DOCENTE JP y la puntualidad como -."
+      "desc": "En el Excel queda: Asistencia vacía, Puntualidad - y Observación DOCENTE JP."
     },
     {
       "title": "Nota",
-      "desc": "La tarjeta del docente muestra el estado DOCENTE JP."
+      "desc": "La tarjeta del docente sigue mostrando el estado DOCENTE JP."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
