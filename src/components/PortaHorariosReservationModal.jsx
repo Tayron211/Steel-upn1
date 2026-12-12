@@ -1849,7 +1849,7 @@ export default function PortaHorariosReservationModal({
               </button>
 
               {typeDropdownFade.shouldRender && (
-                <div className={`absolute left-0 top-full mt-1.5 w-[260px] max-w-[85vw] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 p-1 space-y-0.5 ${typeDropdownFade.dropdownClass}`}>
+                <div className={`absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 w-[260px] max-w-[calc(100vw-24px)] bg-white dark:bg-[#14161c] border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl z-50 p-1 space-y-0.5 ${typeDropdownFade.dropdownClass}`}>
                   <button
                     type="button"
                     onClick={() => {
