@@ -1,20 +1,20 @@
 {
-  "version": "1.0.176",
-  "versionCode": 177,
+  "version": "1.0.177",
+  "versionCode": 178,
   "releaseDate": "2026-12-12",
-  "notes": "DOCENTE JP conserva la puntualidad - en el Excel.",
+  "notes": "DOCENTE JP muestra el botón rojo con - y la sincronización va un poco más rápida.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "Se corrigió el exportador del servidor para no borrar el - cuando la asistencia está vacía y la observación es DOCENTE JP."
+      "title": "Mejora de Interfaz",
+      "desc": "Al marcar DOCENTE JP, el botón de Falta se pinta rojo con el símbolo - como en la referencia."
     },
     {
-      "title": "Mejora de Interfaz",
-      "desc": "En el Excel queda: Asistencia vacía, Puntualidad - y Observación DOCENTE JP."
+      "title": "Corrección",
+      "desc": "La sincronización adaptativa ahora consulta a 4 s activo, 8 s semi-activo y 20 s en reposo."
     },
     {
       "title": "Nota",
-      "desc": "También se mantiene en la exportación local y en la sincronización con OneDrive."
+      "desc": "Solo consulta si OneDrive está conectado y la app está visible."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
