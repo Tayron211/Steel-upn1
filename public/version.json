@@ -1,20 +1,20 @@
 {
-  "version": "1.0.164",
-  "versionCode": 165,
+  "version": "1.0.165",
+  "versionCode": 166,
   "releaseDate": "2026-12-12",
-  "notes": "Se eliminó la línea clara en la unión del encabezado fijo.",
+  "notes": "Flechas de escritorio con animación cover flow 3D.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "La unión entre la barra negra del ambiente y la fila de días ya no muestra una línea o brillo claro."
+      "title": "Nueva Funcionalidad",
+      "desc": "Al cambiar de ambiente con las flechas, la tabla sale y entra con un giro 3D tipo cover flow."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "El fondo del encabezado fijo ahora es negro en los bordes para que cualquier separación se fusione."
+      "desc": "El ambiente anterior gira hacia un lado y el siguiente entra desde el lado opuesto, con perspectiva y escala."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el encabezado fijo y la fila de días estática en escritorio."
+      "desc": "La animación es solo para escritorio; en móvil se mantiene el swipe con su transición."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
