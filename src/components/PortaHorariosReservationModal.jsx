@@ -995,6 +995,13 @@ export default function PortaHorariosReservationModal({
     handleRoomStep(dx < 0 ? 1 : -1, true);
   };
 
+  const mobileRoomAnimClass =
+    roomSwipeAnim.direction === 'next'
+      ? 'porta-room-swipe-next'
+      : roomSwipeAnim.direction === 'prev'
+        ? 'porta-room-swipe-prev'
+        : '';
+
   // Room picker dropdown state
   const [roomDropdownOpen, setRoomDropdownOpen] = useState(false);
   const roomDropdownRef = useRef(null);
@@ -2394,17 +2401,11 @@ export default function PortaHorariosReservationModal({
           </div>
 
           {/* Vista Móvil (< md): Agenda Compacta por Día */}
-          <div
-            key={`porta-mobile-${roomSwipeAnim.seq}`}
-            className={`md:hidden space-y-2.5 ${
-              roomSwipeAnim.direction === 'next'
-                ? 'porta-room-swipe-next'
-                : roomSwipeAnim.direction === 'prev'
-                  ? 'porta-room-swipe-prev'
-                  : ''
-            }`}
-          >
-            <div className="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 border-t-[3px] border-t-[#FDBA30] p-3">
+          <div className="md:hidden space-y-2.5">
+            <div
+              key={`porta-mobile-header-${roomSwipeAnim.seq}`}
+              className={`bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 border-t-[3px] border-t-[#FDBA30] p-3 ${mobileRoomAnimClass}`}
+            >
               <div className="text-sm font-black text-slate-900 dark:text-white uppercase">
                 {(currentRoom.tipo || 'AMBIENTE').toUpperCase()} {currentRoom.abrv}
               </div>
@@ -2441,7 +2442,8 @@ export default function PortaHorariosReservationModal({
             </div>
 
             <div
-              className="space-y-1.5"
+              key={`porta-mobile-schedule-${roomSwipeAnim.seq}`}
+              className={`space-y-1.5 ${mobileRoomAnimClass}`}
               style={{ touchAction: 'pan-y' }}
               onTouchStart={handleScheduleTouchStart}
               onTouchEnd={handleScheduleTouchEnd}
