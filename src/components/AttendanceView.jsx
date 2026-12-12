@@ -1403,6 +1403,8 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
     const updates = {
       asistencia: 'SI (DOCENTE REEMPLAZO)',
       puntualidad: 'PUNTUAL',
+      horaInicioReal: item.horaInicioProg || getCurrentTimeStr(),
+      horaFinalReal: item.horaFinalProg || item.horaFinalReal || '',
       observacion: 'DOCENTE DE REEMPLAZO'
     };
     setData(prev => prev.map(c => (c.id === item.id ? { ...c, ...updates } : c)));
@@ -2075,6 +2077,8 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
     if (suplente) {
       updates.asistencia = 'SI (DOCENTE REEMPLAZO)';
       updates.puntualidad = 'PUNTUAL';
+      updates.horaInicioReal = activeModalItem.horaInicioProg || getCurrentTimeStr();
+      updates.horaFinalReal = activeModalItem.horaFinalProg || activeModalItem.horaFinalReal || '';
       updates.observacion = observationText.trim()
         ? `DOCENTE DE REEMPLAZO: ${suplente} | ${observationText.trim()}`
         : `DOCENTE DE REEMPLAZO: ${suplente}`;
