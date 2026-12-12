@@ -1,20 +1,20 @@
 {
-  "version": "1.0.159",
-  "versionCode": 160,
+  "version": "1.0.160",
+  "versionCode": 161,
   "releaseDate": "2026-12-12",
-  "notes": "Filtro Tipo en móvil: menú alineado a la derecha y completo.",
+  "notes": "Porta Horarios escritorio: encabezado y días fijos al hacer scroll.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "El desplegable de tipos ya no se sale de la pantalla en móvil; se alinea a la derecha del botón y se ve completo."
+      "title": "Mejora de Interfaz",
+      "desc": "El encabezado amarillo y la barra del ambiente quedan fijos debajo del menú superior mientras recorres el cronograma."
     },
     {
-      "title": "Mejora de Interfaz",
-      "desc": "Los nombres y contadores de cada tipo de ambiente se leen sin cortes en pantallas pequeñas."
+      "title": "Nueva Funcionalidad",
+      "desc": "La fila de días y horas permanece visible para no perder la referencia de la semana."
     },
     {
       "title": "Nota",
-      "desc": "En escritorio el desplegable mantiene su alineación a la izquierda."
+      "desc": "En móvil se mantiene la vista compacta con swipe entre ambientes."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
