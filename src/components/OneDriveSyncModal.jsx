@@ -95,6 +95,7 @@ export default function OneDriveSyncModal({ isOpen, onClose, liveExcel, onStatus
               fileName: pJson.fileName || 'CONTROL DOCENTE - TEST.xlsx',
               updatedAt: new Date().toLocaleTimeString('es-PE')
             });
+            window.dispatchEvent(new Event('upn:onedrive-connected'));
 
             const syncRes = await fetch('/api/onedrive/sync', { method: 'POST' });
             const syncJson = await syncRes.json().catch(() => ({}));

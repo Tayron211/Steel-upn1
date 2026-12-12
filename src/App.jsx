@@ -93,6 +93,8 @@ export default function App() {
   }
   const tabAnimClass = tabTransition.dir === 'prev' ? 'animate-slide-prev' : tabTransition.dir === 'next' ? 'animate-slide-next' : 'animate-tab-view';
   const [pendingTicketsCount, setPendingTicketsCount] = useState(0);
+  const [oneDriveConnected, setOneDriveConnected] = useState(false);
+  const lastOneDriveActivityRef = useRef(Date.now());
 
   // Authentication State
   const [authUser, setAuthUser] = useState(() => getAuthUser());
@@ -484,32 +486,98 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  // Excel de OneDrive -> App: consulta cada 30 s (y al volver a la pestaña) para sincronización 24/7
+  // Excel de OneDrive -> App: polling adaptativo (5 s activo, 10 s semi-activo, 30 s en reposo)
+  // Solo consulta si OneDrive está conectado y la app está visible.
   useEffect(() => {
-    let stopped = false;
-    const pullExcel = async () => {
-      if (stopped || document.hidden) return;
+    let alive = true;
+    const checkConnection = async () => {
       try {
-        const res = await window.fetch('/api/onedrive/pull', { method: 'POST' });
+        const res = await window.fetch('/api/onedrive/status');
         const j = await res.json();
-        if (j && j.pulled) {
-          window.dispatchEvent(new Event('upn:excel-pulled'));
-        }
-      } catch (_) { }
+        if (alive && j?.success) setOneDriveConnected(Boolean(j.connected));
+      } catch (_) {}
     };
-    const handleVisibility = () => {
-      if (!document.hidden) pullExcel();
+    checkConnection();
+
+    const onConnected = () => {
+      lastOneDriveActivityRef.current = Date.now();
+      setOneDriveConnected(true);
     };
-    const first = setTimeout(pullExcel, 1200);
-    const interval = setInterval(pullExcel, 5000);
-    document.addEventListener('visibilitychange', handleVisibility);
+    const onDisconnected = () => setOneDriveConnected(false);
+    window.addEventListener('upn:onedrive-connected', onConnected);
+    window.addEventListener('upn:onedrive-disconnected', onDisconnected);
     return () => {
-      stopped = true;
-      clearTimeout(first);
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibility);
+      alive = false;
+      window.removeEventListener('upn:onedrive-connected', onConnected);
+      window.removeEventListener('upn:onedrive-disconnected', onDisconnected);
     };
   }, []);
+
+  useEffect(() => {
+    if (!oneDriveConnected) return;
+    let stopped = false;
+    let timer = null;
+    let inFlight = false;
+
+    const schedule = (ms) => {
+      if (stopped) return;
+      clearTimeout(timer);
+      timer = setTimeout(tick, ms);
+    };
+
+    const tick = async () => {
+      if (stopped) return;
+      if (document.hidden) {
+        schedule(15000);
+        return;
+      }
+      if (inFlight) {
+        schedule(2000);
+        return;
+      }
+      inFlight = true;
+      try {
+        const res = await fetch('/api/onedrive/pull', { method: 'POST' });
+        const j = await res.json();
+        if (j?.connected === false) {
+          setOneDriveConnected(false);
+          inFlight = false;
+          return;
+        }
+        if (j?.pulled || j?.flushedPendingPush) {
+          lastOneDriveActivityRef.current = Date.now();
+          if (j?.pulled) window.dispatchEvent(new Event('upn:excel-pulled'));
+        }
+      } catch (_) {}
+      inFlight = false;
+
+      const idleMs = Date.now() - lastOneDriveActivityRef.current;
+      const delay = idleMs < 120000 ? 5000 : idleMs < 600000 ? 10000 : 30000;
+      schedule(delay);
+    };
+
+    const onActivity = () => {
+      lastOneDriveActivityRef.current = Date.now();
+      schedule(5000);
+    };
+    const onVisibility = () => {
+      if (!document.hidden) {
+        lastOneDriveActivityRef.current = Date.now();
+        schedule(400);
+      }
+    };
+
+    window.addEventListener('upn:onedrive-activity', onActivity);
+    document.addEventListener('visibilitychange', onVisibility);
+    schedule(800);
+
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      window.removeEventListener('upn:onedrive-activity', onActivity);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [oneDriveConnected]);
 
   // Interceptor global para sincronizar automáticamente cada cambio en tiempo real con OneDrive
   useEffect(() => {
@@ -517,7 +585,6 @@ export default function App() {
     if (typeof window === 'undefined' || window.__upnFetchIntercepted) return;
     window.__upnFetchIntercepted = true;
     const origFetch = window.fetch.bind(window);
-    let oneDrivePullTimer = null;
     window.fetch = async (...args) => {
       recordUserActivity();
       const res = await origFetch(...args);
@@ -531,25 +598,12 @@ export default function App() {
           (method === 'POST' || method === 'PUT' || method === 'DELETE')
         ) {
           triggerAutoSyncLinkedExcel();
+          window.dispatchEvent(new Event('upn:onedrive-activity'));
           if (urlStr.includes('/api/tickets')) updatePendingCount(true);
-
-          // Empuja los cambios a OneDrive en primer plano (no solo waitUntil) y
-          // aprovecha para detectar ediciones hechas directamente en Excel.
-          clearTimeout(oneDrivePullTimer);
-          oneDrivePullTimer = setTimeout(async () => {
-            try {
-              const pullRes = await origFetch('/api/onedrive/pull', { method: 'POST' });
-              const pullJson = await pullRes.json();
-              if (pullJson?.pulled) {
-                window.dispatchEvent(new Event('upn:excel-pulled'));
-              }
-            } catch (_) {}
-          }, 2200);
         }
       } catch (e) { }
       return res;
     };
-    return () => clearTimeout(oneDrivePullTimer);
   }, []);
 
   const handleOpenTicketFromClass = (ticketData) => {
