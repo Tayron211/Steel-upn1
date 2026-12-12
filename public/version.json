@@ -1,20 +1,20 @@
 {
-  "version": "1.0.157",
-  "versionCode": 158,
+  "version": "1.0.158",
+  "versionCode": 159,
   "releaseDate": "2026-12-12",
-  "notes": "Porta Horarios: filtro de tipo con color UPN y campos de ancho fijo.",
+  "notes": "Swipe en móvil y flechas laterales en escritorio para cambiar de ambiente.",
   "features": [
     {
-      "title": "Mejora de Interfaz",
-      "desc": "El filtro Tipo usa el ámbar de la app, con la misma altura y tipografía que el selector de aula."
+      "title": "Nueva Funcionalidad",
+      "desc": "En móvil, desliza a los costados sobre el cronograma para ir al ambiente anterior o siguiente, sin botones."
     },
     {
-      "title": "Corrección",
-      "desc": "Los campos de Aula y Tipo tienen ancho fijo; al cambiar de aula ya no saltan de tamaño."
+      "title": "Mejora de Interfaz",
+      "desc": "En escritorio, flechas ámbar a los lados de la tabla para navegar entre ambientes."
     },
     {
       "title": "Nota",
-      "desc": "Transiciones suaves de color y estado; el filtro de tipo sigue combinándose con piso y búsqueda."
+      "desc": "La navegación respeta el filtro de piso y tipo, y se detiene en el primer o último ambiente."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
