@@ -1,20 +1,20 @@
 {
-  "version": "1.0.162",
-  "versionCode": 163,
+  "version": "1.0.163",
+  "versionCode": 164,
   "releaseDate": "2026-12-12",
-  "notes": "Swipe móvil con animación al cambiar de ambiente.",
+  "notes": "Días de la semana fijos: ya no se mueven con la animación de swipe.",
   "features": [
     {
-      "title": "Nueva Funcionalidad",
-      "desc": "Al deslizar a los costados, el nuevo ambiente entra con una animación de deslizamiento suave según la dirección del swipe."
+      "title": "Corrección",
+      "desc": "La fila de días queda estática; solo el encabezado del ambiente y el cronograma entran con la animación."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "La transición dura 260 ms y se respeta la preferencia de reducir movimiento del teléfono."
+      "desc": "Puedes cambiar de día durante el swipe sin que la fila se desplace o se desvanezca."
     },
     {
       "title": "Nota",
-      "desc": "En escritorio las flechas laterales siguen cambiando de ambiente sin animación."
+      "desc": "La animación se mantiene únicamente en móvil; en escritorio no cambia."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
