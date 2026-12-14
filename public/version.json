@@ -1,20 +1,20 @@
 {
-  "version": "1.0.191",
-  "versionCode": 192,
+  "version": "1.0.192",
+  "versionCode": 193,
   "releaseDate": "2026-12-12",
-  "notes": "Las notificaciones aparecen justo debajo del encabezado, bajo los chips de fecha y usuario.",
+  "notes": "Los avisos se insertan justo debajo del encabezado y usan blur.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "La zona de avisos es global y se ancla debajo de la barra superior."
+      "desc": "La zona de avisos está en el flujo, debajo de los chips de fecha y usuario."
     },
     {
-      "title": "Mejora de Interfaz",
-      "desc": "Aplica a reservas, Porta Horarios, asistencia, hojas y préstamos."
+      "title": "Corrección",
+      "desc": "Ya no se superponen ni quedan ocultos detrás del encabezado."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el estilo glass, el blur y el slide."
+      "desc": "Se mantiene el estilo glass con desenfoque y el slide."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
