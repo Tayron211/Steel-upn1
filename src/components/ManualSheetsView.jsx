@@ -518,7 +518,7 @@ ${htmlRows.join('\n')}
     if (item.aula) {
       text += `\n*Aula:* ${item.aula}`;
     }
-    text += `\n*Motivo:* ${item.motivo}\n*Asistente Emisor:* ${item.asistente || 'Operaciones Sede'}`;
+    text += `\n*Motivo:* ${item.motivo}\n*Asistente Emisor:* ${item.asistente || 'Operaciones de Sede'}`;
 
     navigator.clipboard.writeText(text);
     setCopiedSuccess(true);
@@ -547,7 +547,7 @@ ${htmlRows.join('\n')}
       if (item.aula) {
         defaultText += `\n*Aula:* ${item.aula}`;
       }
-      defaultText += `\n*Motivo:* ${item.motivo}\n*Asistente Emisor:* ${item.asistente || 'Operaciones Sede'}`;
+      defaultText += `\n*Motivo:* ${item.motivo}\n*Asistente Emisor:* ${item.asistente || 'Operaciones de Sede'}`;
 
       if (cardEl) {
         const isDark = document.documentElement.classList.contains('dark');
@@ -870,7 +870,7 @@ ${htmlRows.join('\n')}
                   <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-zinc-300 bg-slate-50 dark:bg-[#121216] px-2.5 py-1.5 rounded-xl border border-slate-100 dark:border-zinc-800">
                     <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500 shrink-0">Asistente:</span>
                     <span className="font-bold text-slate-900 dark:text-white break-words leading-tight">
-                      {item.asistente || 'Operaciones Sede'}
+                      {item.asistente || 'Operaciones de Sede'}
                     </span>
                   </div>
                 </div>
@@ -979,7 +979,7 @@ ${htmlRows.join('\n')}
                             {(item.asistente || 'A').charAt(0)}
                           </div>
                           <div className="font-bold text-slate-900 dark:text-white text-xs leading-snug break-words">
-                            {item.asistente || 'Operaciones Sede'}
+                            {item.asistente || 'Operaciones de Sede'}
                           </div>
                         </div>
                       </td>
@@ -1355,7 +1355,7 @@ ${htmlRows.join('\n')}
                     Motivo de Contingencia
                   </span>
                   <span className="text-[10px] font-bold bg-amber-200/80 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 px-2 py-0.5 rounded-md">
-                    Operaciones Sede
+                    Operaciones de Sede
                   </span>
                 </div>
                 <div className="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-100 leading-snug">
@@ -1418,7 +1418,7 @@ ${htmlRows.join('\n')}
                 <div className={`${selectedForPrint.aula ? '' : 'col-span-2'} p-3 bg-slate-50 dark:bg-zinc-900/70 rounded-2xl border border-slate-100 dark:border-zinc-800/80`}>
                   <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500 block mb-0.5">Asistente Emisor</span>
                   <span className="font-bold text-xs text-slate-900 dark:text-white break-words leading-tight block">
-                    {activeSheet.asistente || 'Operaciones Sede'}
+                    {activeSheet.asistente || 'Operaciones de Sede'}
                   </span>
                 </div>
               </div>

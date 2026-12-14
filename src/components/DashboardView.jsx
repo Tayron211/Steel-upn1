@@ -1056,7 +1056,7 @@ export default function DashboardView() {
       }
       typeMap[rawType].val++;
 
-      const assistant = String(t.responsable || 'OPERACIONES SEDE').trim().toUpperCase();
+      const assistant = String(t.responsable || 'OPERACIONES DE SEDE').trim().toUpperCase();
       assistantMap[assistant] = (assistantMap[assistant] || 0) + 1;
 
       const dayKey = normalizeDayKey(t.dia) || dayKeyFromDate(t.fecha);
