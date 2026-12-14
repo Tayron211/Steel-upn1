@@ -587,6 +587,12 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
             })}
           </div>
         </div>
+
+        {/* Avisos encimados en el encabezado: abajo a la derecha en escritorio */}
+        <div
+          id="upn-notice-anchor"
+          className="absolute z-[60] pointer-events-none left-2 right-2 top-full px-1 md:left-auto md:right-6 lg:right-8 xl:right-10 md:top-auto md:bottom-1.5 md:w-[440px] md:px-0"
+        />
       </header>
 
       {/* Floating Bottom App Dock con efecto Blur de Cristal Esmerilado Ultra Traslúcido (Móvil/APK) */}

@@ -689,12 +689,6 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      {/* Zona global de avisos: justo debajo de los chips del encabezado */}
-      <div
-        id="upn-notice-anchor"
-        className="relative z-[60] w-full max-w-[1880px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 pointer-events-none"
-      />
-
       {/* Main Fluid App Container - Amplio en escritorio para máxima visibilidad */}
       <main className="flex-1 max-w-[1880px] w-full mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 py-3 sm:py-5 pb-32 md:pb-24 overflow-x-clip">
         {activeTab === 'attendance' && (
