@@ -1,20 +1,20 @@
 {
-  "version": "1.0.187",
-  "versionCode": 188,
+  "version": "1.0.188",
+  "versionCode": 189,
   "releaseDate": "2026-12-12",
-  "notes": "Todos los avisos ahora entran desde la derecha y salen deslizándose.",
+  "notes": "Todos los avisos de la plataforma usan el mismo slide horizontal al entrar y salir.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "La barra verde de Porta Horarios se desliza desde la derecha."
-    },
-    {
-      "title": "Mejora de Interfaz",
-      "desc": "El aviso flotante de reservas también entra desde la derecha."
+      "desc": "Reservas, Porta Horarios, Asistencia, Hojas Manuales, Préstamos y Horarios Docentes comparten la animación."
     },
     {
       "title": "Corrección",
-      "desc": "Al desaparecer, ambos se deslizan hacia la derecha."
+      "desc": "Los avisos que se desmontaban antes de tiempo ahora también salen deslizándose."
+    },
+    {
+      "title": "Nota",
+      "desc": "Cada mensaje nuevo reinicia la animación de entrada."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
