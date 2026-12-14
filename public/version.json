@@ -1,20 +1,20 @@
 {
-  "version": "1.0.186",
-  "versionCode": 187,
+  "version": "1.0.187",
+  "versionCode": 188,
   "releaseDate": "2026-12-12",
-  "notes": "Las notificaciones ahora se deslizan claramente desde arriba y suben al desaparecer.",
+  "notes": "Todos los avisos ahora entran desde la derecha y salen deslizándose.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "El aviso baja desde fuera de la pantalla y se detiene en la zona superior."
+      "desc": "La barra verde de Porta Horarios se desliza desde la derecha."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Al ocultarse sube completamente antes de desaparecer."
+      "desc": "El aviso flotante de reservas también entra desde la derecha."
     },
     {
-      "title": "Nota",
-      "desc": "Aplica a las notificaciones de reservas creadas, eliminadas y mensajes de Porta Horarios."
+      "title": "Corrección",
+      "desc": "Al desaparecer, ambos se deslizan hacia la derecha."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
