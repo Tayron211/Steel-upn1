@@ -4,7 +4,7 @@ import { X, CheckCircle2, AlertTriangle, AlertCircle, Info, Copy } from 'lucide-
 import { useFadeModal } from '../utils/useFadeModal';
 
 export default function ToastBanner({ message, type = 'info', onClose, duration = 3200 }) {
-  const toastFade = useFadeModal(message, onClose, 250);
+  const toastFade = useFadeModal(message, onClose, 360);
   const activeMessage = typeof toastFade.cachedData === 'string' ? toastFade.cachedData : (typeof message === 'string' ? message : '');
 
   // Auto-cierre suave con animación fade si el componente padre no maneja temporizador
@@ -42,7 +42,7 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
     <div 
       role="status"
       aria-live="polite"
-      className={`fixed top-[calc(env(safe-area-inset-top,0px)+4.75rem)] sm:top-20 inset-x-0 mx-auto z-[999999] w-[calc(100%-1.5rem)] max-w-md pointer-events-none select-none px-2 transition-all ${toastFade.slideDownClass}`}
+      className={`fixed top-[calc(env(safe-area-inset-top,0px)+4.75rem)] sm:top-20 inset-x-0 mx-auto z-[999999] w-[calc(100%-1.5rem)] max-w-md pointer-events-none select-none px-2 transition-all ${toastFade.slideRightClass}`}
     >
       <div 
         className="pointer-events-auto text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl border border-white/25 dark:border-amber-400/40 shadow-[0_12px_40px_rgba(0,0,0,0.35)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.7)] flex items-center justify-between gap-3 subpixel-antialiased"

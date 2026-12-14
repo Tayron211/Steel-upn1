@@ -474,7 +474,7 @@ html.dark .apple-liquid-modal {
 @keyframes notificationSlideInRight {
   0% {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(120%);
   }
 
   100% {
@@ -491,16 +491,18 @@ html.dark .apple-liquid-modal {
 
   100% {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(120%);
   }
 }
 
 .animate-notification-slide-in {
-  animation: notificationSlideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: notificationSlideInRight 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
 }
 
 .animate-notification-slide-out {
-  animation: notificationSlideOutRight 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: notificationSlideOutRight 0.32s cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: transform, opacity;
 }
 
 /* Toast Banner Slide Down / Up (Notificaciones Flotantes al Centro Superior con Fade) */
@@ -542,33 +544,35 @@ html.dark .apple-liquid-modal {
 @keyframes portaToastIn {
   0% {
     opacity: 0;
-    transform: translateY(-100%);
+    transform: translateX(100%);
   }
 
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(0);
   }
 }
 
 @keyframes portaToastOut {
   0% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(0);
   }
 
   100% {
     opacity: 0;
-    transform: translateY(-100%);
+    transform: translateX(100%);
   }
 }
 
 .animate-porta-toast-in {
-  animation: portaToastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: portaToastIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
 }
 
 .animate-porta-toast-out {
-  animation: portaToastOut 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: portaToastOut 0.32s cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: transform, opacity;
 }
 
 /* Smooth Fluid Micro-Interactions on Interactive Elements */

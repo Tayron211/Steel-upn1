@@ -523,7 +523,7 @@ function PortaSlideToast({ message }) {
       timer = setTimeout(() => {
         setDisplay('');
         setClosing(false);
-      }, 260);
+      }, 340);
     }
     return () => clearTimeout(timer);
   }, [message]);
