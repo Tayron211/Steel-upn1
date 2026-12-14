@@ -1,20 +1,20 @@
 {
-  "version": "1.0.192",
-  "versionCode": 193,
+  "version": "1.0.193",
+  "versionCode": 194,
   "releaseDate": "2026-12-12",
-  "notes": "Los avisos se insertan justo debajo del encabezado y usan blur.",
+  "notes": "Los avisos aparecen encimados abajo a la derecha del encabezado.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "La zona de avisos está en el flujo, debajo de los chips de fecha y usuario."
+      "desc": "En escritorio se superponen en la zona derecha del encabezado, sobre la navegación."
     },
     {
-      "title": "Corrección",
-      "desc": "Ya no se superponen ni quedan ocultos detrás del encabezado."
+      "title": "Mejora de Interfaz",
+      "desc": "En móvil aparecen justo debajo de los chips, sin empujar el contenido."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el estilo glass con desenfoque y el slide."
+      "desc": "Mantienen el estilo glass, blur y slide."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
