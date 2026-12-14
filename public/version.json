@@ -1,20 +1,16 @@
 {
-  "version": "1.0.203",
-  "versionCode": 204,
+  "version": "1.0.204",
+  "versionCode": 205,
   "releaseDate": "2026-12-12",
-  "notes": "La devolución ahora exige firma obligatoria para ejecutarse.",
+  "notes": "Se corrigió el texto a OPERACIONES DE SEDE en toda la aplicación.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "Sin firma no se registra la devolución y se muestra un aviso."
-    },
-    {
-      "title": "Mejora de Interfaz",
-      "desc": "Se eliminó la opción Sin firma del panel de devolución."
+      "desc": "Hojas manuales, reportes y dashboard usan OPERACIONES DE SEDE."
     },
     {
       "title": "Nota",
-      "desc": "Con la firma, el préstamo pasa a Devoluciones."
+      "desc": "Se mantiene el resto del diseño sin cambios."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
