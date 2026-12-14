@@ -587,6 +587,12 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
             })}
           </div>
         </div>
+
+        {/* Zona global de avisos: justo debajo del encabezado */}
+        <div
+          id="upn-notice-anchor"
+          className="absolute left-0 right-0 top-full z-[60] px-3 sm:px-6 lg:px-8 xl:px-10 pointer-events-none"
+        />
       </header>
 
       {/* Floating Bottom App Dock con efecto Blur de Cristal Esmerilado Ultra Traslúcido (Móvil/APK) */}
