@@ -1,20 +1,20 @@
 {
-  "version": "1.0.200",
-  "versionCode": 201,
+  "version": "1.0.201",
+  "versionCode": 202,
   "releaseDate": "2026-12-12",
-  "notes": "Los avisos usan un tinte sutil según el tipo: éxito, error, advertencia o información.",
+  "notes": "Avisos compactos del mismo tamaño y mensajes sin mencionar Excel, OneDrive ni backend.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "Verde para éxito, rojo para error, ámbar para advertencia y celeste para información."
+      "desc": "Todos los avisos miden 36 px de alto y 360 px de ancho máximo."
     },
     {
-      "title": "Mejora de Interfaz",
-      "desc": "El color es tenue: fondo oscuro con un degradado y borde del color del caso."
+      "title": "Corrección",
+      "desc": "Se eliminaron menciones a Excel, OneDrive, hojas o backend en los mensajes."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene la animación slide y la posición en el encabezado."
+      "desc": "Se mantiene el color sutil por tipo y la animación slide."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
