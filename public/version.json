@@ -1,16 +1,16 @@
 {
-  "version": "1.0.197",
-  "versionCode": 198,
+  "version": "1.0.198",
+  "versionCode": 199,
   "releaseDate": "2026-12-12",
-  "notes": "Se eliminó el backdrop-filter que causaba el halo cuadrado; el aviso usa degradado glass.",
+  "notes": "Avisos con fondo sólido redondeado, sin sombra ni halo cuadrado.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "El contorno ya no muestra el rectángulo gris del desenfoque."
+      "desc": "Se eliminaron sombra, clip-path y transform que generaban el contorno rectangular."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Fondo glass degradado, borde suave, icono y esquinas redondeadas limpias."
+      "desc": "Fondo oscuro sólido, borde suave y esquinas redondeadas limpias."
     },
     {
       "title": "Nota",
