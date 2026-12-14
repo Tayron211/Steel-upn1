@@ -1,20 +1,20 @@
 {
-  "version": "1.0.189",
-  "versionCode": 190,
+  "version": "1.0.190",
+  "versionCode": 191,
   "releaseDate": "2026-12-12",
-  "notes": "Los avisos de reservas aparecen encima de las pestañas Porta/Lista/Libres.",
+  "notes": "Los avisos ahora usan diseño glass con blur, borde ámbar e icono.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "La barra verde y el aviso flotante caen dentro del espacio reservado sobre las pestañas."
+      "desc": "Las notificaciones tienen fondo translúcido y desenfoque de 26 px."
     },
     {
-      "title": "Corrección",
-      "desc": "Ya no se superponen al contenido ni al encabezado."
+      "title": "Mejora de Interfaz",
+      "desc": "Se unificó el estilo de la barra verde y del aviso flotante."
     },
     {
       "title": "Nota",
-      "desc": "La entrada y salida siguen siendo deslizándose."
+      "desc": "Se mantiene la entrada y salida deslizándose sobre las pestañas."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
