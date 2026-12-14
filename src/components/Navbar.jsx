@@ -540,7 +540,7 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
         {/* En móvil el aviso va dentro del header; en escritorio se encima abajo a la derecha */}
         <div
           id="upn-notice-anchor"
-          className="relative z-[60] px-2 pb-1 empty:hidden pointer-events-none md:absolute md:left-auto md:right-6 lg:right-8 xl:right-10 md:bottom-1.5 md:w-[440px] md:p-0"
+          className="relative z-[60] px-2 pb-1 empty:hidden pointer-events-none md:absolute md:left-auto md:right-6 lg:right-8 xl:right-10 md:bottom-1.5 md:w-[380px] md:p-0"
         />
 
         {/* Desktop / Tablet Navigation Strip */}

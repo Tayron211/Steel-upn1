@@ -530,7 +530,16 @@ function PortaSlideToast({ message }) {
 
   if (!display) return null;
 
-  const lowerDisplay = display.toLowerCase();
+  const friendlyDisplay = display
+    .replace(/Guardado en Excel:\s*Hoja\s*"[^"]*"\s*/i, 'Guardado correctamente ')
+    .replace(/\bExcel\b\s*/gi, '')
+    .replace(/\bOneDrive\b\s*/gi, '')
+    .replace(/\bbackend\b\s*/gi, '')
+    .replace(/\bHoja\b\s*/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  const lowerDisplay = friendlyDisplay.toLowerCase();
   const tone = (lowerDisplay.includes('no se pudo') || lowerDisplay.includes('error') || lowerDisplay.includes('❌'))
     ? 'error'
     : (lowerDisplay.includes('selecciona') || lowerDisplay.includes('⚠️'))
@@ -563,18 +572,18 @@ function PortaSlideToast({ message }) {
   const content = (
     <div className="overflow-hidden px-2 py-1">
       <div
-        key={display}
-        className={`mx-auto max-w-md rounded-[18px] overflow-hidden border ${toneStyles.border} ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
+        key={friendlyDisplay}
+        className={`mx-auto max-w-[360px] rounded-[16px] overflow-hidden border ${toneStyles.border} ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
       >
         <div
-          className="px-4 py-2.5 text-white"
+          className="h-9 px-3 text-white flex items-center justify-center"
           style={{ background: toneStyles.bg }}
         >
-          <div className="flex items-center justify-center gap-2 text-center text-xs font-bold">
-            <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${toneStyles.iconBg}`}>
-              <ToneIcon className={`w-3 h-3 stroke-[3] ${toneStyles.icon}`} />
+          <div className="flex items-center justify-center gap-2 text-center text-[11px] font-bold min-w-0">
+            <span className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${toneStyles.iconBg}`}>
+              <ToneIcon className={`w-2.5 h-2.5 stroke-[3] ${toneStyles.icon}`} />
             </span>
-            <span className="break-words leading-tight">{display}</span>
+            <span className="truncate leading-tight">{friendlyDisplay}</span>
           </div>
         </div>
       </div>
