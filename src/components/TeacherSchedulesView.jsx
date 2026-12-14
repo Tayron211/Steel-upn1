@@ -456,13 +456,11 @@ export default function TeacherSchedulesView() {
       )}
 
       {/* Toast Notificación */}
-      {toastMessage && (
-        <ToastBanner
-          message={toastMessage}
-          type="success"
-          onClose={() => setToastMessage('')}
-        />
-      )}
+      <ToastBanner
+        message={toastMessage}
+        type="success"
+        onClose={() => setToastMessage('')}
+      />
 
       {/* Header Panel Compacto con Selector Múltiple de Días */}
       <div className="bg-white dark:bg-[#0c0c10] rounded-2xl p-2.5 sm:p-3.5 border border-slate-200/90 dark:border-zinc-800 shadow-sm space-y-2">
