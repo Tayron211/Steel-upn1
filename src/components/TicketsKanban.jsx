@@ -970,16 +970,8 @@ export default function TicketsKanban({
       ? ticket.descripcionSolucion
       : `${ticket.descripcionSolucion} [DEVUELTO ${returnTime}]`;
 
-    // REGLA ESTRICTA: Solo saldrá ATENDIDO cuando estén las DOS firmas (inicial + devolución) y devuelto.
-    // Mientras solo esté en una firma (o ninguna), seguirá EN PROCESO.
-    const hasInitialSign = Boolean(
-      (ticket.firmaRecepcion && String(ticket.firmaRecepcion).length > 20) ||
-      (ticket.firma_recepcion && String(ticket.firma_recepcion).length > 20) ||
-      localStorage.getItem(`upn_sign_recepcion_${ticket.id}`)
-    );
-    const hasReturnSign = Boolean(drawnReturnSign && String(drawnReturnSign).length > 20);
-
-    const finalEstado = (hasInitialSign && hasReturnSign) ? 'ATENDIDO' : 'EN PROCESO';
+    // La devolución se ejecuta en cuanto se confirma, aunque no se firme.
+    const finalEstado = 'ATENDIDO';
 
     const updates = {
       estado: finalEstado,
@@ -992,11 +984,7 @@ export default function TicketsKanban({
 
     setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, ...updates } : t));
     setInlineReceiveTicketId(null);
-    if (finalEstado === 'ATENDIDO') {
-      setToastMessage('✅ Material devuelto con doble firma (Concluido y Atendido)');
-    } else {
-      setToastMessage('⏳ Devolución registrada con una sola firma (Permanece En Proceso hasta completar ambas firmas)');
-    }
+    setToastMessage('✅ Material devuelto correctamente');
     setTimeout(() => setToastMessage(''), 3000);
 
     try {
@@ -1015,22 +1003,10 @@ export default function TicketsKanban({
   const handleMarkReturnedDirect = async (ticket) => {
     const now = new Date();
     const returnTime = now.toTimeString().slice(0, 5);
-    const hasInitialSign = Boolean(
-      (ticket.firmaRecepcion && String(ticket.firmaRecepcion).length > 20) ||
-      (ticket.firma_recepcion && String(ticket.firma_recepcion).length > 20) ||
-      localStorage.getItem(`upn_sign_recepcion_${ticket.id}`)
-    );
-    const hasReturnSign = Boolean(
-      (ticket.firmaDevolucion && String(ticket.firmaDevolucion).length > 20) ||
-      (ticket.firmaEntrega && String(ticket.firmaEntrega).length > 20) ||
-      localStorage.getItem(`upn_sign_devolucion_${ticket.id}`)
-    );
 
-    // Si no tiene ambas firmas, sigue EN PROCESO
-    const finalEstado = (hasInitialSign && hasReturnSign) ? 'ATENDIDO' : 'EN PROCESO';
-
+    // La devolución se ejecuta siempre al confirmar, sin exigir firmas.
     const updates = {
-      estado: finalEstado,
+      estado: 'ATENDIDO',
       descripcionSolucion: ticket.descripcionSolucion.includes('DEVUELTO')
         ? ticket.descripcionSolucion
         : `${ticket.descripcionSolucion} [DEVUELTO ${returnTime}]`,
@@ -1039,11 +1015,7 @@ export default function TicketsKanban({
 
     setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, ...updates } : t));
     setInlineReceiveTicketId(null);
-    if (finalEstado === 'ATENDIDO') {
-      setToastMessage('✅ Material devuelto con doble firma (Concluido)');
-    } else {
-      setToastMessage('⏳ Devolución registrada sin firma completa (Permanece En Proceso)');
-    }
+    setToastMessage('✅ Material devuelto correctamente');
     setTimeout(() => setToastMessage(''), 3000);
 
     try {
@@ -1085,7 +1057,7 @@ export default function TicketsKanban({
       )
     );
 
-    const finalEstado = (drawnSignature && hasReturnSign && isDevuelto) ? 'ATENDIDO' : 'EN PROCESO';
+    const finalEstado = isDevuelto ? 'ATENDIDO' : 'EN PROCESO';
 
     const updates = {
       firmaRecepcion: drawnSignature,
@@ -1094,11 +1066,7 @@ export default function TicketsKanban({
     };
     setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, ...updates } : t));
     setInlineSignTicketId(null);
-    if (finalEstado === 'ATENDIDO') {
-      setToastMessage('✅ Ambas firmas completadas y material devuelto (Atendido)');
-    } else {
-      setToastMessage('✅ Firma de recepción guardada (Permanece En Proceso hasta devolución)');
-    }
+    setToastMessage(isDevuelto ? '✅ Devolución completada' : '✅ Firma de recepción guardada');
     setTimeout(() => setToastMessage(''), 2500);
 
     try {
@@ -1168,6 +1136,12 @@ export default function TicketsKanban({
   };
 
   // Filtered lists
+  const isReturnedTicket = (t) => Boolean(
+    t.fechaDevolucion ||
+    t.fecha_devolucion ||
+    String(t.descripcionSolucion || '').toUpperCase().includes('DEVUELTO')
+  );
+
   const filteredTickets = useMemo(() => {
     if (!search.trim()) return tickets;
     const s = search.toLowerCase();
@@ -1182,7 +1156,7 @@ export default function TicketsKanban({
     return filteredTickets
       .filter(t => {
         const est = String(t.estado || '').trim();
-        return est === 'PENDIENTE' || est === 'EN PROCESO';
+        return (est === 'PENDIENTE' || est === 'EN PROCESO') && !isReturnedTicket(t);
       })
       .sort((a, b) => {
         const dateA = a.fecha || '';
@@ -1204,7 +1178,7 @@ export default function TicketsKanban({
 
   const concludedLoans = useMemo(() => {
     return filteredTickets
-      .filter(t => t.estado === 'ATENDIDO')
+      .filter(t => t.estado === 'ATENDIDO' || isReturnedTicket(t))
       .sort((a, b) => {
         const dateA = a.fecha || '';
         const dateB = b.fecha || '';
