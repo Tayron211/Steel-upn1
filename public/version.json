@@ -1,20 +1,20 @@
 {
-  "version": "1.0.202",
-  "versionCode": 203,
+  "version": "1.0.203",
+  "versionCode": 204,
   "releaseDate": "2026-12-12",
-  "notes": "La devolución de préstamos se ejecuta siempre y pasa a la pestaña Devoluciones.",
+  "notes": "La devolución ahora exige firma obligatoria para ejecutarse.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "Al confirmar la devolución, el préstamo pasa a ATENDIDO aunque no tenga firma."
+      "desc": "Sin firma no se registra la devolución y se muestra un aviso."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Los préstamos con fecha de devolución salen de Activos y aparecen en Devoluciones."
+      "desc": "Se eliminó la opción Sin firma del panel de devolución."
     },
     {
       "title": "Nota",
-      "desc": "Los registros antiguos atascados se mueven automáticamente."
+      "desc": "Con la firma, el préstamo pasa a Devoluciones."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
