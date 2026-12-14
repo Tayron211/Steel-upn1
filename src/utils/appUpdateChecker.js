@@ -2,8 +2,8 @@ import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
 import { isCapacitorNative } from './statusBarHelper';
 
-export const APP_CURRENT_VERSION = '1.0.198';
-export const APP_CURRENT_BUILD = 199;
+export const APP_CURRENT_VERSION = '1.0.199';
+export const APP_CURRENT_BUILD = 200;
 
 export const AppInstaller = registerPlugin('AppInstaller');
 
