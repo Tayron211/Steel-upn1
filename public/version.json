@@ -1,20 +1,16 @@
 {
-  "version": "1.0.182",
-  "versionCode": 183,
+  "version": "1.0.183",
+  "versionCode": 184,
   "releaseDate": "2026-12-12",
-  "notes": "La barra negra completa del aula queda fija junto con la cabecera de días.",
+  "notes": "Se quitaron las esquinas blancas de la barra negra del aula.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "La barra negra ahora se mantiene visible al hacer scroll vertical, no solo la cabecera de días."
-    },
-    {
-      "title": "Mejora de Interfaz",
-      "desc": "La franja amarilla se desplaza y la barra negra se fija debajo del encabezado."
+      "desc": "La barra negra ahora tiene esquinas rectas y no deja ver el fondo blanco."
     },
     {
       "title": "Nota",
-      "desc": "El filtro de la tabla continúa justo debajo de la barra."
+      "desc": "Se mantiene fija junto con la cabecera de días al hacer scroll."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
