@@ -48,16 +48,10 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
         ? `relative w-full max-w-md mx-auto px-2 mb-1 pointer-events-none select-none transition-all ${toastFade.slideRightClass}`
         : `fixed top-[calc(env(safe-area-inset-top,0px)+4.75rem)] sm:top-20 inset-x-0 mx-auto z-[999999] w-[calc(100%-1.5rem)] max-w-md pointer-events-none select-none px-2 transition-all ${toastFade.slideRightClass}`}
     >
-      <div className="pointer-events-auto rounded-[18px] overflow-hidden border border-amber-300/25 shadow-[0_18px_50px_rgba(0,0,0,0.5)]">
+      <div className="pointer-events-auto rounded-[18px] border border-amber-300/25">
         <div 
           className="text-white text-xs sm:text-sm font-bold px-4 py-3 flex items-center justify-between gap-3 subpixel-antialiased"
-          style={{
-            background: 'linear-gradient(135deg, rgba(10, 12, 16, 0.96), rgba(13, 17, 15, 0.88))',
-            clipPath: 'inset(0 round 18px)',
-            WebkitClipPath: 'inset(0 round 18px)',
-            transform: 'translateZ(0)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)'
-          }}
+          style={{ background: '#0d1014' }}
         >
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {renderIcon()}

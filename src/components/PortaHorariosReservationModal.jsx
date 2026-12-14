@@ -534,17 +534,11 @@ function PortaSlideToast({ message }) {
     <div className="overflow-hidden px-2 py-1">
       <div
         key={display}
-        className={`mx-auto max-w-md rounded-[18px] overflow-hidden border border-emerald-300/25 shadow-[0_18px_50px_rgba(0,0,0,0.5)] ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
+        className={`mx-auto max-w-md rounded-[18px] border border-emerald-300/25 ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
       >
         <div
-          className="bg-[#07130f]/95 px-4 py-2.5 text-white"
-          style={{
-            background: 'linear-gradient(135deg, rgba(7, 19, 15, 0.96), rgba(10, 26, 20, 0.9))',
-            clipPath: 'inset(0 round 18px)',
-            WebkitClipPath: 'inset(0 round 18px)',
-            transform: 'translateZ(0)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)'
-          }}
+          className="px-4 py-2.5 text-white"
+          style={{ background: '#0b1511' }}
         >
           <div className="flex items-center justify-center gap-2 text-center text-xs font-bold">
             <span className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
