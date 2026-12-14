@@ -1,20 +1,20 @@
 {
-  "version": "1.0.181",
-  "versionCode": 182,
+  "version": "1.0.182",
+  "versionCode": 183,
   "releaseDate": "2026-12-12",
-  "notes": "Porta Horarios: solo la barra del aula y la cabecera de días quedan fijos al hacer scroll.",
+  "notes": "La barra negra completa del aula queda fija junto con la cabecera de días.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "La franja amarilla institucional ahora se desplaza; solo permanece fija la barra negra del aula."
+      "desc": "La barra negra ahora se mantiene visible al hacer scroll vertical, no solo la cabecera de días."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "La cabecera con HORA y los días se queda justo debajo de la barra del aula."
+      "desc": "La franja amarilla se desplaza y la barra negra se fija debajo del encabezado."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el diseño del PDF y la navegación entre aulas."
+      "desc": "El filtro de la tabla continúa justo debajo de la barra."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
