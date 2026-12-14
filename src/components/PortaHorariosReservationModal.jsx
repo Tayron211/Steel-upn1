@@ -2220,7 +2220,7 @@ export default function PortaHorariosReservationModal({
               {/* 2. Barra Negra de Título del Ambiente */}
               <div
                 ref={stickyHeaderRef}
-                className="sticky z-30 bg-[#0B0D12] rounded-t-[6px] overflow-hidden shadow-[0_1px_0_0_#0B0D12] flex items-center justify-center text-white px-4 py-1.5 border-b-[1.5px] border-[#0B0D12]"
+                className="sticky z-30 bg-[#0B0D12] shadow-[0_1px_0_0_#0B0D12] flex items-center justify-center text-white px-4 py-1.5 border-b-[1.5px] border-[#0B0D12]"
                 style={{ top: `${stickyHeaderTop}px` }}
               >
                 <div className="text-[15px] font-black tracking-wider uppercase text-center">
