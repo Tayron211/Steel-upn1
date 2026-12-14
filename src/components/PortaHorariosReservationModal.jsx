@@ -530,19 +530,49 @@ function PortaSlideToast({ message }) {
 
   if (!display) return null;
 
+  const lowerDisplay = display.toLowerCase();
+  const tone = (lowerDisplay.includes('no se pudo') || lowerDisplay.includes('error') || lowerDisplay.includes('❌'))
+    ? 'error'
+    : (lowerDisplay.includes('selecciona') || lowerDisplay.includes('⚠️'))
+      ? 'warning'
+      : 'success';
+
+  const toneStyles = {
+    success: {
+      border: 'border-emerald-300/25',
+      bg: 'linear-gradient(135deg, rgba(6, 24, 18, 0.97), rgba(10, 14, 12, 0.95))',
+      iconBg: 'bg-emerald-500/20 border-emerald-400/30',
+      icon: 'text-emerald-300'
+    },
+    error: {
+      border: 'border-rose-300/30',
+      bg: 'linear-gradient(135deg, rgba(30, 8, 14, 0.97), rgba(14, 9, 12, 0.95))',
+      iconBg: 'bg-rose-500/20 border-rose-400/30',
+      icon: 'text-rose-300'
+    },
+    warning: {
+      border: 'border-amber-300/30',
+      bg: 'linear-gradient(135deg, rgba(30, 21, 6, 0.97), rgba(14, 12, 9, 0.95))',
+      iconBg: 'bg-amber-500/20 border-amber-400/30',
+      icon: 'text-amber-300'
+    }
+  }[tone];
+
+  const ToneIcon = tone === 'success' ? Check : AlertTriangle;
+
   const content = (
     <div className="overflow-hidden px-2 py-1">
       <div
         key={display}
-        className={`mx-auto max-w-md rounded-[18px] overflow-hidden border border-emerald-300/25 ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
+        className={`mx-auto max-w-md rounded-[18px] overflow-hidden border ${toneStyles.border} ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
       >
         <div
           className="px-4 py-2.5 text-white"
-          style={{ background: '#0b1511' }}
+          style={{ background: toneStyles.bg }}
         >
           <div className="flex items-center justify-center gap-2 text-center text-xs font-bold">
-            <span className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
-              <Check className="w-3 h-3 text-emerald-300 stroke-[3]" />
+            <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${toneStyles.iconBg}`}>
+              <ToneIcon className={`w-3 h-3 stroke-[3] ${toneStyles.icon}`} />
             </span>
             <span className="break-words leading-tight">{display}</span>
           </div>
