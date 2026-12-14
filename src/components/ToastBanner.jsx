@@ -55,6 +55,9 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
             background: 'rgba(9, 10, 14, 0.68)',
             backdropFilter: 'blur(26px) saturate(190%)',
             WebkitBackdropFilter: 'blur(26px) saturate(190%)',
+            clipPath: 'inset(0 round 18px)',
+            WebkitClipPath: 'inset(0 round 18px)',
+            transform: 'translateZ(0)',
             boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)'
           }}
         >

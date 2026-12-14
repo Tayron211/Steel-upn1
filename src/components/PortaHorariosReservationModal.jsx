@@ -540,6 +540,9 @@ function PortaSlideToast({ message }) {
           className="bg-[#07130f]/70 px-4 py-2.5 text-white backdrop-blur-2xl"
           style={{
             WebkitBackdropFilter: 'blur(26px) saturate(190%)',
+            clipPath: 'inset(0 round 18px)',
+            WebkitClipPath: 'inset(0 round 18px)',
+            transform: 'translateZ(0)',
             boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)'
           }}
         >
