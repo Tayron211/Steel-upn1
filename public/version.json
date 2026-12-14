@@ -1,20 +1,20 @@
 {
-  "version": "1.0.195",
-  "versionCode": 196,
+  "version": "1.0.196",
+  "versionCode": 197,
   "releaseDate": "2026-12-12",
-  "notes": "Los avisos se integran dentro del encabezado en móvil y se enciman a la derecha en escritorio.",
+  "notes": "El halo cuadrado del blur se eliminó con recorte redondeado (clip-path).",
   "features": [
     {
-      "title": "Mejora de Interfaz",
-      "desc": "El aviso queda dentro de la barra superior, debajo de los chips."
+      "title": "Corrección",
+      "desc": "El desenfoque ahora queda dentro de la forma redondeada del aviso."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "En escritorio se superpone abajo a la derecha, sobre la navegación."
+      "desc": "Sin cuadrado gris en el contorno, tanto en escritorio como en móvil."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el glass, blur recortado y slide."
+      "desc": "Se mantiene el glass, la posición en el header y el slide."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
