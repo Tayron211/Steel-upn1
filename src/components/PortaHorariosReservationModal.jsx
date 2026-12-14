@@ -530,7 +530,7 @@ function PortaSlideToast({ message }) {
 
   if (!display) return null;
 
-  return (
+  const content = (
     <div className="overflow-hidden">
       <div
         key={display}
@@ -540,6 +540,10 @@ function PortaSlideToast({ message }) {
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return content;
+  const noticeAnchor = document.getElementById('upn-notice-anchor');
+  return noticeAnchor ? createPortal(content, noticeAnchor) : content;
 }
 
 export default function PortaHorariosReservationModal({

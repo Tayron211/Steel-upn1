@@ -167,10 +167,13 @@ export default function OperationsHub({
         </div>
 
         {subTab === 'reservations' && (
-          <div
-            ref={resViewModeSlide.containerRef}
-            className="relative apple-liquid-pill rounded-[10px] p-1 flex items-center gap-1 shadow-xs w-fit max-w-full mx-auto md:mx-0 shrink-0"
-          >
+          <div className="w-full md:w-auto flex flex-col gap-1">
+            {/* Zona reservada para avisos, justo encima de las pestañas */}
+            <div id="upn-notice-anchor" className="relative z-40 overflow-hidden empty:hidden" />
+            <div
+              ref={resViewModeSlide.containerRef}
+              className="relative apple-liquid-pill rounded-[10px] p-1 flex items-center gap-1 shadow-xs w-fit max-w-full mx-auto md:mx-0 shrink-0"
+            >
             <span
               aria-hidden="true"
               style={resViewModeSlide.pillStyle}
@@ -209,6 +212,7 @@ export default function OperationsHub({
               <DoorOpen className="w-3.5 h-3.5 shrink-0" />
               <span>Libres ({resCounts.libres})</span>
             </button>
+          </div>
           </div>
         )}
       </div>

@@ -18,7 +18,8 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
 
   if (!toastFade.shouldRender || !activeMessage || typeof document === 'undefined') return null;
 
-  // Determine icon based on message content or explicit type
+  const noticeAnchor = document.getElementById('upn-notice-anchor');
+
   const renderIcon = () => {
     if (activeMessage.includes('✅') || type === 'success') {
       return <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 stroke-[2.4]" />;
@@ -43,7 +44,9 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
       key={activeMessage}
       role="status"
       aria-live="polite"
-      className={`fixed top-[calc(env(safe-area-inset-top,0px)+4.75rem)] sm:top-20 inset-x-0 mx-auto z-[999999] w-[calc(100%-1.5rem)] max-w-md pointer-events-none select-none px-2 transition-all ${toastFade.slideRightClass}`}
+      className={noticeAnchor
+        ? `relative w-full max-w-md mx-auto px-2 mb-1 pointer-events-none select-none transition-all ${toastFade.slideRightClass}`
+        : `fixed top-[calc(env(safe-area-inset-top,0px)+4.75rem)] sm:top-20 inset-x-0 mx-auto z-[999999] w-[calc(100%-1.5rem)] max-w-md pointer-events-none select-none px-2 transition-all ${toastFade.slideRightClass}`}
     >
       <div 
         className="pointer-events-auto text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl border border-white/25 dark:border-amber-400/40 shadow-[0_12px_40px_rgba(0,0,0,0.35)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.7)] flex items-center justify-between gap-3 subpixel-antialiased"
@@ -69,7 +72,7 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
         </button>
       </div>
     </div>,
-    document.body
+    noticeAnchor || document.body
   );
 }
 
