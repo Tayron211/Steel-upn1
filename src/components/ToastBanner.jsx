@@ -48,29 +48,31 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
         ? `relative w-full max-w-md mx-auto px-2 mb-1 pointer-events-none select-none transition-all ${toastFade.slideRightClass}`
         : `fixed top-[calc(env(safe-area-inset-top,0px)+4.75rem)] sm:top-20 inset-x-0 mx-auto z-[999999] w-[calc(100%-1.5rem)] max-w-md pointer-events-none select-none px-2 transition-all ${toastFade.slideRightClass}`}
     >
-      <div 
-        className="pointer-events-auto text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-[18px] border border-amber-300/25 shadow-[0_18px_50px_rgba(0,0,0,0.5)] flex items-center justify-between gap-3 subpixel-antialiased"
-        style={{
-          background: 'rgba(9, 10, 14, 0.68)',
-          backdropFilter: 'blur(26px) saturate(190%)',
-          WebkitBackdropFilter: 'blur(26px) saturate(190%)',
-          boxShadow: '0 18px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08)'
-        }}
-      >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          {renderIcon()}
-          <span className="break-words leading-tight text-slate-100 dark:text-zinc-100 tracking-tight">
-            {cleanMessage || activeMessage}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => toastFade.requestClose()}
-          className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 dark:hover:bg-zinc-800 transition shrink-0 active:scale-90"
-          title="Cerrar notificación"
+      <div className="pointer-events-auto rounded-[18px] overflow-hidden border border-amber-300/25 shadow-[0_18px_50px_rgba(0,0,0,0.5)]">
+        <div 
+          className="text-white text-xs sm:text-sm font-bold px-4 py-3 flex items-center justify-between gap-3 subpixel-antialiased"
+          style={{
+            background: 'rgba(9, 10, 14, 0.68)',
+            backdropFilter: 'blur(26px) saturate(190%)',
+            WebkitBackdropFilter: 'blur(26px) saturate(190%)',
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)'
+          }}
         >
-          <X className="w-4 h-4 stroke-[2.5]" />
-        </button>
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            {renderIcon()}
+            <span className="break-words leading-tight text-slate-100 dark:text-zinc-100 tracking-tight">
+              {cleanMessage || activeMessage}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => toastFade.requestClose()}
+            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 dark:hover:bg-zinc-800 transition shrink-0 active:scale-90"
+            title="Cerrar notificación"
+          >
+            <X className="w-4 h-4 stroke-[2.5]" />
+          </button>
+        </div>
       </div>
     </div>,
     noticeAnchor || document.body
