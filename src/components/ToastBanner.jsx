@@ -48,7 +48,7 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
         ? `relative w-full max-w-md mx-auto px-2 mb-1 pointer-events-none select-none transition-all ${toastFade.slideRightClass}`
         : `fixed top-[calc(env(safe-area-inset-top,0px)+4.75rem)] sm:top-20 inset-x-0 mx-auto z-[999999] w-[calc(100%-1.5rem)] max-w-md pointer-events-none select-none px-2 transition-all ${toastFade.slideRightClass}`}
     >
-      <div className="pointer-events-auto rounded-[18px] border border-amber-300/25">
+      <div className="pointer-events-auto rounded-[18px] overflow-hidden border border-amber-300/25">
         <div 
           className="text-white text-xs sm:text-sm font-bold px-4 py-3 flex items-center justify-between gap-3 subpixel-antialiased"
           style={{ background: '#0d1014' }}

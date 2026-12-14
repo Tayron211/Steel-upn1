@@ -534,7 +534,7 @@ function PortaSlideToast({ message }) {
     <div className="overflow-hidden px-2 py-1">
       <div
         key={display}
-        className={`mx-auto max-w-md rounded-[18px] border border-emerald-300/25 ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
+        className={`mx-auto max-w-md rounded-[18px] overflow-hidden border border-emerald-300/25 ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
       >
         <div
           className="px-4 py-2.5 text-white"
