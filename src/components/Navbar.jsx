@@ -537,6 +537,12 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
           </div>
         </div>
 
+        {/* En móvil el aviso va dentro del header; en escritorio se encima abajo a la derecha */}
+        <div
+          id="upn-notice-anchor"
+          className="relative z-[60] px-2 pb-1 empty:hidden pointer-events-none md:absolute md:left-auto md:right-6 lg:right-8 xl:right-10 md:bottom-1.5 md:w-[440px] md:p-0"
+        />
+
         {/* Desktop / Tablet Navigation Strip */}
         <div className="hidden md:block max-w-[1880px] mx-auto px-6 lg:px-8 xl:px-10 pb-2.5 pt-1">
           <div ref={desktopNavSlide.containerRef} className="relative flex items-center gap-1.5 overflow-x-auto scrollbar-none">
@@ -587,12 +593,6 @@ export default function Navbar({ activeTab, setActiveTab, pendingTicketsCount, d
             })}
           </div>
         </div>
-
-        {/* Avisos encimados en el encabezado: abajo a la derecha en escritorio */}
-        <div
-          id="upn-notice-anchor"
-          className="absolute z-[60] pointer-events-none left-2 right-2 top-full px-1 md:left-auto md:right-6 lg:right-8 xl:right-10 md:top-auto md:bottom-1.5 md:w-[440px] md:px-0"
-        />
       </header>
 
       {/* Floating Bottom App Dock con efecto Blur de Cristal Esmerilado Ultra Traslúcido (Móvil/APK) */}
