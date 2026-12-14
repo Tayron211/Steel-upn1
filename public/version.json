@@ -1,16 +1,20 @@
 {
-  "version": "1.0.180",
-  "versionCode": 181,
+  "version": "1.0.181",
+  "versionCode": 182,
   "releaseDate": "2026-12-12",
-  "notes": "Se quitó el texto Operaciones del encabezado.",
+  "notes": "Porta Horarios: solo la barra del aula y la cabecera de días quedan fijos al hacer scroll.",
   "features": [
     {
+      "title": "Corrección",
+      "desc": "La franja amarilla institucional ahora se desplaza; solo permanece fija la barra negra del aula."
+    },
+    {
       "title": "Mejora de Interfaz",
-      "desc": "El encabezado ahora muestra solo logo, Control Docente y SEDE COMAS."
+      "desc": "La cabecera con HORA y los días se queda justo debajo de la barra del aula."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el diseño horizontal compacto en móvil."
+      "desc": "Se mantiene el diseño del PDF y la navegación entre aulas."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
