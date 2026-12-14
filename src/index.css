@@ -536,6 +536,39 @@ html.dark .apple-liquid-modal {
   animation: toastSlideUp 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+/* Slide interno para notificaciones de Porta Horarios */
+@keyframes portaToastIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes portaToastOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+.animate-porta-toast-in {
+  animation: portaToastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-porta-toast-out {
+  animation: portaToastOut 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
 /* Smooth Fluid Micro-Interactions on Interactive Elements */
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]) {

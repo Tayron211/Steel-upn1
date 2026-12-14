@@ -509,6 +509,39 @@ function AtencionServicioCard({ large = false, onClick }) {
   );
 }
 
+function PortaSlideToast({ message }) {
+  const [display, setDisplay] = useState(message || '');
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    let timer;
+    if (message) {
+      setDisplay(message);
+      setClosing(false);
+    } else if (display) {
+      setClosing(true);
+      timer = setTimeout(() => {
+        setDisplay('');
+        setClosing(false);
+      }, 260);
+    }
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  if (!display) return null;
+
+  return (
+    <div className="overflow-hidden">
+      <div
+        key={display}
+        className={`px-4 py-1.5 bg-emerald-600 text-white text-xs font-bold text-center shrink-0 ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
+      >
+        {display}
+      </div>
+    </div>
+  );
+}
+
 export default function PortaHorariosReservationModal({
   isOpen = true,
   onClose = () => {},
@@ -2187,12 +2220,8 @@ export default function PortaHorariosReservationModal({
           </div>
         </div>
 
-        {/* Toast local */}
-        {portaToast && (
-          <div className="px-4 py-1.5 bg-emerald-600 text-white text-xs font-bold text-center shrink-0">
-            {portaToast}
-          </div>
-        )}
+        {/* Toast local con entrada/salida tipo slide */}
+        <PortaSlideToast message={portaToast} />
 
         {/* Cuerpo: Modelo Exacto del PDF Porta Horarios */}
         <div className={`${embedded ? 'p-2 sm:p-3 rounded-b-2xl' : 'flex-1 overflow-auto p-2.5 sm:p-4'} bg-slate-100/80 dark:bg-[#090a0d]`}>
