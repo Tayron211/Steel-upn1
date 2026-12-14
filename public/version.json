@@ -1,20 +1,20 @@
 {
-  "version": "1.0.196",
-  "versionCode": 197,
+  "version": "1.0.197",
+  "versionCode": 198,
   "releaseDate": "2026-12-12",
-  "notes": "El halo cuadrado del blur se eliminó con recorte redondeado (clip-path).",
+  "notes": "Se eliminó el backdrop-filter que causaba el halo cuadrado; el aviso usa degradado glass.",
   "features": [
     {
       "title": "Corrección",
-      "desc": "El desenfoque ahora queda dentro de la forma redondeada del aviso."
+      "desc": "El contorno ya no muestra el rectángulo gris del desenfoque."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Sin cuadrado gris en el contorno, tanto en escritorio como en móvil."
+      "desc": "Fondo glass degradado, borde suave, icono y esquinas redondeadas limpias."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el glass, la posición en el header y el slide."
+      "desc": "Se mantiene la animación slide y la posición en el encabezado."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
