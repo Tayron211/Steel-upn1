@@ -1,20 +1,20 @@
 {
-  "version": "1.0.185",
-  "versionCode": 186,
+  "version": "1.0.186",
+  "versionCode": 187,
   "releaseDate": "2026-12-12",
-  "notes": "Las notificaciones de Porta Horarios entran y salen con animación slide.",
+  "notes": "Las notificaciones ahora se deslizan claramente desde arriba y suben al desaparecer.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "Al reservar, borrar o copiar, la notificación baja deslizándose en la parte superior."
+      "desc": "El aviso baja desde fuera de la pantalla y se detiene en la zona superior."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Al desaparecer, sube deslizándose en lugar de cortarse de golpe."
+      "desc": "Al ocultarse sube completamente antes de desaparecer."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el temporizador de 3 segundos."
+      "desc": "Aplica a las notificaciones de reservas creadas, eliminadas y mensajes de Porta Horarios."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
