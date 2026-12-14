@@ -52,9 +52,7 @@ export default function ToastBanner({ message, type = 'info', onClose, duration 
         <div 
           className="text-white text-xs sm:text-sm font-bold px-4 py-3 flex items-center justify-between gap-3 subpixel-antialiased"
           style={{
-            background: 'rgba(9, 10, 14, 0.68)',
-            backdropFilter: 'blur(26px) saturate(190%)',
-            WebkitBackdropFilter: 'blur(26px) saturate(190%)',
+            background: 'linear-gradient(135deg, rgba(10, 12, 16, 0.96), rgba(13, 17, 15, 0.88))',
             clipPath: 'inset(0 round 18px)',
             WebkitClipPath: 'inset(0 round 18px)',
             transform: 'translateZ(0)',

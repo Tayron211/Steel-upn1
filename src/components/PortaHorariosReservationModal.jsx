@@ -537,9 +537,9 @@ function PortaSlideToast({ message }) {
         className={`mx-auto max-w-md rounded-[18px] overflow-hidden border border-emerald-300/25 shadow-[0_18px_50px_rgba(0,0,0,0.5)] ${closing ? 'animate-porta-toast-out' : 'animate-porta-toast-in'}`}
       >
         <div
-          className="bg-[#07130f]/70 px-4 py-2.5 text-white backdrop-blur-2xl"
+          className="bg-[#07130f]/95 px-4 py-2.5 text-white"
           style={{
-            WebkitBackdropFilter: 'blur(26px) saturate(190%)',
+            background: 'linear-gradient(135deg, rgba(7, 19, 15, 0.96), rgba(10, 26, 20, 0.9))',
             clipPath: 'inset(0 round 18px)',
             WebkitClipPath: 'inset(0 round 18px)',
             transform: 'translateZ(0)',
