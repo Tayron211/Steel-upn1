@@ -1,20 +1,20 @@
 {
-  "version": "1.0.190",
-  "versionCode": 191,
+  "version": "1.0.191",
+  "versionCode": 192,
   "releaseDate": "2026-12-12",
-  "notes": "Los avisos ahora usan diseño glass con blur, borde ámbar e icono.",
+  "notes": "Las notificaciones aparecen justo debajo del encabezado, bajo los chips de fecha y usuario.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "Las notificaciones tienen fondo translúcido y desenfoque de 26 px."
+      "desc": "La zona de avisos es global y se ancla debajo de la barra superior."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Se unificó el estilo de la barra verde y del aviso flotante."
+      "desc": "Aplica a reservas, Porta Horarios, asistencia, hojas y préstamos."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene la entrada y salida deslizándose sobre las pestañas."
+      "desc": "Se mantiene el estilo glass, el blur y el slide."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
