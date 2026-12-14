@@ -1,20 +1,20 @@
 {
-  "version": "1.0.201",
-  "versionCode": 202,
+  "version": "1.0.202",
+  "versionCode": 203,
   "releaseDate": "2026-12-12",
-  "notes": "Avisos compactos del mismo tamaño y mensajes sin mencionar Excel, OneDrive ni backend.",
+  "notes": "La devolución de préstamos se ejecuta siempre y pasa a la pestaña Devoluciones.",
   "features": [
     {
-      "title": "Mejora de Interfaz",
-      "desc": "Todos los avisos miden 36 px de alto y 360 px de ancho máximo."
+      "title": "Corrección",
+      "desc": "Al confirmar la devolución, el préstamo pasa a ATENDIDO aunque no tenga firma."
     },
     {
-      "title": "Corrección",
-      "desc": "Se eliminaron menciones a Excel, OneDrive, hojas o backend en los mensajes."
+      "title": "Mejora de Interfaz",
+      "desc": "Los préstamos con fecha de devolución salen de Activos y aparecen en Devoluciones."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene el color sutil por tipo y la animación slide."
+      "desc": "Los registros antiguos atascados se mueven automáticamente."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
