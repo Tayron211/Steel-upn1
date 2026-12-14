@@ -1,20 +1,20 @@
 {
-  "version": "1.0.184",
-  "versionCode": 185,
+  "version": "1.0.185",
+  "versionCode": 186,
   "releaseDate": "2026-12-12",
-  "notes": "La confirmación para eliminar una reserva ahora usa el diseño de la app.",
+  "notes": "Las notificaciones de Porta Horarios entran y salen con animación slide.",
   "features": [
     {
       "title": "Mejora de Interfaz",
-      "desc": "Se reemplazó el diálogo nativo del navegador por el modal de la aplicación."
+      "desc": "Al reservar, borrar o copiar, la notificación baja deslizándose en la parte superior."
     },
     {
-      "title": "Corrección",
-      "desc": "El modal muestra el aula y el horario de la reserva antes de eliminarla."
+      "title": "Mejora de Interfaz",
+      "desc": "Al desaparecer, sube deslizándose en lugar de cortarse de golpe."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene la sincronización con OneDrive al eliminar."
+      "desc": "Se mantiene el temporizador de 3 segundos."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
