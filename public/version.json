@@ -1,20 +1,20 @@
 {
-  "version": "1.0.199",
-  "versionCode": 200,
+  "version": "1.0.200",
+  "versionCode": 201,
   "releaseDate": "2026-12-12",
-  "notes": "Avisos con esquinas redondeadas restauradas, sin halo y sin cuadrado.",
+  "notes": "Los avisos usan un tinte sutil según el tipo: éxito, error, advertencia o información.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "El fondo sólido ahora queda recortado dentro del contorno redondeado."
+      "title": "Mejora de Interfaz",
+      "desc": "Verde para éxito, rojo para error, ámbar para advertencia y celeste para información."
     },
     {
       "title": "Mejora de Interfaz",
-      "desc": "Se eliminó el cuadrado negro que cubría las esquinas."
+      "desc": "El color es tenue: fondo oscuro con un degradado y borde del color del caso."
     },
     {
       "title": "Nota",
-      "desc": "Se mantiene la posición en el encabezado y el slide."
+      "desc": "Se mantiene la animación slide y la posición en el encabezado."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
