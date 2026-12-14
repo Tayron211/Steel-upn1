@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import CustomDatePicker from './CustomDatePicker';
 import CustomSelect from './CustomSelect';
+import ConfirmModal from './ConfirmModal';
 import { useFadeModal } from '../utils/useFadeModal';
 import { getLoggedAssistantName, isAdmin } from '../utils/auth';
 import { isCapacitorNative } from '../utils/statusBarHelper';
@@ -561,6 +562,7 @@ export default function PortaHorariosReservationModal({
   // Context Menu on clicking a reservation card (Copiar / Eliminar)
   const [ctxMenu, setCtxMenu] = useState(null); // { res, roomCode, dayCol, x, y }
   const [deletingId, setDeletingId] = useState(null);
+  const [deleteReservaTarget, setDeleteReservaTarget] = useState(null);
 
   // Calendar popover for date picker button
   const [datePopoverOpen, setDatePopoverOpen] = useState(false);
@@ -1212,9 +1214,15 @@ export default function PortaHorariosReservationModal({
     }
   };
 
-  const handleDeleteReserva = async (res) => {
+  const handleDeleteReserva = (res) => {
     if (!res?.id || deletingId) return;
-    if (!window.confirm(`¿Eliminar la reserva de ${currentRoom.abrv} (${res.hora_inicio}-${res.hora_fin})?`)) return;
+    setCtxMenu(null);
+    setDeleteReservaTarget(res);
+  };
+
+  const handleConfirmDeleteReserva = async () => {
+    const res = deleteReservaTarget;
+    if (!res?.id || deletingId) return;
     setDeletingId(res.id);
     try {
       const resp = await fetch(`/api/reservations/${encodeURIComponent(res.id)}`, { method: 'DELETE' });
@@ -1222,6 +1230,7 @@ export default function PortaHorariosReservationModal({
       if (!json.success) throw new Error(json.error || 'No se pudo eliminar');
       if (onReservationDeleted) onReservationDeleted(res.id);
       setCtxMenu(null);
+      setDeleteReservaTarget(null);
       showLocalToast('Reserva eliminada.');
     } catch (err) {
       showLocalToast(err.message || 'Error al eliminar reserva.');
@@ -2947,6 +2956,21 @@ export default function PortaHorariosReservationModal({
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(deleteReservaTarget)}
+        onClose={() => !deletingId && setDeleteReservaTarget(null)}
+        onConfirm={handleConfirmDeleteReserva}
+        title="¿Eliminar esta reserva?"
+        subtitle="Se quitará de la aplicación y del Excel en OneDrive"
+        message={deleteReservaTarget
+          ? `Reserva de ${currentRoom.abrv} (${deleteReservaTarget.hora_inicio}-${deleteReservaTarget.hora_fin})`
+          : ''}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        variant="danger"
+        isLoading={Boolean(deletingId)}
+      />
     </>
   );
 
