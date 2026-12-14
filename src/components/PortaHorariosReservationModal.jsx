@@ -2193,7 +2193,6 @@ export default function PortaHorariosReservationModal({
               ref={sheetRef}
               className="w-full bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] shadow-md"
             >
-              <div>
               {/* 1. Franja Amarilla Institucional UPN */}
               <div className="grid grid-cols-[150px_1fr_230px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-4 py-2 border-b-[1.5px] border-[#0F172A]">
                 <div className="flex items-center gap-2">
@@ -2232,7 +2231,6 @@ export default function PortaHorariosReservationModal({
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
-              </div>
               </div>
 
               {/* 3. Grilla Horaria Lunes a Domingo */}
