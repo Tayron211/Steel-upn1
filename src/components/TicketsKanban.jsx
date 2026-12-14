@@ -956,12 +956,17 @@ export default function TicketsKanban({
   const handleConfirmReturnWithSignature = async (ticket, passedSignature = null) => {
     const drawnReturnSign = passedSignature || (returnSignCanvasRef.current ? returnSignCanvasRef.current.getDataUrl() : null);
 
+    // La devolución exige firma obligatoria
+    if (!drawnReturnSign || String(drawnReturnSign).length < 20) {
+      setToastMessage('⚠️ Falta la firma para confirmar la devolución');
+      setTimeout(() => setToastMessage(''), 3000);
+      return;
+    }
+
     try {
-      if (drawnReturnSign) {
-        // Esta firma certifica que el docente/alumno ENTREGÓ el material de vuelta
-        localStorage.setItem(`upn_sign_entrega_${ticket.id}`, drawnReturnSign);
-        localStorage.setItem(`upn_sign_devolucion_${ticket.id}`, drawnReturnSign);
-      }
+      // Esta firma certifica que el docente/alumno ENTREGÓ el material de vuelta
+      localStorage.setItem(`upn_sign_entrega_${ticket.id}`, drawnReturnSign);
+      localStorage.setItem(`upn_sign_devolucion_${ticket.id}`, drawnReturnSign);
     } catch (e) { }
 
     const now = new Date();
@@ -984,38 +989,7 @@ export default function TicketsKanban({
 
     setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, ...updates } : t));
     setInlineReceiveTicketId(null);
-    setToastMessage('✅ Material devuelto correctamente');
-    setTimeout(() => setToastMessage(''), 3000);
-
-    try {
-      await fetch(`/api/tickets/${ticket.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates)
-      });
-      triggerAutoSyncLinkedExcel();
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  // Recibir devolución directa sin firma (por si el docente tuvo que salir de prisa)
-  const handleMarkReturnedDirect = async (ticket) => {
-    const now = new Date();
-    const returnTime = now.toTimeString().slice(0, 5);
-
-    // La devolución se ejecuta siempre al confirmar, sin exigir firmas.
-    const updates = {
-      estado: 'ATENDIDO',
-      descripcionSolucion: ticket.descripcionSolucion.includes('DEVUELTO')
-        ? ticket.descripcionSolucion
-        : `${ticket.descripcionSolucion} [DEVUELTO ${returnTime}]`,
-      fechaDevolucion: now.toISOString()
-    };
-
-    setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, ...updates } : t));
-    setInlineReceiveTicketId(null);
-    setToastMessage('✅ Material devuelto correctamente');
+    setToastMessage('✅ Material devuelto con firma');
     setTimeout(() => setToastMessage(''), 3000);
 
     try {
@@ -1043,13 +1017,6 @@ export default function TicketsKanban({
     } catch (e) { }
 
     const targetTicket = tickets.find(t => t.id === ticketId);
-    const hasReturnSign = Boolean(
-      targetTicket && (
-        (targetTicket.firmaDevolucion && String(targetTicket.firmaDevolucion).length > 20) ||
-        (targetTicket.firmaEntrega && String(targetTicket.firmaEntrega).length > 20) ||
-        localStorage.getItem(`upn_sign_devolucion_${ticketId}`)
-      )
-    );
     const isDevuelto = Boolean(
       targetTicket && (
         targetTicket.fechaDevolucion ||
@@ -1480,7 +1447,7 @@ export default function TicketsKanban({
                         <SignatureCanvas
                           ref={returnSignCanvasRef}
                           title="Firma de Devolución"
-                          subtitle="Firma directamente con el dedo o mouse"
+                          subtitle="Firma obligatoria para confirmar la devolución"
                           height={85}
                           compact={true}
                           autoOpen={true}
@@ -1496,19 +1463,11 @@ export default function TicketsKanban({
                             <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
                             <span>Confirmar Devolución</span>
                           </button>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleMarkReturnedDirect(ticket)}
-                              className="h-7.5 bg-slate-200 dark:bg-zinc-800 hover:bg-slate-300 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center active:scale-95"
-                              title="Recibir sin requerir firma"
-                            >
-                              Sin firma
-                            </button>
+                          <div className="pt-1">
                             <button
                               type="button"
                               onClick={() => setInlineReceiveTicketId(null)}
-                              className="h-7.5 bg-slate-200 dark:bg-zinc-800 hover:bg-slate-300 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center active:scale-95"
+                              className="w-full h-7.5 bg-slate-200 dark:bg-zinc-800 hover:bg-slate-300 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center active:scale-95"
                             >
                               Cancelar
                             </button>
