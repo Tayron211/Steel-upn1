@@ -2193,11 +2193,7 @@ export default function PortaHorariosReservationModal({
               ref={sheetRef}
               className="w-full bg-white text-[#090D16] border-[1.5px] border-[#0F172A] rounded-[6px] shadow-md"
             >
-              <div
-                ref={stickyHeaderRef}
-                className="sticky z-30 bg-[#0B0D12] rounded-t-[6px] overflow-hidden shadow-[0_1px_0_0_#0B0D12]"
-                style={{ top: `${stickyHeaderTop}px` }}
-              >
+              <div>
               {/* 1. Franja Amarilla Institucional UPN */}
               <div className="grid grid-cols-[150px_1fr_230px] items-center gap-2 bg-[#FDBA30] text-[#090D16] px-4 py-2 border-b-[1.5px] border-[#0F172A]">
                 <div className="flex items-center gap-2">
@@ -2223,7 +2219,11 @@ export default function PortaHorariosReservationModal({
               </div>
 
               {/* 2. Barra Negra de Título del Ambiente */}
-              <div className="relative flex items-center justify-center bg-[#0B0D12] text-white px-4 py-1.5 border-b-[1.5px] border-[#0B0D12]">
+              <div
+                ref={stickyHeaderRef}
+                className="sticky z-30 bg-[#0B0D12] rounded-t-[6px] overflow-hidden shadow-[0_1px_0_0_#0B0D12] flex items-center justify-center text-white px-4 py-1.5 border-b-[1.5px] border-[#0B0D12]"
+                style={{ top: `${stickyHeaderTop}px` }}
+              >
                 <div className="text-[15px] font-black tracking-wider uppercase text-center">
                   {(currentRoom.tipo || 'AMBIENTE').toUpperCase()} {currentRoom.abrv}
                 </div>
