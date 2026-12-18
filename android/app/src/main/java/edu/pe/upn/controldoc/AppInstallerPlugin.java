@@ -14,11 +14,15 @@ import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
 import androidx.core.content.FileProvider;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -70,10 +74,19 @@ public class AppInstallerPlugin extends Plugin {
             android.os.PowerManager pm = (android.os.PowerManager) context.getSystemService(Context.POWER_SERVICE);
             if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
                 try {
-                    Intent intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    context.startActivity(intent);
-                } catch (Exception ignored) {}
+                    Intent directIntent = new Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + packageName)
+                    );
+                    directIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(directIntent);
+                } catch (Exception e) {
+                    try {
+                        Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                        fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        context.startActivity(fallback);
+                    } catch (Exception ignored) {}
+                }
             }
         }
         call.resolve();
@@ -246,10 +259,11 @@ public class AppInstallerPlugin extends Plugin {
         }
     }
 
-    private static final String PREFS_NAME = "upn_session_prefs";
-    private static final String KEY_SESSION_ACTIVE = "is_session_active";
-    private static final String KEY_SESSION_USER = "active_username";
-    private static final String KEY_ALARM_IDS = "scheduled_alarm_ids";
+    private static final String PREFS_NAME = UpnAlarmReceiver.PREFS_NAME;
+    private static final String KEY_SESSION_ACTIVE = UpnAlarmReceiver.KEY_SESSION_ACTIVE;
+    private static final String KEY_SESSION_USER = UpnAlarmReceiver.KEY_SESSION_USER;
+    private static final String KEY_ALARM_IDS = UpnAlarmReceiver.KEY_ALARM_IDS;
+    private static final String KEY_SAVED_ALARMS_JSON = UpnAlarmReceiver.KEY_SAVED_ALARMS_JSON;
 
     private boolean doScheduleExactAlarm(int notifId, String title, String body, String username, long triggerAtMillis) {
         Context context = getContext();
@@ -264,56 +278,85 @@ public class AppInstallerPlugin extends Plugin {
             return false;
         }
 
-        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (alarmManager == null) return false;
-
-        try {
-            Intent intent = new Intent(context, UpnAlarmReceiver.class);
-            intent.putExtra("notif_id", notifId);
-            intent.putExtra("notif_title", title);
-            intent.putExtra("notif_body", body);
-            intent.putExtra("notif_username", username != null ? username : activeUser);
-
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
-            }
-
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                context,
-                notifId,
-                intent,
-                flags
-            );
-
-            Intent showIntent = new Intent(context, MainActivity.class);
-            PendingIntent showPendingIntent = PendingIntent.getActivity(
-                context,
-                notifId,
-                showIntent,
-                flags
-            );
-
-            boolean canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms();
-            if (canExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                AlarmManager.AlarmClockInfo clockInfo = new AlarmManager.AlarmClockInfo(triggerAtMillis, showPendingIntent);
-                alarmManager.setAlarmClock(clockInfo, pendingIntent);
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
-            } else {
-                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
-            }
-
-            // Registrar el ID programado para poder cancelarlo instantáneamente al cerrar sesión
+        UpnAlarmReceiver.ensureNotificationChannel(context);
+        String effectiveUser = (username != null && !username.isEmpty()) ? username : activeUser;
+        boolean ok = UpnAlarmReceiver.scheduleAlarmInOs(context, notifId, title, body, effectiveUser, triggerAtMillis);
+        if (ok) {
             Set<String> ids = new HashSet<>(prefs.getStringSet(KEY_ALARM_IDS, new HashSet<>()));
             ids.add(String.valueOf(notifId));
             prefs.edit().putStringSet(KEY_ALARM_IDS, ids).apply();
+        }
+        return ok;
+    }
 
-            Log.d(TAG, "Alarma nativa tipo AlarmClock programada ID " + notifId + " para: " + triggerAtMillis);
-            return true;
+    @PluginMethod
+    public void replaceScheduledAlarms(PluginCall call) {
+        Context context = getContext();
+        String username = call.getString("username", "");
+        JSArray alarmsArr = call.getArray("alarms");
+
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String cleanUser = username != null ? username.trim().toLowerCase() : "";
+
+            // 1. Mantener sesión nativa SIEMPRE activa antes de tocar alarmas
+            SharedPreferences.Editor sessionEditor = prefs.edit().putBoolean(KEY_SESSION_ACTIVE, true);
+            if (!cleanUser.isEmpty()) {
+                sessionEditor.putString(KEY_SESSION_USER, cleanUser);
+            }
+            sessionEditor.commit();
+
+            // 2. Asegurar canal de notificaciones nativo v2
+            UpnAlarmReceiver.ensureNotificationChannel(context);
+
+            // 3. Cancelar únicamente los PendingIntents anteriores sin borrar notificaciones ya entregadas
+            performCancelAllAlarms(context, false);
+
+            // 4. Programar en lote todas las alarmas futuras y persistirlas para restauración tras reinicio/actualización
+            Set<String> newIds = new HashSet<>();
+            JSONArray persisted = new JSONArray();
+            long now = System.currentTimeMillis();
+            int scheduledCount = 0;
+
+            if (alarmsArr != null) {
+                for (int i = 0; i < alarmsArr.length(); i++) {
+                    JSONObject obj = alarmsArr.optJSONObject(i);
+                    if (obj == null) continue;
+                    int id = obj.optInt("id", -1);
+                    String title = obj.optString("title", "🔔 UPN Control Docente");
+                    String body = obj.optString("body", "Alerta de ronda docente");
+                    long timestamp = obj.optLong("timestamp", 0L);
+
+                    if (id < 0 || timestamp <= now) continue;
+
+                    if (UpnAlarmReceiver.scheduleAlarmInOs(context, id, title, body, cleanUser, timestamp)) {
+                        newIds.add(String.valueOf(id));
+                        JSONObject saved = new JSONObject();
+                        saved.put("id", id);
+                        saved.put("title", title);
+                        saved.put("body", body);
+                        saved.put("username", cleanUser);
+                        saved.put("timestamp", timestamp);
+                        persisted.put(saved);
+                        scheduledCount++;
+                    }
+                }
+            }
+
+            prefs.edit()
+                .putStringSet(KEY_ALARM_IDS, newIds)
+                .putString(KEY_SAVED_ALARMS_JSON, persisted.toString())
+                .commit();
+
+            Log.d(TAG, "replaceScheduledAlarms completado: " + scheduledCount + " alarmas activas para " + cleanUser);
+
+            JSObject ret = new JSObject();
+            ret.put("success", true);
+            ret.put("scheduled", scheduledCount);
+            call.resolve(ret);
         } catch (Exception e) {
-            Log.e(TAG, "Error programando alarma nativa", e);
-            return false;
+            Log.e(TAG, "Error en replaceScheduledAlarms", e);
+            call.reject("Error programando lote de alarmas: " + e.getMessage());
         }
     }
 
@@ -328,11 +371,14 @@ public class AppInstallerPlugin extends Plugin {
             editor.putString(KEY_SESSION_USER, username.trim().toLowerCase());
         } else if (!active) {
             editor.remove(KEY_SESSION_USER);
+            editor.remove(KEY_SAVED_ALARMS_JSON);
         }
         editor.commit();
 
         if (!active) {
-            performCancelAllAlarms(context);
+            performCancelAllAlarms(context, true);
+        } else {
+            UpnAlarmReceiver.ensureNotificationChannel(context);
         }
 
         JSObject ret = new JSObject();
@@ -380,19 +426,29 @@ public class AppInstallerPlugin extends Plugin {
     private void cancelAlarmById(Context context, int notifId) {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager == null) return;
-        Intent intent = new Intent(context, UpnAlarmReceiver.class);
         int flags = PendingIntent.FLAG_NO_CREATE;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, notifId, intent, flags);
-        if (pendingIntent != null) {
-            alarmManager.cancel(pendingIntent);
-            pendingIntent.cancel();
+
+        // Cancelar tanto intents nuevos (con action específica) como intents heredados sin action
+        Intent intentWithAction = new Intent(context, UpnAlarmReceiver.class);
+        intentWithAction.setAction("edu.pe.upn.controldoc.ALARM_" + notifId);
+        PendingIntent pi1 = PendingIntent.getBroadcast(context, notifId, intentWithAction, flags);
+        if (pi1 != null) {
+            alarmManager.cancel(pi1);
+            pi1.cancel();
+        }
+
+        Intent legacyIntent = new Intent(context, UpnAlarmReceiver.class);
+        PendingIntent pi2 = PendingIntent.getBroadcast(context, notifId, legacyIntent, flags);
+        if (pi2 != null) {
+            alarmManager.cancel(pi2);
+            pi2.cancel();
         }
     }
 
-    private void performCancelAllAlarms(Context context) {
+    private void performCancelAllAlarms(Context context, boolean clearDelivered) {
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             Set<String> trackedIds = new HashSet<>(prefs.getStringSet(KEY_ALARM_IDS, new HashSet<>()));
@@ -401,7 +457,11 @@ public class AppInstallerPlugin extends Plugin {
                     cancelAlarmById(context, Integer.parseInt(idStr));
                 } catch (Exception ignored) {}
             }
-            prefs.edit().remove(KEY_ALARM_IDS).apply();
+            SharedPreferences.Editor editor = prefs.edit().remove(KEY_ALARM_IDS);
+            if (clearDelivered) {
+                editor.remove(KEY_SAVED_ALARMS_JSON);
+            }
+            editor.commit();
 
             // Cancelar también IDs heredados de versiones anteriores
             for (int id = 1000; id <= 1040; id++) cancelAlarmById(context, id);
@@ -414,10 +474,12 @@ public class AppInstallerPlugin extends Plugin {
             for (int id = 35000; id <= 35040; id++) cancelAlarmById(context, id);
             cancelAlarmById(context, 9999);
 
-            // Limpiar cualquier notificación activa en la barra de estado
-            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null) {
-                nm.cancelAll();
+            if (clearDelivered) {
+                // Limpiar cualquier notificación activa en la barra de estado solo al cerrar sesión
+                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    nm.cancelAll();
+                }
             }
         } catch (Exception e) {
             Log.e(TAG, "Error en performCancelAllAlarms", e);
@@ -428,7 +490,7 @@ public class AppInstallerPlugin extends Plugin {
     public void cancelAllAlarms(PluginCall call) {
         Context context = getContext();
         try {
-            performCancelAllAlarms(context);
+            performCancelAllAlarms(context, true);
             JSObject ret = new JSObject();
             ret.put("success", true);
             call.resolve(ret);
@@ -440,12 +502,23 @@ public class AppInstallerPlugin extends Plugin {
     @PluginMethod
     public void testAlarmInSeconds(PluginCall call) {
         int seconds = call.getInt("seconds", 10);
+        String username = call.getString("username", "");
         long target = System.currentTimeMillis() + (seconds * 1000L);
         int notifId = 9999;
         String title = "🔔 Alarma UPN (App Cerrada / Segundo Plano)";
         String body = "¡Excelente! Las alarmas y notificaciones funcionan con la app cerrada o minimizada.";
-        
-        boolean ok = doScheduleExactAlarm(notifId, title, body, "", target);
+
+        // Si se pasa usuario explícito, asegurar que la bandera de sesión esté activa
+        Context context = getContext();
+        if (username != null && !username.isEmpty()) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit()
+                .putBoolean(KEY_SESSION_ACTIVE, true)
+                .putString(KEY_SESSION_USER, username.trim().toLowerCase())
+                .commit();
+        }
+
+        boolean ok = doScheduleExactAlarm(notifId, title, body, username, target);
         JSObject ret = new JSObject();
         ret.put("success", ok);
         ret.put("seconds", seconds);

@@ -36,8 +36,10 @@ export const MIDPOINT_REMINDERS = [
   { id: 113, time: '22:00', mins: 22 * 60, label: '21:10 - 22:50' }
 ];
 
-export const UPN_NOTIF_CHANNEL_ID = 'upn_rondas_urgente';
+export const UPN_NOTIF_CHANNEL_ID = 'upn_rondas_urgente_v2';
 const NOTIFIED_KEY_PREFIX = 'upn_notified_';
+const BATTERY_PROMPT_KEY = 'upn_battery_opt_prompted_at';
+const SCHED_CACHE_PREFIX = 'upn_sched_cache_v1_';
 
 function getTodayKey() {
   const now = new Date();
@@ -84,10 +86,17 @@ export async function requestNotificationPermission() {
         console.warn('[Notifier] Exact alarm setting check:', errExact);
       }
 
-      // 2. Solicitar ignorar optimización de batería para que el sistema operativo no congele las alarmas
+      // 2. Solicitar ignorar optimización de batería (máximo una vez cada 24h si aún no está excluida)
       try {
-        if (AppInstaller?.requestIgnoreBatteryOptimizations) {
-          await AppInstaller.requestIgnoreBatteryOptimizations();
+        if (AppInstaller?.isIgnoringBatteryOptimizations && AppInstaller?.requestIgnoreBatteryOptimizations) {
+          const batt = await AppInstaller.isIgnoringBatteryOptimizations();
+          if (!batt?.value) {
+            const lastPrompt = Number(localStorage.getItem(BATTERY_PROMPT_KEY) || '0');
+            if (!lastPrompt || Date.now() - lastPrompt > 24 * 60 * 60 * 1000) {
+              localStorage.setItem(BATTERY_PROMPT_KEY, String(Date.now()));
+              await AppInstaller.requestIgnoreBatteryOptimizations();
+            }
+          }
         }
       } catch (_) {}
 
@@ -243,12 +252,39 @@ if (typeof window !== 'undefined') {
  * 2. Solo se programan para las aulas/pabellón/pisos asignados al asistente.
  */
 let nativeScheduleSeq = 0;
+let scheduleDebounceTimer = null;
+
+function scheduleNativeAlarmsDebounced(delayMs = 350) {
+  if (!isCapacitorNative()) return;
+  if (scheduleDebounceTimer) clearTimeout(scheduleDebounceTimer);
+  scheduleDebounceTimer = setTimeout(() => {
+    scheduleDebounceTimer = null;
+    scheduleNativeAlarms();
+  }, delayMs);
+}
 
 export async function scheduleNativeAlarms() {
   if (!isCapacitorNative()) return;
   const mySeq = ++nativeScheduleSeq;
 
-  // Sincronizar asignaciones recientes desde el servidor (máx 2.5 s) antes de programar alarmas
+  // 1. Verificar sesión de inmediato ANTES de cualquier espera de red
+  const initialAssignment = getActiveAssistantAssignment();
+  if (!initialAssignment) {
+    await clearAllScheduledNotifications();
+    return;
+  }
+
+  const initialUsername = String(initialAssignment.user?.username || '').trim().toLowerCase();
+
+  // Mantener SIEMPRE activa la sesión nativa en Android para que las alarmas ya programadas
+  // nunca se bloqueen ni se pierdan si el usuario cierra o minimiza la app durante la sincronización.
+  try {
+    if (AppInstaller?.setSessionActive) {
+      await AppInstaller.setSessionActive({ active: true, username: initialUsername });
+    }
+  } catch (_) {}
+
+  // Sincronizar asignaciones recientes desde el servidor (máx 2.5 s) antes de recalcular alarmas
   try {
     await Promise.race([
       syncUsersWithServer().catch(() => {}),
@@ -259,47 +295,57 @@ export async function scheduleNativeAlarms() {
 
   const assignment = getActiveAssistantAssignment();
 
-  // 1. Si no hay sesión iniciada, cancelar de inmediato cualquier alarma previa y salir
+  // Si la sesión se cerró mientras se sincronizaba, cancelar todo y salir
   if (!assignment) {
     await clearAllScheduledNotifications();
     return;
   }
 
-  // 2. Sin pisos específicos = "Todos los pisos" (se mantiene el filtro de pabellón si existe).
-  //    No se cancela la programación: los administradores también reciben avisos.
-
   try {
-    // 3. Limpiar alarmas pendientes anteriores para sincronizar exactamente las del asistente
-    await clearAllScheduledNotifications();
-
-    // 4. Crear canal de máxima prioridad con sonido nativo y vibración
-    await LocalNotifications.createChannel({
-      id: UPN_NOTIF_CHANNEL_ID,
-      name: 'Alarmas de Rondas y Cambio de Turno UPN',
-      description: 'Avisos prioritarios a mitad de ronda y 15 min antes de inicio de clases',
-      importance: 5,
-      visibility: 1,
-      sound: 'default',
-      vibration: true,
-      lights: true,
-      lightColor: '#FDBA30'
-    });
+    // Crear/asegurar canal de máxima prioridad (sin sound:'default' inválido en Capacitor)
+    try {
+      await LocalNotifications.createChannel({
+        id: UPN_NOTIF_CHANNEL_ID,
+        name: 'Alarmas de Rondas y Cambio de Turno UPN',
+        description: 'Avisos prioritarios a mitad de ronda y 15 min antes de inicio de clases',
+        importance: 5,
+        visibility: 1,
+        vibration: true,
+        lights: true,
+        lightColor: '#FDBA30'
+      });
+    } catch (_) {}
 
     const now = new Date();
     const notificationsToSchedule = [];
+    const DAYS_NAMES = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
 
-    // 5. Obtener clases de HOY y filtrar estrictamente por las aulas asignadas al asistente
-    let myClassesToday = [];
-    try {
-      const dataToday = await getTodayAttendanceData();
-      if (dataToday && dataToday.length > 0) {
-        myClassesToday = dataToday.filter(it => isClassAssignedToAssistant(it, assignment));
-      }
-    } catch (_) {}
+    // Obtener horarios de HOY y los próximos 6 días en paralelo (con caché persistente en localStorage)
+    // para que las notificaciones sigan llegando durante toda la semana incluso sin reabrir la app.
+    const dayOffsets = [0, 1, 2, 3, 4, 5, 6];
+    const dayDataList = await Promise.all(
+      dayOffsets.map(offset => {
+        const targetDay = DAYS_NAMES[(now.getDay() + offset) % 7];
+        return getAttendanceDataForDay(targetDay).catch(() => []);
+      })
+    );
 
-    if (myClassesToday.length > 0) {
-      const blockMap = new Map();
-      myClassesToday.forEach(item => {
+    // Re-verificar secuencia y sesión después de consultar horarios
+    if (mySeq !== nativeScheduleSeq) return;
+    if (!getAuthUser()) {
+      await clearAllScheduledNotifications();
+      return;
+    }
+
+    dayOffsets.forEach((offset, i) => {
+      const dataDay = dayDataList[i];
+      if (!Array.isArray(dataDay) || dataDay.length === 0) return;
+
+      const myClassesDay = dataDay.filter(item => isClassAssignedToAssistant(item, assignment));
+      if (myClassesDay.length === 0) return;
+
+      const dayBlockMap = new Map();
+      myClassesDay.forEach(item => {
         const ini = item.horaInicioProg;
         const fin = item.horaFinalProg;
         if (!ini || !fin) return;
@@ -309,14 +355,15 @@ export async function scheduleNativeAlarms() {
         const iniMins = hI * 60 + mI;
         const finMins = hF * 60 + mF;
         const key = `${ini}-${fin}`;
-        if (!blockMap.has(key)) {
-          blockMap.set(key, { ini, fin, iniMins, finMins, aulas: new Set() });
+        if (!dayBlockMap.has(key)) {
+          dayBlockMap.set(key, { ini, fin, iniMins, finMins, aulas: new Set() });
         }
-        if (item.aula) blockMap.get(key).aulas.add(item.aula);
+        if (item.aula) dayBlockMap.get(key).aulas.add(item.aula);
       });
 
+      const baseId = offset === 0 ? 1000 : (offset + 1) * 10000;
       let idx = 0;
-      for (const [key, b] of blockMap.entries()) {
+      for (const [, b] of dayBlockMap.entries()) {
         idx++;
         const aulasArr = Array.from(b.aulas);
         const sampleAulas = aulasArr.slice(0, 4).join(', ');
@@ -324,20 +371,15 @@ export async function scheduleNativeAlarms() {
 
         // Alerta 15 min antes de iniciar
         const shiftMins = b.iniMins - 15;
-        const shiftDate = new Date();
-        shiftDate.setHours(Math.floor(shiftMins / 60), shiftMins % 60, 0, 0);
+        const shiftDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, Math.floor(shiftMins / 60), shiftMins % 60, 0, 0);
 
         if (shiftDate.getTime() > now.getTime()) {
           notificationsToSchedule.push({
-            id: 1000 + idx,
+            id: baseId + idx,
             title: `🔔 Próximo Turno en 15 min (${b.ini})`,
             body: `Bloque ${b.ini} - ${b.fin} inicia en 15 min. Aulas asignadas (${aulasArr.length}): ${aulasText}. Prepara la ronda.`,
-            schedule: {
-              at: shiftDate,
-              allowWhileIdle: true
-            },
+            schedule: { at: shiftDate, allowWhileIdle: true },
             channelId: UPN_NOTIF_CHANNEL_ID,
-            sound: 'default',
             smallIcon: 'ic_stat_notify',
             iconColor: '#FDBA30',
             autoCancel: true,
@@ -347,20 +389,15 @@ export async function scheduleNativeAlarms() {
 
         // Alerta a MITAD DE RONDA exacta de las aulas asignadas
         const midMins = Math.floor((b.iniMins + b.finMins) / 2);
-        const midDate = new Date();
-        midDate.setHours(Math.floor(midMins / 60), midMins % 60, 0, 0);
+        const midDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, Math.floor(midMins / 60), midMins % 60, 0, 0);
 
         if (midDate.getTime() > now.getTime()) {
           notificationsToSchedule.push({
-            id: 5000 + idx,
+            id: baseId + 5000 + idx,
             title: `⚠️ Mitad de Ronda • Aulas Asignadas (${b.ini} - ${b.fin})`,
             body: `Mitad de turno (${b.ini} - ${b.fin}). Ingresa a registrar la asistencia de tus aulas asignadas (${aulasText}).`,
-            schedule: {
-              at: midDate,
-              allowWhileIdle: true
-            },
+            schedule: { at: midDate, allowWhileIdle: true },
             channelId: UPN_NOTIF_CHANNEL_ID,
-            sound: 'default',
             smallIcon: 'ic_stat_notify',
             iconColor: '#FDBA30',
             autoCancel: true,
@@ -368,126 +405,45 @@ export async function scheduleNativeAlarms() {
           });
         }
       }
-    }
-
-    // 6. Obtener clases de los próximos días (mañana y pasado mañana) filtradas estrictamente por los pisos asignados
-    try {
-      const DAYS_NAMES = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
-      for (const offset of [1, 2]) {
-        const targetDay = DAYS_NAMES[(now.getDay() + offset) % 7];
-        const dataDay = await getAttendanceDataForDay(targetDay);
-        let myClassesDay = [];
-        if (dataDay && dataDay.length > 0) {
-          myClassesDay = dataDay.filter(item => isClassAssignedToAssistant(item, assignment));
-        }
-
-        if (myClassesDay.length > 0) {
-          const dayBlockMap = new Map();
-          myClassesDay.forEach(item => {
-            const ini = item.horaInicioProg;
-            const fin = item.horaFinalProg;
-            if (!ini || !fin) return;
-            const [hI, mI] = ini.split(':').map(Number);
-            const [hF, mF] = fin.split(':').map(Number);
-            if (isNaN(hI) || isNaN(mI) || isNaN(hF) || isNaN(mF)) return;
-            const iniMins = hI * 60 + mI;
-            const finMins = hF * 60 + mF;
-            const key = `${ini}-${fin}`;
-            if (!dayBlockMap.has(key)) {
-              dayBlockMap.set(key, { ini, fin, iniMins, finMins, aulas: new Set() });
-            }
-            if (item.aula) dayBlockMap.get(key).aulas.add(item.aula);
-          });
-
-          const baseId = offset === 1 ? 20000 : 30000;
-          let idxT = 0;
-          for (const [key, b] of dayBlockMap.entries()) {
-            idxT++;
-            const aulasArr = Array.from(b.aulas);
-            const sampleAulas = aulasArr.slice(0, 4).join(', ');
-            const aulasText = aulasArr.length > 4 ? `${sampleAulas} y ${aulasArr.length - 4} más` : sampleAulas;
-
-            const shiftMins = b.iniMins - 15;
-            const shiftDate = new Date();
-            shiftDate.setDate(now.getDate() + offset);
-            shiftDate.setHours(Math.floor(shiftMins / 60), shiftMins % 60, 0, 0);
-
-            notificationsToSchedule.push({
-              id: baseId + idxT,
-              title: `🔔 Próximo Turno en 15 min (${b.ini})`,
-              body: `Bloque ${b.ini} - ${b.fin} inicia en 15 min. Aulas asignadas (${aulasArr.length}): ${aulasText}. Prepara la ronda.`,
-              schedule: { at: shiftDate, allowWhileIdle: true },
-              channelId: UPN_NOTIF_CHANNEL_ID,
-              sound: 'default',
-              smallIcon: 'ic_stat_notify',
-              iconColor: '#FDBA30',
-              autoCancel: true,
-              isExactNotification: true
-            });
-
-            const midMins = Math.floor((b.iniMins + b.finMins) / 2);
-            const midDate = new Date();
-            midDate.setDate(now.getDate() + offset);
-            midDate.setHours(Math.floor(midMins / 60), midMins % 60, 0, 0);
-
-            notificationsToSchedule.push({
-              id: baseId + 5000 + idxT,
-              title: `⚠️ Mitad de Ronda • Aulas Asignadas (${b.ini} - ${b.fin})`,
-              body: `Mitad de turno (${b.ini} - ${b.fin}). Ingresa a registrar la asistencia de tus aulas asignadas (${aulasText}).`,
-              schedule: { at: midDate, allowWhileIdle: true },
-              channelId: UPN_NOTIF_CHANNEL_ID,
-              sound: 'default',
-              smallIcon: 'ic_stat_notify',
-              iconColor: '#FDBA30',
-              autoCancel: true,
-              isExactNotification: true
-            });
-          }
-        }
-      }
-    } catch (_) {}
-
-    // Re-verificar secuencia y que la sesión siga iniciada después de las consultas de red
-    if (mySeq !== nativeScheduleSeq) return;
-    if (!getAuthUser()) {
-      await clearAllScheduledNotifications();
-      return;
-    }
+    });
 
     const activeUsername = String(assignment.user?.username || '').trim().toLowerCase();
 
-    // Habilitar bandera nativa en Android con el usuario activo antes de programar las alarmas exactas
-    try {
+    // Ordenar cronológicamente dando prioridad a las próximas 60 alertas (toda la semana)
+    notificationsToSchedule.sort((a, b) => a.schedule.at.getTime() - b.schedule.at.getTime());
+    const topAlarms = notificationsToSchedule.slice(0, 60);
+
+    // Reemplazo atómico en Android nativo: mantiene is_session_active = true,
+    // persiste alarmas en SharedPreferences (para sobrevivir reinicios/actualizaciones)
+    // y no borra notificaciones ya entregadas en la barra de estado.
+    if (AppInstaller?.replaceScheduledAlarms) {
+      await AppInstaller.replaceScheduledAlarms({
+        username: activeUsername,
+        alarms: topAlarms.map(n => ({
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          timestamp: n.schedule.at.getTime()
+        }))
+      });
+    } else if (AppInstaller?.scheduleExactAlarm) {
       if (AppInstaller?.setSessionActive) {
         await AppInstaller.setSessionActive({ active: true, username: activeUsername });
       }
-    } catch (_) {}
-
-    // 7. Ordenar cronológicamente dando prioridad a las alertas más próximas del asistente y programar exclusivamente en UpnAlarmReceiver (protegido por sesión nativa)
-    if (notificationsToSchedule.length > 0) {
-      notificationsToSchedule.sort((a, b) => a.schedule.at.getTime() - b.schedule.at.getTime());
-
-      if (AppInstaller?.scheduleExactAlarm) {
-        for (const notif of notificationsToSchedule.slice(0, 30)) {
-          if (mySeq !== nativeScheduleSeq || !getAuthUser()) {
-            if (!getAuthUser()) await clearAllScheduledNotifications();
-            return;
-          }
-          if (notif.schedule?.at && notif.schedule.at instanceof Date) {
-            try {
-              await AppInstaller.scheduleExactAlarm({
-                id: notif.id,
-                title: notif.title,
-                body: notif.body,
-                username: activeUsername,
-                timestamp: notif.schedule.at.getTime()
-              });
-            } catch (_) {}
-          }
-        }
-      } else {
-        await LocalNotifications.schedule({ notifications: notificationsToSchedule });
+      for (const notif of topAlarms.slice(0, 30)) {
+        if (mySeq !== nativeScheduleSeq || !getAuthUser()) return;
+        try {
+          await AppInstaller.scheduleExactAlarm({
+            id: notif.id,
+            title: notif.title,
+            body: notif.body,
+            username: activeUsername,
+            timestamp: notif.schedule.at.getTime()
+          });
+        } catch (_) {}
       }
+    } else if (topAlarms.length > 0) {
+      await LocalNotifications.schedule({ notifications: topAlarms });
     }
   } catch (err) {
     console.warn('[Notifier] Error scheduling native notifications:', err);
@@ -643,7 +599,6 @@ export async function sendTestDesktopNotification() {
         description: 'Alertas prioritarias 15 min antes y a mitad de cada ronda',
         importance: 5,
         visibility: 1,
-        sound: 'default',
         vibration: true,
         lights: true,
         lightColor: '#FDBA30'
@@ -655,10 +610,9 @@ export async function sendTestDesktopNotification() {
             title: '🔔 UPN Control Docente · Alerta Activa',
             body: '¡Notificaciones funcionando en tu teléfono! Recibirás avisos 15 min antes y a mitad de ronda así la app esté cerrada o minimizada.',
             channelId: UPN_NOTIF_CHANNEL_ID,
-            sound: 'default',
             smallIcon: 'ic_stat_notify',
             iconColor: '#FDBA30',
-            schedule: { at: new Date(Date.now() + 500) },
+            schedule: { at: new Date(Date.now() + 500), allowWhileIdle: true },
             autoCancel: true,
             isExactNotification: true
           }
@@ -728,8 +682,10 @@ export async function triggerTestAlarmClosed(seconds = 10) {
 
   if (isCapacitorNative()) {
     try {
+      const user = getAuthUser();
+      const username = String(user?.username || '').trim().toLowerCase();
       if (AppInstaller?.testAlarmInSeconds) {
-        await AppInstaller.testAlarmInSeconds({ seconds });
+        await AppInstaller.testAlarmInSeconds({ seconds, username });
       }
       await LocalNotifications.schedule({
         notifications: [
@@ -738,7 +694,6 @@ export async function triggerTestAlarmClosed(seconds = 10) {
             title: '🔔 Alarma UPN (App Cerrada / Segundo Plano)',
             body: '¡Excelente! Las notificaciones y alarmas funcionan con la app cerrada o minimizada.',
             channelId: UPN_NOTIF_CHANNEL_ID,
-            sound: 'default',
             smallIcon: 'ic_stat_notify',
             iconColor: '#FDBA30',
             schedule: {
@@ -824,10 +779,9 @@ async function checkScheduleTick() {
                 title,
                 body,
                 channelId: UPN_NOTIF_CHANNEL_ID,
-                sound: 'default',
                 smallIcon: 'ic_stat_notify',
                 iconColor: '#FDBA30',
-                schedule: { at: new Date(Date.now() + 500) },
+                schedule: { at: new Date(Date.now() + 500), allowWhileIdle: true },
                 autoCancel: true,
                 isExactNotification: true
               }
@@ -870,11 +824,30 @@ export async function getAttendanceDataForDay(dayName) {
       const json = await res.json();
       if (json && Array.isArray(json.data)) {
         dayAttendanceCache.set(key, { ts: now, data: json.data });
+        // Persistir versión compacta en localStorage para que siga funcionando sin conexión
+        try {
+          const compact = json.data.map(it => ({
+            aula: it.aula,
+            pisoPabellon: it.pisoPabellon,
+            horaInicioProg: it.horaInicioProg,
+            horaFinalProg: it.horaFinalProg,
+            asistencia: it.asistencia
+          }));
+          localStorage.setItem(`${SCHED_CACHE_PREFIX}${key}`, JSON.stringify(compact));
+        } catch (_) {}
         return json.data;
       }
     }
   } catch (_) {}
-  return cached?.data || [];
+  if (cached?.data && cached.data.length > 0) return cached.data;
+  try {
+    const raw = localStorage.getItem(`${SCHED_CACHE_PREFIX}${key}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) {}
+  return [];
 }
 
 export async function getTodayAttendanceData() {
@@ -968,10 +941,9 @@ async function checkMidpointPendingAttendance() {
                   title,
                   body,
                   channelId: UPN_NOTIF_CHANNEL_ID,
-                  sound: 'default',
                   smallIcon: 'ic_stat_notify',
                   iconColor: '#FDBA30',
-                  schedule: { at: new Date(Date.now() + 500) },
+                  schedule: { at: new Date(Date.now() + 500), allowWhileIdle: true },
                   autoCancel: true,
                   isExactNotification: true
                 }
@@ -1043,7 +1015,7 @@ export function initScheduleNotifier() {
     requestNotificationPermission().then((granted) => {
       if (granted) {
         if (isCapacitorNative()) {
-          scheduleNativeAlarms();
+          scheduleNativeAlarmsDebounced(200);
         } else {
           checkScheduleTick();
           checkMidpointPendingAttendance();
@@ -1062,7 +1034,7 @@ export function initScheduleNotifier() {
       // Sesión iniciada en APK: pedir permiso de notificaciones/alarmas exactas
       // (Android 13+ no muestra avisos si no se concede) y programar las alarmas.
       requestNotificationPermission().then((granted) => {
-        if (granted && getAuthUser()) scheduleNativeAlarms();
+        if (granted && getAuthUser()) scheduleNativeAlarmsDebounced(200);
       });
       checkScheduleTick();
       checkMidpointPendingAttendance();
@@ -1087,7 +1059,7 @@ export function initScheduleNotifier() {
           if (!getAuthUser()) {
             clearAllScheduledNotifications();
           } else {
-            scheduleNativeAlarms();
+            scheduleNativeAlarmsDebounced(350);
             checkScheduleTick();
             checkMidpointPendingAttendance();
           }
@@ -1101,7 +1073,7 @@ export function initScheduleNotifier() {
       if (!getAuthUser()) {
         if (isCapacitorNative()) clearAllScheduledNotifications();
       } else {
-        if (isCapacitorNative()) scheduleNativeAlarms();
+        if (isCapacitorNative()) scheduleNativeAlarmsDebounced(350);
         checkScheduleTick();
         checkMidpointPendingAttendance();
       }

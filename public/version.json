@@ -1,9 +1,13 @@
 {
-  "version": "1.0.207",
-  "versionCode": 208,
+  "version": "1.0.208",
+  "versionCode": 209,
   "releaseDate": "2026-12-18",
-  "notes": "Botón Falta conserva texto en clic directo y muestra '-' solo en opciones de pulsación larga.",
+  "notes": "Fix notificaciones en segundo plano con app cerrada (sesión activa), persistencia tras reinicio y caché semanal",
   "features": [
+    {
+      "title": "Actualización y Mejora",
+      "desc": "Release(apk): v1.0.207 (Build 208)."
+    },
     {
       "title": "Mejora de Interfaz",
       "desc": "Mantener texto Falta en clic directo y mostrar '-' solo en opciones de pulsación larga."
@@ -23,10 +27,6 @@
     {
       "title": "Nueva Funcionalidad",
       "desc": "Permitir a administradores cambiar contraseña de asistentes en tiempo real."
-    },
-    {
-      "title": "Corrección y Estabilidad",
-      "desc": "Iniciar campo de usuario en blanco en equipos nuevos."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
