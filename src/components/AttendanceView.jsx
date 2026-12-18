@@ -3481,11 +3481,11 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
                           }`}
                         title={isDocenteJP ? 'DOCENTE JP · Mantén presionado para opciones especiales' : isFalta ? 'Toca para desmarcar · Mantén presionado para Clase Remota/Adelantada' : 'Marcar falta · Mantén presionado para Clase Remota/Adelantada'}
                       >
-                        {(isFalta || isDocenteJP) ? (
+                        {(isSpecialFaltaItem(item) || isDocenteJP) ? (
                           <span className="text-white font-mono font-black text-base leading-none">-</span>
                         ) : (
                           <>
-                            <XCircle className="w-3.5 h-3.5 stroke-[2.4] shrink-0 text-rose-700 dark:text-[#fda4af]" />
+                            <XCircle className={`w-3.5 h-3.5 stroke-[2.4] shrink-0 ${isFalta ? 'text-white' : 'text-rose-700 dark:text-[#fda4af]'}`} />
                             <span className="truncate">Falta</span>
                           </>
                         )}
