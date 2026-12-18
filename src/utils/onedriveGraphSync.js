@@ -1044,7 +1044,7 @@ export async function pullIfExcelChanged(db) {
   if (!controlId) return { success: false, connected: false };
 
   // 1) Si la app tiene escrituras locales pendientes (dirty), vaciarlas hacia OneDrive
-  // en cuanto pasen al menos 10 s desde el último push/escritura para garantizar sync 24/7 sin pérdidas.
+  // antes de considerar cualquier pull desde Excel para evitar que reaparezcan cambios borrados.
   const dirty = await getState(db, 'dirty');
   const lastWriteTs = Number((await getState(db, 'last_write_ts')) || 0);
   const lastPushTs = Number((await getState(db, 'last_push')) || 0);
@@ -1057,7 +1057,7 @@ export async function pullIfExcelChanged(db) {
     }
     return { success: true, pulled: false, skipped: 'dirty_pending' };
   }
-  if (lastWriteTs && Date.now() - lastWriteTs < 3000) {
+  if (lastWriteTs && Date.now() - lastWriteTs < 10000) {
     return { success: true, pulled: false, skipped: 'cooldown_recent_write' };
   }
 
@@ -1075,7 +1075,28 @@ export async function pullIfExcelChanged(db) {
     return { success: true, pulled: false };
   }
 
+  // Ventana anti-eco: OneDrive suele actualizar lastModifiedDateTime 2-8 s después de nuestro propio push.
+  // Si el archivo cambió justo después de nuestro push, absorber ese timestamp sin sobreescribir la BD.
+  if (lastPushTs && Date.now() - lastPushTs < 12000) {
+    await setState(db, 'excel_mod_control', modControl);
+    await setState(db, 'excel_mod', modControl);
+    return { success: true, pulled: false, skipped: 'push_echo_ack' };
+  }
+
   return withLock(db, 'sync', async () => {
+    // Re-validar dentro del lock por si el usuario guardó un cambio mientras esperábamos itemMod/lock
+    const dirtyNow = await getState(db, 'dirty');
+    const writeTsNow = Number((await getState(db, 'last_write_ts')) || 0);
+    const pushTsNow = Number((await getState(db, 'last_push')) || 0);
+    if (dirtyNow === '1' || (writeTsNow && Date.now() - writeTsNow < 10000)) {
+      return { success: true, pulled: false, skipped: 'recent_write_in_lock' };
+    }
+    if (pushTsNow && Date.now() - pushTsNow < 12000) {
+      await setState(db, 'excel_mod_control', modControl);
+      await setState(db, 'excel_mod', modControl);
+      return { success: true, pulled: false, skipped: 'push_echo_in_lock' };
+    }
+
     let totalChanges = 0;
     try {
       const changes = await pullFromExcel(db, token, controlId);
@@ -1260,17 +1281,28 @@ export async function syncBidirectional(db, opts = {}) {
   }
 
   const result = await withLock(db, 'sync', async () => {
-    // 1) PULL primero desde Excel con force: true (elimina en BD lo borrado en Excel, limpia celdas vacías)
-    let pullChanges = 0;
-    try {
-      pullChanges = await pullFromExcel(db, token, targetFile.id, { force: true });
-    } catch (err) {
-      console.error('Error en pull bidireccional:', err);
-    }
+    // Si hay cambios locales pendientes o recién escritos en la app, empujar primero para no sobreescribirlos
+    const dirty = await getState(db, 'dirty');
+    const lastWriteTs = Number((await getState(db, 'last_write_ts')) || 0);
+    const hasRecentLocalEdit = dirty === '1' || (lastWriteTs && Date.now() - lastWriteTs < 15000);
 
-    // 2) PUSH hacia Excel para consolidar (vacía en Excel filas sobrantes si se borró en la app)
-    await setState(db, 'dirty', '0');
-    const pushResult = await doPushInternal(db, token, targetFile, null);
+    let pullChanges = 0;
+    let pushResult = null;
+
+    if (hasRecentLocalEdit) {
+      await setState(db, 'dirty', '0');
+      await setState(db, 'dirty_sheets', '');
+      pushResult = await doPushInternal(db, token, targetFile, null);
+    } else {
+      try {
+        pullChanges = await pullFromExcel(db, token, targetFile.id, { force: true });
+      } catch (err) {
+        console.error('Error en pull bidireccional:', err);
+      }
+      await setState(db, 'dirty', '0');
+      await setState(db, 'dirty_sheets', '');
+      pushResult = await doPushInternal(db, token, targetFile, null);
+    }
 
     await markDbWrite(db);
 

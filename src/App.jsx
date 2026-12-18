@@ -525,10 +525,17 @@ export default function App() {
       timer = setTimeout(tick, ms);
     };
 
+    let lastLocalMutationAt = 0;
+
     const tick = async () => {
       if (stopped) return;
       if (document.hidden) {
         schedule(15000);
+        return;
+      }
+      const sinceMutation = Date.now() - lastLocalMutationAt;
+      if (lastLocalMutationAt && sinceMutation < 9000) {
+        schedule(9500 - sinceMutation);
         return;
       }
       if (inFlight) {
@@ -544,26 +551,33 @@ export default function App() {
           inFlight = false;
           return;
         }
-        if (j?.pulled || j?.flushedPendingPush) {
+        // Si hubo una mutación local mientras el pull estaba en vuelo, no sobreescribir la UI
+        if (j?.pulled && Date.now() - lastLocalMutationAt >= 9000) {
           lastOneDriveActivityRef.current = Date.now();
-          if (j?.pulled) window.dispatchEvent(new Event('upn:excel-pulled'));
+          window.dispatchEvent(new Event('upn:excel-pulled'));
+        } else if (j?.flushedPendingPush) {
+          lastOneDriveActivityRef.current = Date.now();
         }
       } catch (_) {}
       inFlight = false;
 
       const idleMs = Date.now() - lastOneDriveActivityRef.current;
-      const delay = idleMs < 120000 ? 4000 : idleMs < 600000 ? 8000 : 20000;
+      const delay = idleMs < 120000 ? 6000 : idleMs < 600000 ? 12000 : 25000;
       schedule(delay);
     };
 
     const onActivity = () => {
-      lastOneDriveActivityRef.current = Date.now();
-      schedule(1200);
+      const now = Date.now();
+      lastLocalMutationAt = now;
+      lastOneDriveActivityRef.current = now;
+      // Esperar a que termine el push local y OneDrive estabilice su timestamp antes de volver a hacer pull
+      schedule(10000);
     };
     const onVisibility = () => {
       if (!document.hidden) {
         lastOneDriveActivityRef.current = Date.now();
-        schedule(400);
+        const sinceMutation = Date.now() - lastLocalMutationAt;
+        schedule(sinceMutation < 9000 ? 9500 - sinceMutation : 1000);
       }
     };
 
