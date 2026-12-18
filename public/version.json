@@ -1,16 +1,32 @@
 {
-  "version": "1.0.204",
-  "versionCode": 205,
-  "releaseDate": "2026-12-12",
-  "notes": "Se corrigió el texto a OPERACIONES DE SEDE en toda la aplicación.",
+  "version": "1.0.206",
+  "versionCode": 207,
+  "releaseDate": "2026-12-18",
+  "notes": "Mover opciones de OneDrive, respaldo Excel y limpieza al Panel Administrativo.",
   "features": [
     {
-      "title": "Corrección",
-      "desc": "Hojas manuales, reportes y dashboard usan OPERACIONES DE SEDE."
+      "title": "Nueva Funcionalidad",
+      "desc": "Mover opciones de OneDrive, respaldo Excel y limpieza al Panel Administrativo."
     },
     {
-      "title": "Nota",
-      "desc": "Se mantiene el resto del diseño sin cambios."
+      "title": "Corrección y Estabilidad",
+      "desc": "Eliminar efecto rebote en sincronización bidireccional OneDrive <-> App."
+    },
+    {
+      "title": "Nueva Funcionalidad",
+      "desc": "Permitir a administradores cambiar contraseña de asistentes en tiempo real."
+    },
+    {
+      "title": "Corrección y Estabilidad",
+      "desc": "Iniciar campo de usuario en blanco en equipos nuevos."
+    },
+    {
+      "title": "Corrección y Estabilidad",
+      "desc": "Operaciones de Sede v1.0.204 APK build 205."
+    },
+    {
+      "title": "Corrección y Estabilidad",
+      "desc": "Operaciones de Sede en toda la app."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
