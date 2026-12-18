@@ -1,9 +1,17 @@
 {
-  "version": "1.0.208",
-  "versionCode": 209,
+  "version": "1.0.209",
+  "versionCode": 210,
   "releaseDate": "2026-12-18",
-  "notes": "Fix notificaciones en segundo plano con app cerrada (sesión activa), persistencia tras reinicio y caché semanal",
+  "notes": "Fix filtro y contador de Pendientes excluyendo Clase Remota y opciones especiales",
   "features": [
+    {
+      "title": "Corrección y Estabilidad",
+      "desc": "Exclude CLASE REMOTA and special lack/JP statuses from Pendientes filter and counter."
+    },
+    {
+      "title": "Corrección y Estabilidad",
+      "desc": "Keep background/closed-app alarms active while logged in + boot recovery (v1.0.208)."
+    },
     {
       "title": "Actualización y Mejora",
       "desc": "Release(apk): v1.0.207 (Build 208)."
@@ -19,14 +27,6 @@
     {
       "title": "Nueva Funcionalidad",
       "desc": "Mover opciones de OneDrive, respaldo Excel y limpieza al Panel Administrativo."
-    },
-    {
-      "title": "Corrección y Estabilidad",
-      "desc": "Eliminar efecto rebote en sincronización bidireccional OneDrive <-> App."
-    },
-    {
-      "title": "Nueva Funcionalidad",
-      "desc": "Permitir a administradores cambiar contraseña de asistentes en tiempo real."
     }
   ],
   "apkUrl": "https://control-doc.pages.dev/control-doc.apk",
