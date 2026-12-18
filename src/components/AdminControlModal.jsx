@@ -18,7 +18,11 @@ import {
   ChevronDown,
   KeyRound,
   Eye,
-  EyeOff
+  EyeOff,
+  Database,
+  Cloud,
+  Download,
+  Eraser
 } from 'lucide-react';
 import {
   getAllUsers,
@@ -30,6 +34,9 @@ import {
 } from '../utils/auth';
 import { useFadeModal } from '../utils/useFadeModal';
 import { useSlidingIndicator } from '../utils/useSlidingIndicator';
+import { buildMasterExcelFromTemplate } from '../utils/excelTemplateExporter';
+import { getLiveExcelState, subscribeLiveExcelStatus, syncAllDataToLinkedExcel } from '../utils/liveExcelSync';
+import OneDriveSyncModal from './OneDriveSyncModal';
 
 // Solo los pabellones y pisos reales registrados en CONTROL_DOCENTE.xlsx (Sede Comas)
 const AVAILABLE_PABELLONES = ['A', 'B'];
@@ -71,6 +78,88 @@ export default function AdminControlModal({ isOpen, onClose, authUser }) {
   const [showChangePass, setShowChangePass] = useState(false);
   const [savingPass, setSavingPass] = useState(false);
   const [changePassError, setChangePassError] = useState('');
+
+  // Gestión exclusiva de Excel, OneDrive y Limpieza de Asistencia (Solo Admin)
+  const [liveExcel, setLiveExcel] = useState(() => getLiveExcelState());
+  const [showOneDriveModal, setShowOneDriveModal] = useState(false);
+  const [showClearConfirmModal, setShowClearConfirmModal] = useState(false);
+  const [isClearingColumns, setIsClearingColumns] = useState(false);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
+  const [dataStatusMsg, setDataStatusMsg] = useState('');
+
+  useEffect(() => {
+    return subscribeLiveExcelStatus((nextState) => {
+      setLiveExcel((prev) => ({ ...prev, ...nextState }));
+    });
+  }, []);
+
+  const handleAdminExportExcel = async () => {
+    setIsExportingExcel(true);
+    setDataStatusMsg('Generando CONTROL DOCENTE.xlsx con formato, colores y fórmulas originales...');
+    try {
+      const [tplRes, asistRes, ticketRes, manualRes, resRes] = await Promise.all([
+        fetch('/CONTROL_DOCENTE.xlsx'),
+        fetch('/api/attendance'),
+        fetch('/api/tickets'),
+        fetch('/api/manual-sheets'),
+        fetch('/api/reservations')
+      ]);
+      if (!tplRes.ok) throw new Error('No se pudo cargar la plantilla maestra CONTROL_DOCENTE.xlsx');
+      const [tplBuffer, asistJson, ticketJson, manualJson, resJson] = await Promise.all([
+        tplRes.arrayBuffer(),
+        asistRes.json(),
+        ticketRes.json(),
+        manualRes.json(),
+        resRes.json()
+      ]);
+      const outputUint8 = buildMasterExcelFromTemplate(new Uint8Array(tplBuffer), {
+        asistencia: asistJson.data || [],
+        tickets: ticketJson.data || [],
+        manualSheets: manualJson.data || [],
+        reservas: resJson.data || []
+      });
+      const blob = new Blob([outputUint8], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'CONTROL DOCENTE.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setDataStatusMsg('✅ Copia de respaldo CONTROL DOCENTE.xlsx descargada.');
+      setTimeout(() => setDataStatusMsg(''), 5000);
+    } catch (err) {
+      setDataStatusMsg(`❌ Error al exportar: ${err.message}`);
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
+
+  const handleAdminClearColumns = async () => {
+    setIsClearingColumns(true);
+    try {
+      const res = await fetch('/api/attendance/clear-columns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Error al limpiar columnas');
+      if (liveExcel.linked) {
+        await syncAllDataToLinkedExcel();
+      }
+      window.dispatchEvent(new Event('upn:excel-pulled'));
+      setShowClearConfirmModal(false);
+      setDataStatusMsg('✅ Se limpiaron correctamente las columnas de asistencia (Cols. N a R).');
+      setTimeout(() => setDataStatusMsg(''), 5000);
+    } catch (err) {
+      alert('Error al limpiar columnas: ' + err.message);
+    } finally {
+      setIsClearingColumns(false);
+    }
+  };
 
   // Indicador deslizante suave para pestañas (Sliding Pill)
   const tabSlide = useSlidingIndicator(activeTab, [users.length, isOpen, fadeModal.shouldRender]);
@@ -297,7 +386,20 @@ export default function AdminControlModal({ isOpen, onClose, authUser }) {
                 }`}
             >
               <Users className="w-3.5 h-3.5 stroke-[2.4]" />
-              <span className="font-upn">Crear & Eliminar</span>
+              <span className="font-upn">Usuarios</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('data')}
+              data-slide-active={activeTab === 'data' ? 'true' : undefined}
+              className={`relative z-10 px-3 py-1.5 rounded-xl text-xs transition-colors duration-200 flex items-center gap-1.5 cursor-pointer ${activeTab === 'data'
+                ? 'text-black font-black'
+                : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white font-bold'
+                }`}
+            >
+              <Database className="w-3.5 h-3.5 stroke-[2.4]" />
+              <span className="font-upn">Excel & Datos</span>
             </button>
           </div>
 
@@ -628,6 +730,83 @@ export default function AdminControlModal({ isOpen, onClose, authUser }) {
             </div>
           )}
 
+          {/* TAB 3: EXCEL, ONEDRIVE Y LIMPIEZA DE ASISTENCIA (EXCLUSIVO ADMIN) */}
+          {activeTab === 'data' && (
+            <div className="space-y-3 animate-fade-in">
+              {dataStatusMsg && (
+                <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold">
+                  {dataStatusMsg}
+                </div>
+              )}
+
+              {/* 1. OneDrive UPN */}
+              <button
+                type="button"
+                onClick={() => setShowOneDriveModal(true)}
+                className="w-full p-3.5 rounded-2xl bg-sky-50/60 hover:bg-sky-50 dark:bg-sky-950/20 dark:hover:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 text-left transition flex items-start gap-3 active:scale-[0.99] cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-400 flex items-center justify-center shrink-0">
+                  <Cloud className="w-4.5 h-4.5 stroke-[2.2]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-black text-sky-950 dark:text-sky-200 flex items-center justify-between gap-2">
+                    <span className="truncate">
+                      {liveExcel.linked
+                        ? `OneDrive Activo (${liveExcel.fileName})`
+                        : 'OneDrive: CONTROL DOCENTE - TEST.xlsx'}
+                    </span>
+                    <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500 text-white font-black shrink-0">
+                      CONECTADO
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5 leading-snug">
+                    Abrir o sincronizar en tiempo real con tu archivo maestro en OneDrive UPN.
+                  </p>
+                </div>
+              </button>
+
+              {/* 2. Descargar Copia de Respaldo (.xlsx) */}
+              <button
+                type="button"
+                disabled={isExportingExcel}
+                onClick={handleAdminExportExcel}
+                className="w-full p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-zinc-900/70 dark:hover:bg-zinc-800/80 border border-slate-200 dark:border-zinc-800 text-left transition flex items-start gap-3 active:scale-[0.99] cursor-pointer disabled:opacity-50"
+              >
+                <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Download className="w-4.5 h-4.5 stroke-[2.2]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-black text-slate-900 dark:text-white">
+                    {isExportingExcel ? 'Generando Copia de Respaldo...' : 'Descargar Copia de Respaldo (.xlsx)'}
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 leading-snug">
+                    Descargar archivo Excel con la información actualizada de asistencias y atenciones.
+                  </p>
+                </div>
+              </button>
+
+              {/* 3. Limpiar Registros de Asistencia (Cols. N a R) */}
+              <button
+                type="button"
+                disabled={isClearingColumns}
+                onClick={() => setShowClearConfirmModal(true)}
+                className="w-full p-3.5 rounded-2xl bg-rose-50/60 hover:bg-rose-50 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/60 text-left transition flex items-start gap-3 active:scale-[0.99] cursor-pointer disabled:opacity-50"
+              >
+                <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <Eraser className="w-4.5 h-4.5 stroke-[2.2]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-black text-rose-950 dark:text-rose-200">
+                    Limpiar Registros de Asistencia
+                  </div>
+                  <p className="text-[11px] text-rose-700/80 dark:text-rose-300/80 mt-0.5 leading-snug">
+                    Limpiar columnas N a R (Inicio Real, Fin Real, Asistencia, Puntualidad y Observación).
+                  </p>
+                </div>
+              </button>
+            </div>
+          )}
+
         </div>
 
         {/* Modal para Cambiar Contraseña en Tiempo Real */}
@@ -774,6 +953,61 @@ export default function AdminControlModal({ isOpen, onClose, authUser }) {
             </div>
           </div>
         )}
+
+        {/* Modal de Confirmación para Limpiar Registros de Asistencia (Cols. N a R) */}
+        {showClearConfirmModal && (
+          <div
+            onClick={() => !isClearingColumns && setShowClearConfirmModal(false)}
+            className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-rose-500/40 shadow-2xl text-slate-900 dark:text-white space-y-3.5"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <Eraser className="w-4.5 h-4.5 stroke-[2.2]" />
+                </div>
+                <div>
+                  <h4 className="text-xs sm:text-sm font-black uppercase">Limpiar Asistencia (N–R)</h4>
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">Restablecer columnas N, O, P, Q y R</p>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+                ¿Estás seguro? Se vaciarán Hora Inicio Real, Hora Final Real, Asistencia, Puntualidad y Observación preservando la estructura de clases.
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={isClearingColumns}
+                  onClick={() => setShowClearConfirmModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 font-bold text-xs transition cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={isClearingColumns}
+                  onClick={handleAdminClearColumns}
+                  className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Eraser className="w-3.5 h-3.5" />
+                  <span>{isClearingColumns ? 'Limpiando...' : 'Sí, Limpiar'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <OneDriveSyncModal
+          isOpen={showOneDriveModal}
+          onClose={() => setShowOneDriveModal(false)}
+          liveExcel={liveExcel}
+          onStatusMessage={(msg) => {
+            setDataStatusMsg(msg);
+            setTimeout(() => setDataStatusMsg(''), 5000);
+          }}
+        />
 
       </div>
     </div>,
