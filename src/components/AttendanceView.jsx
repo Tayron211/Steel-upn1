@@ -2175,9 +2175,18 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
   const countPuntual = data.filter(c => c.puntualidad === 'PUNTUAL').length;
   const countTarde = data.filter(c => c.puntualidad === 'TARDE').length;
   const isSpecialFaltaItem = (c) => ['CLASE REMOTA', 'CLASE ADELANTADA', 'NO CORRESPONDE A LA SEMANA', 'NO LE CORRESPONDE EN LA SEMANA'].includes(String(c?.observacion || '').trim().toUpperCase());
+  const isDocenteJPItem = (c) => String(c?.observacion || '').trim().toUpperCase() === 'DOCENTE JP';
+  const isPendingItem = (c) => {
+    if (!c) return false;
+    if (c.puntualidad === 'PUNTUAL' || c.puntualidad === 'TARDE') return false;
+    if (c.asistencia === 'NO' || c.asistencia === '-' || isSpecialFaltaItem(c)) return false;
+    if (c.asistencia && c.asistencia.includes('REEMPLAZO')) return false;
+    if (isDocenteJPItem(c)) return false;
+    return c.asistencia === 'PENDIENTE' || (!c.asistencia && !c.puntualidad);
+  };
   const countFalta = data.filter(c => c.asistencia === 'NO' || isSpecialFaltaItem(c)).length;
   const countReemplazo = data.filter(c => c.asistencia && c.asistencia.includes('REEMPLAZO')).length;
-  const countPendientes = data.filter(c => c.asistencia === 'PENDIENTE' || (!c.asistencia && !c.puntualidad)).length;
+  const countPendientes = data.filter(isPendingItem).length;
   const countPendiente = countPendientes;
 
   // Filter items by statusFilter when user clicks on counter pills
@@ -2236,7 +2245,7 @@ export default function AttendanceView({ authUser, onOpenNewTicket, onEmitManual
       if (selectedCarrera && String(c.carrera || '').trim() !== selectedCarrera) return false;
       if (statusFilter === 'ALL') return true;
       if (statusFilter === 'PENDING' || statusFilter === 'PENDIENTE') {
-        return c.asistencia === 'PENDIENTE' || (!c.asistencia && !c.puntualidad);
+        return isPendingItem(c);
       }
       if (statusFilter === 'PUNTUAL') return c.puntualidad === 'PUNTUAL';
       if (statusFilter === 'TARDE') return c.puntualidad === 'TARDE';

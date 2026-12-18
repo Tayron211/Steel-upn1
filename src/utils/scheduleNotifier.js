@@ -915,8 +915,11 @@ async function checkMidpointPendingAttendance() {
       }
 
       // Buscar clases que aún no tienen registro (pendientes de marcar puntual, tarde o falta) en sus aulas asignadas
+      const SPECIAL_OBS_DONE = ['CLASE REMOTA', 'CLASE ADELANTADA', 'NO CORRESPONDE A LA SEMANA', 'NO LE CORRESPONDE EN LA SEMANA', 'DOCENTE JP'];
       const pendingItems = group.items.filter(it => {
         const asis = String(it.asistencia || '').trim().toUpperCase();
+        const obs = String(it.observacion || '').trim().toUpperCase();
+        if (SPECIAL_OBS_DONE.includes(obs) || asis === '-') return false;
         return !asis || asis === 'PENDIENTE' || asis === 'NULL' || asis === '#N/D';
       });
 
