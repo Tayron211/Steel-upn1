@@ -40,7 +40,7 @@ export default function LoginScreen({ onLogin }) {
       const last = localStorage.getItem(LAST_USER_KEY);
       if (last) return last;
     } catch (_) {}
-    return 'tsalinas';
+    return '';
   });
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -177,19 +177,21 @@ export default function LoginScreen({ onLogin }) {
                   Usuario del Sistema
                 </label>
                 {/* Indicador inteligente de rol detectado automáticamente */}
-                <span className={`login-detected-badge ${detectedRole === 'admin' ? 'admin' : 'user'}`}>
-                  {detectedRole === 'admin' ? (
-                    <>
-                      <ShieldCheck size={12} />
-                      <span>Modo Administrador</span>
-                    </>
-                  ) : (
-                    <>
-                      <User size={12} />
-                      <span>Modo Asistente</span>
-                    </>
-                  )}
-                </span>
+                {trimmedUser && (
+                  <span className={`login-detected-badge ${detectedRole === 'admin' ? 'admin' : 'user'}`}>
+                    {detectedRole === 'admin' ? (
+                      <>
+                        <ShieldCheck size={12} />
+                        <span>Modo Administrador</span>
+                      </>
+                    ) : (
+                      <>
+                        <User size={12} />
+                        <span>Modo Asistente</span>
+                      </>
+                    )}
+                  </span>
+                )}
               </div>
               <div className="login-input-wrapper">
                 <div className="login-input-icon">
@@ -204,7 +206,7 @@ export default function LoginScreen({ onLogin }) {
                   type="text"
                   value={usernameInput}
                   onChange={(e) => setUsernameInput(e.target.value)}
-                  placeholder="Usuario (ej: tsalinas, apalomino)"
+                  placeholder="Ingresa tu usuario"
                   required
                   className="login-input"
                   style={{ paddingLeft: '52px', paddingRight: '16px' }}
