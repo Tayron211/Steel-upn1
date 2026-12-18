@@ -270,11 +270,17 @@ export async function syncUsersWithServer() {
           };
         }
 
+        const baseMatch = USERS_REGISTRY.find(u => u.username.toLowerCase() === key);
+        const resolvedPasswords = su.password
+          ? [su.password]
+          : (su.passwords || baseMatch?.passwords || ['1234', 'upn2026']);
+
         customList.push({
           username: su.username,
           name: su.name,
           role: su.role || 'asistente',
-          passwords: su.passwords || (su.password ? [su.password, '1234', 'upn2026'] : ['1234', 'upn2026']),
+          password: su.password || '',
+          passwords: resolvedPasswords,
           pabellon: su.pabellon || '',
           pisos: Array.isArray(su.pisos) ? su.pisos : []
         });
@@ -387,6 +393,51 @@ export async function saveUser({ username, name, role = 'asistente', password = 
   } catch (_) {}
 
   return userObj;
+}
+
+// Cambiar contraseña de un asistente en tiempo real (sincronizado con Cloudflare D1)
+export async function updateUserPassword(username, newPassword, userMeta = {}) {
+  const cleanUser = String(username || '').trim().toLowerCase();
+  const cleanPass = String(newPassword || '').trim();
+  if (!cleanUser) throw new Error('Usuario inválido.');
+  if (['tsalinas', 'apascual', 'admin'].includes(cleanUser)) {
+    throw new Error('No se puede cambiar la contraseña de un administrador raíz.');
+  }
+  if (!cleanPass || cleanPass.length < 3) {
+    throw new Error('La contraseña debe tener al menos 3 caracteres.');
+  }
+
+  const res = await fetch(`/api/users/${encodeURIComponent(cleanUser)}/password`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      password: cleanPass,
+      name: userMeta.name || cleanUser.toUpperCase()
+    })
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.message || 'No se pudo actualizar la contraseña en el servidor.');
+  }
+
+  // Actualizar caché local inmediatamente
+  const custom = getCustomUsers();
+  const baseMatch = USERS_REGISTRY.find(u => u.username.toLowerCase() === cleanUser);
+  const idx = custom.findIndex(u => u.username.toLowerCase() === cleanUser);
+  const updatedEntry = {
+    ...(baseMatch || {}),
+    ...(idx >= 0 ? custom[idx] : {}),
+    username: cleanUser,
+    name: (userMeta.name || (idx >= 0 ? custom[idx].name : baseMatch?.name) || cleanUser).toUpperCase(),
+    role: userMeta.role || (idx >= 0 ? custom[idx].role : baseMatch?.role) || 'asistente',
+    password: cleanPass,
+    passwords: [cleanPass]
+  };
+  if (idx >= 0) custom[idx] = updatedEntry;
+  else custom.push(updatedEntry);
+  localStorage.setItem(CUSTOM_USERS_KEY, JSON.stringify(custom));
+  window.dispatchEvent(new Event('steel:users-updated'));
+  return true;
 }
 
 // Eliminar un usuario

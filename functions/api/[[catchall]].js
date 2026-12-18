@@ -235,7 +235,7 @@ async function handleApiRequest(context) {
     // -------------------------------------------------------------
     if (path === '/api/users' && method === 'GET') {
       await ensureUsersTable(db);
-      const rows = await db.prepare("SELECT username, name, role, pabellon, pisos, updated_at FROM app_users ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, name ASC").all();
+      const rows = await db.prepare("SELECT username, name, role, CASE WHEN role = 'admin' THEN '' ELSE COALESCE(password, '') END AS password, pabellon, pisos, updated_at FROM app_users ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, name ASC").all();
       const mapped = (rows?.results || []).map(r => ({
         ...r,
         pisos: (() => { try { return JSON.parse(r.pisos || '[]'); } catch (_) { return []; } })()
@@ -287,6 +287,29 @@ async function handleApiRequest(context) {
       `).bind(username, username.toUpperCase(), pabellon, pisos).run();
 
       return json({ success: true, username, pabellon, pisos: JSON.parse(pisos) });
+    }
+
+    const userPasswordMatch = path.match(/^\/api\/users\/([^/]+)\/password$/);
+    if (userPasswordMatch && (method === 'PUT' || method === 'POST')) {
+      await ensureUsersTable(db);
+      const username = decodeURIComponent(userPasswordMatch[1]).trim().toLowerCase();
+      if (['tsalinas', 'apascual', 'admin'].includes(username)) {
+        return json({ success: false, message: 'No se puede cambiar la contraseña de un administrador raíz desde aquí' }, 400);
+      }
+      const body = await request.json();
+      const password = String(body.password || '').trim();
+      const name = String(body.name || username).trim().toUpperCase();
+      if (!password || password.length < 3) {
+        return json({ success: false, message: 'La contraseña debe tener al menos 3 caracteres' }, 400);
+      }
+      await db.prepare(`
+        INSERT INTO app_users (username, name, role, password, pabellon, pisos, updated_at)
+        VALUES (?, ?, 'asistente', ?, '', '[]', datetime('now'))
+        ON CONFLICT(username) DO UPDATE SET
+          password = excluded.password,
+          updated_at = datetime('now')
+      `).bind(username, name, password).run();
+      return json({ success: true, username });
     }
 
     const userDeleteMatch = path.match(/^\/api\/users\/([^/]+)$/);

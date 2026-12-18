@@ -15,12 +15,16 @@ import {
   Layers,
   RefreshCw,
   AlertTriangle,
-  ChevronDown
+  ChevronDown,
+  KeyRound,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import {
   getAllUsers,
   saveUser,
   deleteUser,
+  updateUserPassword,
   saveUserAssignment,
   syncUsersWithServer
 } from '../utils/auth';
@@ -60,6 +64,13 @@ export default function AdminControlModal({ isOpen, onClose, authUser }) {
 
   // Usuario a eliminar
   const [userToDelete, setUserToDelete] = useState(null);
+
+  // Cambio de contraseña en tiempo real
+  const [userToChangePass, setUserToChangePass] = useState(null);
+  const [changePassValue, setChangePassValue] = useState('');
+  const [showChangePass, setShowChangePass] = useState(false);
+  const [savingPass, setSavingPass] = useState(false);
+  const [changePassError, setChangePassError] = useState('');
 
   // Indicador deslizante suave para pestañas (Sliding Pill)
   const tabSlide = useSlidingIndicator(activeTab, [users.length, isOpen, fadeModal.shouldRender]);
@@ -578,20 +589,35 @@ export default function AdminControlModal({ isOpen, onClose, authUser }) {
                           </div>
                         </div>
 
-                        {/* Botón Eliminar o Badge Protegido */}
+                        {/* Botón Cambiar Contraseña + Eliminar o Badge Protegido */}
                         {isProtected ? (
                           <span className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-zinc-800/80 text-[9.5px] font-bold text-slate-600 dark:text-zinc-500 border border-slate-300 dark:border-zinc-700/50 shrink-0">
                             Protegido
                           </span>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => setUserToDelete(u)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-zinc-500 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 border border-transparent hover:border-rose-200 dark:hover:border-rose-500/20 transition active:scale-95 shrink-0 cursor-pointer"
-                            title={`Eliminar usuario ${u.name}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5 stroke-[2.2]" />
-                          </button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUserToChangePass(u);
+                                setChangePassValue('');
+                                setShowChangePass(false);
+                                setChangePassError('');
+                              }}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:text-zinc-500 dark:hover:text-[#FDBA30] dark:hover:bg-[#FDBA30]/10 border border-transparent hover:border-amber-200 dark:hover:border-[#FDBA30]/20 transition active:scale-95 cursor-pointer"
+                              title={`Cambiar contraseña de ${u.name}`}
+                            >
+                              <KeyRound className="w-3.5 h-3.5 stroke-[2.2]" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setUserToDelete(u)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-zinc-500 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 border border-transparent hover:border-rose-200 dark:hover:border-rose-500/20 transition active:scale-95 cursor-pointer"
+                              title={`Eliminar usuario ${u.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5 stroke-[2.2]" />
+                            </button>
+                          </div>
                         )}
                       </div>
                     );
@@ -603,6 +629,110 @@ export default function AdminControlModal({ isOpen, onClose, authUser }) {
           )}
 
         </div>
+
+        {/* Modal para Cambiar Contraseña en Tiempo Real */}
+        {userToChangePass && (
+          <div
+            onClick={() => !savingPass && setUserToChangePass(null)}
+            className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
+          >
+            <form
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setChangePassError('');
+                if (!changePassValue.trim() || changePassValue.trim().length < 3) {
+                  setChangePassError('Ingresa al menos 3 caracteres.');
+                  return;
+                }
+                setSavingPass(true);
+                try {
+                  await updateUserPassword(userToChangePass.username, changePassValue.trim(), userToChangePass);
+                  setCreateSuccess(`Contraseña de @${userToChangePass.username} actualizada en tiempo real.`);
+                  setTimeout(() => setCreateSuccess(''), 3500);
+                  setUserToChangePass(null);
+                  setChangePassValue('');
+                  loadUsers();
+                } catch (err) {
+                  setChangePassError(err.message || 'Error al actualizar la contraseña.');
+                } finally {
+                  setSavingPass(false);
+                }
+              }}
+              className="w-full max-w-sm p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-amber-500/40 shadow-2xl text-slate-900 dark:text-white space-y-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#FDBA30]/20 text-[#b37700] dark:text-[#FDBA30] flex items-center justify-center shrink-0">
+                    <KeyRound className="w-4 h-4 stroke-[2.3]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-black uppercase truncate">Cambiar Contraseña</h4>
+                    <p className="text-[10.5px] text-slate-500 dark:text-zinc-400 truncate">
+                      {userToChangePass.name} (@{userToChangePass.username})
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !savingPass && setUserToChangePass(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
+                  Nueva Contraseña
+                </label>
+                <div className="relative">
+                  <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showChangePass ? 'text' : 'password'}
+                    value={changePassValue}
+                    onChange={(e) => {
+                      setChangePassValue(e.target.value);
+                      if (changePassError) setChangePassError('');
+                    }}
+                    placeholder="Ingresa la nueva clave..."
+                    autoFocus
+                    className="w-full h-9 pl-9 pr-9 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#FDBA30]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowChangePass((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer"
+                  >
+                    {showChangePass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+                {changePassError && (
+                  <p className="text-[11px] font-semibold text-rose-500">{changePassError}</p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={savingPass}
+                  onClick={() => setUserToChangePass(null)}
+                  className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 transition cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPass}
+                  className="h-8 px-3.5 rounded-xl text-xs font-black bg-[#FDBA30] hover:bg-[#e29b12] text-slate-950 transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[2.8]" />
+                  <span>{savingPass ? 'Guardando...' : 'Guardar Clave'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {/* Modal de Confirmación para Eliminar con Fade */}
         {userToDelete && (
